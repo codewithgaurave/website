@@ -3,10 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Check, Plus, Trash2, ArrowRight, ArrowLeft, 
   CheckCircle2, Loader2, Calendar, Utensils, Search,
-  ChevronDown, Building2, Home as HomeIcon, Tag, Percent, Phone
+  ChevronDown, Building2, Home as HomeIcon, Tag, Percent, Phone,
+  Clock, Flame, ShieldCheck, AlertCircle, Sparkles
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
+import { INDIA_STATES_AND_DISTRICTS, ALL_INDIAN_STATES } from '@/lib/indiaData';
 
 export type ServiceTabType = 'commercial' | 'homecook' | 'daily' | 'party';
 
@@ -16,16 +18,32 @@ interface HotelStaffHiringModalProps {
   initialService?: ServiceTabType;
 }
 
-interface CommercialStaffItem {
+export interface CommercialStaffItem {
   id: string;
-  serviceCategory: string;
-  staffCategory: string;
-  salaryRange: string;
-  noOfStaff: number;
+  category: string;
+  role: string;
+  vacancies: number | string;
+  salary: string;
+  salaryCustom?: boolean;
+  salaryCustomVal?: string;
+  experience: string;
+  expCustom?: boolean;
+  expCustomVal?: string;
+  shiftType: string;
+  shiftCustomVal?: string;
+  allowedLeave: string;
+  leaveCustomVal?: string;
+  joiningTimeline: string;
+  joiningCustomVal?: string;
+  facilities: string;
+  facilitiesCustomVal?: string;
+  otherPerks?: string;
+  isUrgent?: boolean;
 }
 
-interface DailyStaffItem {
+export interface DailyStaffItem {
   id?: string;
+  category?: string;
   role: string;
   genderPref?: string;
   count: number;
@@ -60,18 +78,13 @@ export interface PartyDateEvent {
 }
 
 const commercialServiceCategories = [
-  'Kitchen Staff',
-  'Service Staff',
-  'Housekeeping Staff',
-  'Management Staff',
-  'Utility / Other Staff'
+  'Chef / Kitchen Staff',
+  'Service & Managing Staff',
+  'Cleaning and Other Staff'
 ];
 
-const commercialStaffCategoriesMap: { [key: string]: string[] } = {
-  'Kitchen Staff': [
-    'Head Chef / Master Chef',
-    'Executive Chef',
-    'Sous Chef',
+const commercialStaffCategoriesMap: Record<string, string[]> = {
+  'Chef / Kitchen Staff': [
     'North Indian Chef',
     'South Indian Chef',
     'Chinese Chef',
@@ -79,69 +92,201 @@ const commercialStaffCategoriesMap: { [key: string]: string[] } = {
     'Continental Chef',
     'Italian / Mexican Chef',
     'Mughlai Chef',
-    'Bakery & Pastry Chef',
-    'All-Rounder Cook',
-    'Fast Food Cook',
+    'Bakery Chef',
+    'Sweets & Deserts Chef',
+    'Chat Experts Chef',
+    'Multicuisine Chef',
+    'Head Chef/ Master Chef',
     'Commi 1 / Commi 2',
     'Kitchen Helper / Commis 3'
   ],
-  'Service Staff': [
-    'Captain / Supervisor',
-    'Waiter / Steward',
-    'Bartender / Barista',
-    'Food Runner / Busser',
+  'Service & Managing Staff': [
+    'Managers',
+    'Front Office Staff',
+    'Captain / Service Representatives',
+    'Bartender',
+    'Waiter/ Steward',
     'Host / Hostess'
   ],
-  'Housekeeping Staff': [
-    'Housekeeping Staff',
-    'Room Boy / Attendant',
-    'Cleaning Staff',
-    'Laundry Staff'
-  ],
-  'Management Staff': [
-    'Restaurant Manager',
-    'General Manager',
-    'Assistant Manager',
-    'Floor Supervisor',
-    'Cashier / Billing Staff'
-  ],
-  'Utility / Other Staff': [
+  'Cleaning and Other Staff': [
+    'Housekeeping Attendant',
+    'Cleaning Supervisor',
+    'Room Attendant',
+    'Public Area Cleaner',
     'Dishwasher / Utility Staff',
-    'Kitchen Cleaner',
-    'Store Helper / Loader',
-    'Security Guard'
+    'UT- Boy'
   ]
 };
 
-const salaryRanges = [
-  '₹10,000 - ₹15,000',
-  '₹15,000 - ₹20,000',
-  '₹20,000 - ₹25,000',
-  '₹25,000 - ₹35,000',
-  '₹35,000 - ₹50,000',
-  '₹50,000+'
+const commercialPropertyCategories = [
+  'Restaurant',
+  'Hotel',
+  'Cafe / Coffee Shop',
+  'Resort',
+  'Cloud Kitchen',
+  'Bar & Pub / Lounge',
+  'Bakery & Confectionery',
+  'Catering / Banquet',
+  'Fast Food / QSR',
+  'Dhaba',
+  'Food Truck / Stall',
+  'Office / Corporate Canteen',
+  'Club',
+  'Other'
 ];
 
-// Homecook constants
+const commercialSalaryRanges = [
+  '₹8,000 – ₹12,000',
+  '₹12,000 – ₹15,000',
+  '₹15,000 – ₹20,000',
+  '₹20,000 – ₹25,000',
+  '₹25,000 – ₹35,000',
+  '₹35,000 – ₹50,000',
+  '₹50,000 – ₹75,000',
+  '₹75,000+',
+  'Custom Range'
+];
+
+const commercialExpOptions = [
+  'Fresher / Entry Level',
+  '0 – 1 Year',
+  '1 – 2 Years',
+  '2 – 5 Years',
+  '5 – 8 Years',
+  '8+ Years',
+  'Custom'
+];
+
+const commercialShiftOptions = [
+  'Full Time (10-12 hrs)',
+  'Full Time (8-9 hrs)',
+  'Part Time (4-6 hrs)',
+  'Night Shift',
+  'Rotational Shift',
+  'Split Shift',
+  'Custom'
+];
+
+const commercialLeaveOptions = [
+  '1 day/month',
+  '2 days/month',
+  '3 days/month',
+  '4 days/month',
+  '5 days/month',
+  '6 days/month',
+  'Custom'
+];
+
+const commercialJoiningOptions = [
+  'Immediate',
+  'Within 3 Days',
+  'Within 1 Week',
+  'Within 15 Days',
+  'Within 1 Month',
+  'Custom'
+];
+
+const commercialFacilitiesOptions = [
+  'Food & Accommodation',
+  'Only Food Provided',
+  'Only Accommodation Provided',
+  'No Food / No Accommodation',
+  'Food + Travel Allowance',
+  'Custom'
+];
+
+// Homecook constants matching Admin Panel
+const domesticCookPreferences = [
+  'Basic Cook ( Home style Food- Less Experience @14k-18k/Month)',
+  'Standard Cook (Multicuisine- Indian, Chinese, South @18k-25k/Month )',
+  'Premium Chef ( Multicuisine Professional >@25k/month)'
+];
+
 const cookLevels = [
-  { id: 'basic', name: 'Basic Cook', desc: 'Simple home-made food with good experience.', salary: '₹15,000 – ₹18,000/month', badge: '₹15K – ₹18K/mo' },
-  { id: 'standard', name: 'Standard Cook', desc: 'Multi-cuisine cooking with highly experienced staff.', salary: '₹20,000 – ₹25,000/month', badge: '₹20K – ₹25K/mo' },
-  { id: 'premium', name: 'Premium Chef', desc: 'Expert multi-cuisine private chef with high experience.', salary: '₹30,000+/month', badge: '₹30K+/mo' }
+  { id: 'basic', name: 'Basic Cook', desc: 'Simple home-made food with good experience.', salary: '₹14,000 – ₹18,000/month', badge: '₹14K – ₹18K/mo' },
+  { id: 'standard', name: 'Standard Cook', desc: 'Multi-cuisine cooking with highly experienced staff.', salary: '₹18,000 – ₹25,000/month', badge: '₹18K – ₹25K/mo' },
+  { id: 'premium', name: 'Premium Chef', desc: 'Expert multi-cuisine private chef with high experience.', salary: '₹25,000+/month', badge: '₹25K+/mo' }
 ];
 
-const foodPreferences = ['Vegetarian', 'Non-Vegetarian', 'Vegan', 'Jain Food', 'Both Veg & Non-Veg'];
-const serviceDurations = ['10 Hours', '24 Hours (Live-in)'];
-const familyMemberOptions = ['1-2 Members', '3-4 Members', '5-6 Members', '7+ Members'];
+const domesticFoodPreferences = [
+  'Pure Veg',
+  'Non-Vegetarian',
+  'Both (Veg & Non-Veg)',
+  'Jain Food',
+  'Eggetarian',
+  'Vegan'
+];
+
+const foodPreferences = ['Pure Veg', 'Non-Vegetarian', 'Both (Veg & Non-Veg)', 'Jain Food', 'Vegan', 'Eggetarian'];
+const serviceDurations = [
+  '10 Hours – ( Morning to Evening)',
+  '24 Hours – Live-in',
+  'Part Time (Morning / Evening)'
+];
+
+const domesticSalaries = [
+  '₹5,000 – ₹8,000/month',
+  '₹8,000 – ₹12,000/month',
+  '₹12,000 – ₹18,000/month',
+  '₹18,000 – ₹25,000/month',
+  '₹25,000 – ₹35,000/month',
+  'Custom Range'
+];
+
+const domesticExpOptions = [
+  'Fresher',
+  '6 months – 1 year',
+  '1 – 2 years',
+  '2 – 3 years',
+  '3 – 5 years',
+  '5+ years',
+  'Custom'
+];
+
+const domesticJoiningOptions = [
+  'Immediate',
+  'Within 3 Days',
+  'Within 1 Week',
+  'Within 15 Days',
+  'Within 1 Month',
+  'Custom'
+];
+
+const domesticLeaveOptions = [
+  '1 day/month',
+  '2 days/month',
+  '3 days/month',
+  '4 days/month',
+  'Custom'
+];
+
+const domesticFareOptions = [
+  'No Reimbursement',
+  'Included in Salary',
+  '₹500 – ₹1,000/month Extra',
+  'Actual Fare Provided',
+  'Custom'
+];
+
+const familyMemberOptions = [
+  '1 – 2 Members',
+  '3 – 4 Members',
+  '5 – 6 Members',
+  '7 – 8 Members',
+  '8+ Members'
+];
 
 // Daily staff constants
 const dailyRoles = [
-  { role: 'Waiter', rate: 999 },
-  { role: 'Captain / Supervisor', rate: 1499 },
-  { role: 'Bartender', rate: 1799 },
-  { role: 'Kitchen Helper', rate: 899 },
-  { role: 'All-Rounder Cook', rate: 1999 },
-  { role: 'Tandoor / Chinese Chef', rate: 2499 },
-  { role: 'Head Chef', rate: 3499 }
+  { role: 'Chef / Main Cook', rate: 1499, category: 'Kitchen Staff' },
+  { role: 'Home Cook', rate: 1199, category: 'Kitchen Staff' },
+  { role: 'Kitchen Helper', rate: 699, category: 'Kitchen Staff' },
+  { role: 'Waiter / Steward', rate: 899, category: 'Service Staff' },
+  { role: 'Cleaner / Housekeeping', rate: 599, category: 'Housekeeping Staff' },
+  { role: 'Kitchen Manager / Supervisor', rate: 1699, category: 'Management Staff' },
+  { role: 'Bartender / Beverage Staff', rate: 1299, category: 'Service Staff' },
+  { role: 'Tandoor / Chinese Chef', rate: 2499, category: 'Kitchen Staff' },
+  { role: 'Captain / Supervisor', rate: 1499, category: 'Service Staff' }
 ];
 
 // Party constants & Catalog matching reference HTML
@@ -586,6 +731,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [state, setState] = useState('Uttar Pradesh');
   const [city, setCity] = useState('Lucknow');
   const [otpSent, setOtpSent] = useState(false);
   const [otpValue, setOtpValue] = useState('');
@@ -595,34 +741,131 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
   const [timer, setTimer] = useState(0);
   const [userToken, setUserToken] = useState<string | null>(null);
 
-  // 1. Commercial State
+  // Dynamic Master Data State (with smart defaults)
+  const [masterStates, setMasterStates] = useState({
+    jobPositions: [] as string[],
+    commercialCategories: commercialServiceCategories,
+    staffMap: commercialStaffCategoriesMap,
+    propertyCategories: commercialPropertyCategories,
+    commercialSalaries: commercialSalaryRanges,
+    commercialExperiences: commercialExpOptions,
+    commercialShifts: commercialShiftOptions,
+    commercialLeaves: commercialLeaveOptions,
+    commercialJoining: commercialJoiningOptions,
+    commercialFacilities: commercialFacilitiesOptions,
+    domesticSalaries: domesticSalaries,
+    cookPreferences: domesticCookPreferences,
+    cookingPreferences: domesticFoodPreferences,
+    familyMembers: familyMemberOptions,
+    occasionTypes: occasionTypes,
+    mealTypes: ['Breakfast', 'Lunch', 'High Tea / Snacks', 'Dinner'],
+    dailyRoles: dailyRoles,
+    states: [] as any[],
+    cities: [] as string[]
+  });
+
+  // 1. Commercial State (Multi-Staff & Full Specification)
+  const [commercialPropertyCategory, setCommercialPropertyCategory] = useState('Restaurant');
   const [commercialBusinessName, setCommercialBusinessName] = useState('');
   const [commercialAddress, setCommercialAddress] = useState('');
   const [commercialStaffList, setCommercialStaffList] = useState<CommercialStaffItem[]>([
     {
       id: '1',
-      serviceCategory: 'Kitchen Staff',
-      staffCategory: 'Head Chef / Master Chef',
-      salaryRange: '₹25,000 - ₹35,000',
-      noOfStaff: 1
+      category: 'Chef / Kitchen Staff',
+      role: 'Head Chef/ Master Chef',
+      vacancies: 1,
+      salary: '₹12,000 – ₹15,000',
+      salaryCustom: false,
+      salaryCustomVal: '',
+      experience: '2 – 5 Years',
+      expCustom: false,
+      expCustomVal: '',
+      shiftType: 'Full Time (10-12 hrs)',
+      shiftCustomVal: '',
+      allowedLeave: '2 days/month',
+      leaveCustomVal: '',
+      joiningTimeline: 'Immediate',
+      joiningCustomVal: '',
+      facilities: 'Food & Accommodation',
+      facilitiesCustomVal: '',
+      otherPerks: '',
+      isUrgent: false
     }
   ]);
-  const [commercialFacilities, setCommercialFacilities] = useState<{ [key: string]: boolean }>({
-    food: false,
-    accommodation: false,
-    pf: false,
-    esi: false,
-    uniform: false
-  });
+
+  const handleAddCommercialStaff = () => {
+    setCommercialStaffList(prev => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        category: 'Chef / Kitchen Staff',
+        role: 'Commi 1 / Commi 2',
+        vacancies: 1,
+        salary: '₹12,000 – ₹15,000',
+        salaryCustom: false,
+        salaryCustomVal: '',
+        experience: '1 – 2 Years',
+        expCustom: false,
+        expCustomVal: '',
+        shiftType: 'Full Time (10-12 hrs)',
+        shiftCustomVal: '',
+        allowedLeave: '2 days/month',
+        leaveCustomVal: '',
+        joiningTimeline: 'Immediate',
+        joiningCustomVal: '',
+        facilities: 'Food & Accommodation',
+        facilitiesCustomVal: '',
+        otherPerks: '',
+        isUrgent: false
+      }
+    ]);
+  };
+
+  const handleRemoveCommercialStaff = (id: string) => {
+    if (commercialStaffList.length === 1) return;
+    setCommercialStaffList(prev => prev.filter(s => s.id !== id));
+  };
+
+  const handleUpdateCommercialStaff = (id: string, field: keyof CommercialStaffItem, value: any) => {
+    setCommercialStaffList(prev => prev.map(s => {
+      if (s.id === id) {
+        const updated = { ...s, [field]: value };
+        if (field === 'category') {
+          const roles = masterStates.staffMap[value] || commercialStaffCategoriesMap[value] || [];
+          updated.role = roles[0] || 'Head Chef/ Master Chef';
+        }
+        if (field === 'salary') {
+          updated.salaryCustom = value === 'Custom Range';
+        }
+        if (field === 'experience') {
+          updated.expCustom = value === 'Custom';
+        }
+        return updated;
+      }
+      return s;
+    }));
+  };
+
   const [commercialAgreeTerms, setCommercialAgreeTerms] = useState(true);
 
-  // 2. Homecook State
+  // 2. Homecook State (Full Specification Matching Admin Panel)
   const [homeAddress, setHomeAddress] = useState('');
-  const [homeCookLevel, setHomeCookLevel] = useState('standard');
-  const [homeFoodPref, setHomeFoodPref] = useState('Both Veg & Non-Veg');
-  const [homeGenderPref, setHomeGenderPref] = useState('Any Gender');
-  const [homeDuration, setHomeDuration] = useState('10 Hours');
-  const [homeFamilyMembers, setHomeFamilyMembers] = useState('3-4 Members');
+  const [dStaffCategory, setDStaffCategory] = useState('Home Cook');
+  const [homeCookLevel, setHomeCookLevel] = useState(domesticCookPreferences[1]);
+  const [homeFamilyMembers, setHomeFamilyMembers] = useState('3 – 4 Members');
+  const [homeGenderPref, setHomeGenderPref] = useState('Anyone');
+  const [homeFoodPref, setHomeFoodPref] = useState('Pure Veg');
+  const [homeDuration, setHomeDuration] = useState('10 Hours – ( Morning to Evening)');
+  const [homeSalary, setHomeSalary] = useState('₹12,000 – ₹18,000/month');
+  const [homeSalaryCustom, setHomeSalaryCustom] = useState(false);
+  const [homeSalaryCustomVal, setHomeSalaryCustomVal] = useState('');
+  const [homeExp, setHomeExp] = useState('1 – 2 years');
+  const [homeExpCustomVal, setHomeExpCustomVal] = useState('');
+  const [homeJoining, setHomeJoining] = useState('Immediate');
+  const [homeJoiningCustomVal, setHomeJoiningCustomVal] = useState('');
+  const [homeLeave, setHomeLeave] = useState('2 days/month');
+  const [homeFare, setHomeFare] = useState('No Reimbursement');
+  const [homeFareCustomVal, setHomeFareCustomVal] = useState('');
   const [homeStartDate, setHomeStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [homeAgreeTerms, setHomeAgreeTerms] = useState(true);
 
@@ -635,13 +878,14 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
   const [dailyStaffList, setDailyStaffList] = useState<DailyStaffItem[]>([
     {
       id: '1',
-      role: 'Waiter',
+      category: 'Kitchen Staff',
+      role: 'Chef / Main Cook',
       genderPref: 'Any Gender',
       count: 1,
-      ratePerDay: 999,
+      ratePerDay: 1499,
       startDate: new Date().toISOString().split('T')[0],
-      startTime: '19:00',
-      endTime: '23:00',
+      startTime: '10:00',
+      endTime: '20:00',
       days: 1
     }
   ]);
@@ -651,13 +895,14 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
       ...prev,
       {
         id: String(Date.now()),
-        role: 'Cook / Chef',
+        category: 'Kitchen Staff',
+        role: 'Waiter / Steward',
         genderPref: 'Any Gender',
         count: 1,
-        ratePerDay: 1499,
+        ratePerDay: 899,
         startDate: new Date().toISOString().split('T')[0],
-        startTime: '19:00',
-        endTime: '23:00',
+        startTime: '10:00',
+        endTime: '20:00',
         days: 1
       }
     ]);
@@ -673,8 +918,9 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
       if (i === index) {
         const updated = { ...item, ...fields };
         if (fields.role) {
-          const selected = dailyRoles.find(r => r.role === fields.role);
+          const selected = masterStates.dailyRoles.find(r => r.role === fields.role) || dailyRoles.find(r => r.role === fields.role);
           updated.ratePerDay = selected ? selected.rate : 999;
+          if (selected?.category) updated.category = selected.category;
         }
         return updated;
       }
@@ -720,6 +966,125 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
   const [showMoreCuisines, setShowMoreCuisines] = useState<boolean>(false);
 
   useEffect(() => {
+    const fetchAllMasters = async () => {
+      try {
+        const API_BASE = getApiBaseUrl();
+        const fetchMaster = async (cat: string) => {
+          try {
+            const res = await fetch(`${API_BASE}/api/masters/${cat}`);
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.masters) && data.masters.length > 0) {
+              return data.masters;
+            }
+          } catch (e) {}
+          return null;
+        };
+
+        const [
+          positionsData,
+          propCatData,
+          salaryData,
+          expData,
+          shiftData,
+          leaveData,
+          joiningData,
+          facilityData,
+          cookPrefData,
+          cookingPrefData,
+          familyData,
+          eventsData,
+          mealTypeData,
+          statesData,
+          plansData
+        ] = await Promise.all([
+          fetchMaster('job-positions'),
+          fetchMaster('property-categories'),
+          fetchMaster('salaries'),
+          fetchMaster('experiences'),
+          fetchMaster('shift-types'),
+          fetchMaster('leaves'),
+          fetchMaster('joining-types'),
+          fetchMaster('facilities'),
+          fetchMaster('cook-preferences'),
+          fetchMaster('cooking-preferences'),
+          fetchMaster('family-members'),
+          fetchMaster('events'),
+          fetchMaster('meal-types'),
+          fetchMaster('states'),
+          (async () => {
+            try {
+              const pRes = await fetch(`${API_BASE}/api/plans`);
+              const pData = await pRes.json();
+              if (pData && pData.success && Array.isArray(pData.plans) && pData.plans.length > 0) {
+                return pData.plans;
+              }
+            } catch (pe) {}
+            return null;
+          })()
+        ]);
+
+        setMasterStates(prev => {
+          const next = { ...prev };
+          if (positionsData && positionsData.length > 0) {
+            next.jobPositions = positionsData.map((p: any) => p.name);
+          }
+          if (propCatData && propCatData.length > 0) {
+            next.propertyCategories = propCatData.map((p: any) => p.name);
+          }
+          if (salaryData && salaryData.length > 0) {
+            next.commercialSalaries = salaryData.map((s: any) => s.name);
+            next.domesticSalaries = salaryData.map((s: any) => s.name);
+          }
+          if (expData && expData.length > 0) {
+            next.commercialExperiences = expData.map((e: any) => e.name);
+          }
+          if (shiftData && shiftData.length > 0) {
+            next.commercialShifts = shiftData.map((s: any) => s.name);
+          }
+          if (leaveData && leaveData.length > 0) {
+            next.commercialLeaves = leaveData.map((l: any) => l.name);
+          }
+          if (joiningData && joiningData.length > 0) {
+            next.commercialJoining = joiningData.map((j: any) => j.name);
+          }
+          if (facilityData && facilityData.length > 0) {
+            next.commercialFacilities = facilityData.map((f: any) => f.name);
+          }
+          if (cookPrefData && cookPrefData.length > 0) {
+            next.cookPreferences = cookPrefData.map((c: any) => c.name);
+          }
+          if (cookingPrefData && cookingPrefData.length > 0) {
+            next.cookingPreferences = cookingPrefData.map((c: any) => c.name);
+          }
+          if (familyData && familyData.length > 0) {
+            next.familyMembers = familyData.map((f: any) => f.name);
+          }
+          if (eventsData && eventsData.length > 0) {
+            next.occasionTypes = eventsData.map((e: any) => e.name);
+          }
+          if (mealTypeData && mealTypeData.length > 0) {
+            next.mealTypes = mealTypeData.map((m: any) => m.name);
+          }
+          if (statesData && statesData.length > 0) {
+            next.states = statesData;
+          }
+          if (plansData && plansData.length > 0) {
+            const mappedDaily = plansData.map((p: any) => ({
+              role: p.title || p.label || p.name || 'Staff',
+              rate: p.rate || p.price || 999,
+              category: p.category || 'Kitchen Staff'
+            }));
+            next.dailyRoles = mappedDaily;
+          }
+          return next;
+        });
+      } catch (err) {
+        console.error('Master sync failed', err);
+      }
+    };
+
+    fetchAllMasters();
+
     const fetchDynamicMenu = async () => {
       try {
         const res = await fetch('/api/menu-items');
@@ -1430,42 +1795,90 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
     if (activeTab === 'commercial') {
       amountToPay = 299;
       sourceType = 'Commercial Staff Hiring (₹299 Processing Fee)';
-      const selectedFacilities = Object.keys(commercialFacilities).filter(k => commercialFacilities[k]);
-      summaryMessage = `Business: ${commercialBusinessName}, Address: ${commercialAddress}, Staff: ${commercialStaffList.map(s => `${s.staffCategory} (${s.noOfStaff})`).join(', ')}`;
+      const firstStaff = commercialStaffList[0] || {};
+      const formattedCommercialList = commercialStaffList.map(s => ({
+        serviceCategory: s.category,
+        staffCategory: s.role,
+        role: s.role,
+        noOfStaff: parseInt(String(s.vacancies), 10) || 1,
+        count: parseInt(String(s.vacancies), 10) || 1,
+        vacancies: parseInt(String(s.vacancies), 10) || 1,
+        salaryRange: s.salaryCustom ? (s.salaryCustomVal || s.salary) : s.salary,
+        salary: s.salaryCustom ? (s.salaryCustomVal || s.salary) : s.salary,
+        experienceRange: s.expCustom ? (s.expCustomVal || s.experience) : s.experience,
+        experience: s.expCustom ? (s.expCustomVal || s.experience) : s.experience,
+        shiftType: s.shiftType === 'Custom' ? (s.shiftCustomVal || s.shiftType) : s.shiftType,
+        jobType: s.shiftType === 'Custom' ? (s.shiftCustomVal || s.shiftType) : s.shiftType,
+        allowedLeave: s.allowedLeave === 'Custom' ? (s.leaveCustomVal || s.allowedLeave) : s.allowedLeave,
+        leavePerMonth: s.allowedLeave === 'Custom' ? (s.leaveCustomVal || s.allowedLeave) : s.allowedLeave,
+        joiningType: s.joiningTimeline === 'Custom' ? (s.joiningCustomVal || s.joiningTimeline) : s.joiningTimeline,
+        joiningTimeline: s.joiningTimeline === 'Custom' ? (s.joiningCustomVal || s.joiningTimeline) : s.joiningTimeline,
+        facilities: s.facilities === 'Custom' ? (s.facilitiesCustomVal || s.facilities) : s.facilities,
+        basicFacility: s.facilities === 'Custom' ? (s.facilitiesCustomVal || s.facilities) : s.facilities,
+        otherPerks: s.otherPerks || '',
+        otherFacilities: s.otherPerks || '',
+        isUrgent: !!s.isUrgent
+      }));
+
+      summaryMessage = `Business: ${commercialBusinessName} (${commercialPropertyCategory}), State: ${state}, City: ${city}, Address: ${commercialAddress}, Staff: ${formattedCommercialList.map(s => `${s.staffCategory} (${s.noOfStaff} - ${s.salaryRange})`).join(', ')}`;
       requestPayload = {
         jobCategory: 'hotel',
+        category: 'hotel',
+        hiringPurpose: 'commercial',
         name: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
         email: email.trim(),
+        state: state.trim(),
         city: city.trim(),
         address: commercialAddress.trim(),
         outletName: commercialBusinessName.trim(),
-        facilities: selectedFacilities,
-        staffList: commercialStaffList.map(s => ({
-          category: s.staffCategory,
-          serviceCategory: s.serviceCategory,
-          salaryRange: s.salaryRange,
-          count: Number(s.noOfStaff)
-        })),
+        propertyCategory: commercialPropertyCategory,
+        jobPosition: firstStaff.role || 'Head Chef/ Master Chef',
+        vacancies: formattedCommercialList.reduce((sum, s) => sum + s.noOfStaff, 0),
+        salaryRange: firstStaff.salaryCustom ? (firstStaff.salaryCustomVal || firstStaff.salary) : firstStaff.salary,
+        experience: firstStaff.expCustom ? (firstStaff.expCustomVal || firstStaff.experience) : firstStaff.experience,
+        shiftType: firstStaff.shiftType === 'Custom' ? (firstStaff.shiftCustomVal || firstStaff.shiftType) : firstStaff.shiftType,
+        allowedLeave: firstStaff.allowedLeave === 'Custom' ? (firstStaff.leaveCustomVal || firstStaff.allowedLeave) : firstStaff.allowedLeave,
+        joiningType: firstStaff.joiningTimeline === 'Custom' ? (firstStaff.joiningCustomVal || firstStaff.joiningTimeline) : firstStaff.joiningTimeline,
+        basicFacility: firstStaff.facilities === 'Custom' ? (firstStaff.facilitiesCustomVal || firstStaff.facilities) : firstStaff.facilities,
+        otherFacilities: firstStaff.otherPerks || '',
+        isUrgent: !!firstStaff.isUrgent,
+        staffList: formattedCommercialList,
+        commercialStaffList: formattedCommercialList,
         pricing: { processingFee: 299, advance: 299 }
       };
     } else if (activeTab === 'homecook') {
       amountToPay = 299;
       sourceType = 'Domestic Home Cook Hiring (₹299 Processing Fee)';
-      const selectedLevel = cookLevels.find(c => c.id === homeCookLevel);
-      summaryMessage = `Address: ${homeAddress}, Level: ${selectedLevel?.name}, Food: ${homeFoodPref}, Gender Pref: ${homeGenderPref}, Duration: ${homeDuration}, Family: ${homeFamilyMembers}, Start: ${homeStartDate}`;
+      const finalSalary = homeSalaryCustom ? (homeSalaryCustomVal || homeSalary) : homeSalary;
+      const finalExp = homeExp === 'Custom' ? (homeExpCustomVal || homeExp) : homeExp;
+      const finalJoining = homeJoining === 'Custom' ? (homeJoiningCustomVal || homeJoining) : homeJoining;
+      const finalFare = homeFare === 'Custom' ? (homeFareCustomVal || homeFare) : homeFare;
+
+      summaryMessage = `Address: ${homeAddress}, City: ${city}, State: ${state}, Level: ${homeCookLevel}, Food: ${homeFoodPref}, Gender: ${homeGenderPref}, Duration: ${homeDuration}, Family: ${homeFamilyMembers}, Salary: ${finalSalary}, Exp: ${finalExp}, Joining: ${finalJoining}, Start: ${homeStartDate}`;
       requestPayload = {
         jobCategory: 'home',
+        category: 'domestic',
+        hiringPurpose: 'domestic',
         name: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
         email: email.trim(),
+        state: state.trim(),
         city: city.trim(),
         address: homeAddress.trim(),
+        jobPosition: dStaffCategory,
+        homeCookLevel: homeCookLevel,
         foodPreference: homeFoodPref,
         genderPreference: homeGenderPref,
-        cookType: selectedLevel?.name,
         serviceDuration: homeDuration,
         familyMembers: homeFamilyMembers,
+        salaryRange: finalSalary,
+        salary: finalSalary,
+        experienceRange: finalExp,
+        experience: finalExp,
+        joiningType: finalJoining,
+        allowedLeave: homeLeave,
+        travelCharges: finalFare,
         startDate: homeStartDate,
         pricing: { processingFee: 299, advance: 299 }
       };
@@ -1473,19 +1886,24 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
       amountToPay = dailyAdvanceAmount;
       sourceType = `Daily Basis Staff Hiring (${dailyHiringPurpose === 'commercial' ? 'Commercial' : 'Domestic'})`;
       const staffSummaryStr = dailyStaffList.map(s => `${s.role} (${s.genderPref || 'Any Gender'}) x ${s.count} for ${s.days} day(s) from ${s.startDate || 'Today'} (${s.startTime || '10:00'} - ${s.endTime || '20:00'})`).join(', ');
-      summaryMessage = `Hiring Purpose: ${dailyHiringPurpose === 'commercial' ? 'Commercial' : 'Domestic'}, ${dailyHiringPurpose === 'commercial' ? `Outlet: ${dailyOutletName}, Business Type: ${dailyBusinessType}, ` : ''}Address: ${dailyAddress}, Staff: ${staffSummaryStr}, Total: ₹${dailyTotalAmount}, Advance: ₹${dailyAdvanceAmount}`;
+      summaryMessage = `Hiring Purpose: ${dailyHiringPurpose === 'commercial' ? 'Commercial' : 'Domestic'}, ${dailyHiringPurpose === 'commercial' ? `Outlet: ${dailyOutletName}, Business Type: ${dailyBusinessType}, ` : ''}State: ${state}, City: ${city}, Address: ${dailyAddress}, Staff: ${staffSummaryStr}, Total: ₹${dailyTotalAmount}, Advance: ₹${dailyAdvanceAmount}`;
       requestPayload = {
         jobCategory: dailyHiringPurpose === 'commercial' ? 'hotel' : 'home',
+        category: 'daily',
         bookingType: 'daily',
         hiringPurpose: dailyHiringPurpose,
+        dailyHiringPurpose: dailyHiringPurpose,
         genderPreference: dailyGenderPref,
         name: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
         email: email.trim(),
+        state: state.trim(),
         city: city.trim(),
         address: dailyAddress.trim(),
         outletName: dailyHiringPurpose === 'commercial' ? dailyOutletName.trim() : 'Domestic Use',
         businessType: dailyHiringPurpose === 'commercial' ? dailyBusinessType : 'Domestic',
+        jobPosition: dailyStaffList[0]?.role || 'Chef / Main Cook',
+        packageOrGuestOrVacancy: String(dailyStaffList.reduce((acc, s) => acc + (parseInt(String(s.count), 10) || 1), 0)),
         staffList: dailyStaffList.map(s => ({
           category: s.role,
           count: s.count,
@@ -1510,18 +1928,25 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
     } else if (activeTab === 'party') {
       amountToPay = partyPricing.finalAmount;
       sourceType = 'Chef for Party Booking (5-Step Master Flow)';
-      summaryMessage = `City: ${city}, Address: ${partyVenueAddress}, Dates: ${partyDates.map((d, i) => `Day ${i + 1} (${d.date} - ${d.eventType}): ${d.meals.map(m => `${m.name} [Guests: ${m.guests}, Mode: ${m.menuMode || 'none'}, Items: ${m.menuMode === 'now' ? m.menu.join(', ') : JSON.stringify(m.categories)}]`).join('; ')}`).join(' | ')}, Menu Charges: ₹${partyPricing.menuTotal}, Guests Charges: ₹${partyPricing.guestTotal}, Subtotal: ₹${partyPricing.subtotal}, Coupon: ${appliedCoupon || 'None'}, Discount: ₹${partyPricing.discount}, Total: ₹${partyPricing.finalAmount}, Payment Mode: ${paymentMethod}`;
+      summaryMessage = `State: ${state}, City: ${city}, Address: ${partyVenueAddress}, Dates: ${partyDates.map((d, i) => `Day ${i + 1} (${d.date} - ${d.eventType}): ${d.meals.map(m => `${m.name} [Guests: ${m.guests}, Mode: ${m.menuMode || 'none'}, Items: ${m.menuMode === 'now' ? m.menu.join(', ') : JSON.stringify(m.categories)}]`).join('; ')}`).join(' | ')}, Menu Charges: ₹${partyPricing.menuTotal}, Guests Charges: ₹${partyPricing.guestTotal}, Subtotal: ₹${partyPricing.subtotal}, Coupon: ${appliedCoupon || 'None'}, Discount: ₹${partyPricing.discount}, Total: ₹${partyPricing.finalAmount}, Payment Mode: ${paymentMethod}`;
 
       requestPayload = {
         jobCategory: 'party',
+        category: 'party',
         bookingType: 'party',
         name: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
         email: email.trim() || `${phone.replace(/\D/g, '')}@zomocook.in`,
+        state: state.trim(),
         city: city.trim(),
         address: partyVenueAddress.trim(),
         appliedCoupon,
+        event: partyDates[0]?.eventType || 'Birthday Party',
+        jobPosition: 'Party Chef',
+        noOfGuests: String(partyDates.reduce((acc, d) => acc + d.meals.reduce((mAcc, m) => mAcc + (m.guests || 0), 0), 0)),
+        dateOfEvent: partyDates[0]?.date || new Date().toISOString(),
         partyRequirement: {
+          state: state.trim(),
           city: city.trim(),
           paymentMethod,
           appliedCoupon,
@@ -1856,7 +2281,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Enter your name"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
                     />
                   </div>
 
@@ -1885,7 +2310,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                         }}
                         placeholder="Enter 10 digit mobile number"
                         className={`flex-1 px-3.5 py-2.5 rounded-xl border ${
-                          isPhoneVerified ? 'bg-slate-50 text-slate-600 border-green-300' : 'border-slate-200'
+                          isPhoneVerified ? 'bg-slate-50 text-slate-600 border-green-300' : 'border-slate-200 bg-white'
                         } focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all`}
                       />
                       {!isPhoneVerified && (
@@ -1893,7 +2318,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                           type="button"
                           onClick={handleSendOtp}
                           disabled={isSendingOtp || phone.length < 10 || timer > 0}
-                          className="px-4 py-2.5 bg-[#0866ed] hover:bg-[#0652ba] disabled:bg-slate-300 text-white font-bold text-[12.5px] rounded-xl whitespace-nowrap transition-colors flex items-center gap-1.5 shadow-sm"
+                          className="px-4 py-2.5 bg-[#0866ed] hover:bg-[#0652ba] disabled:bg-slate-300 text-white font-bold text-[12.5px] rounded-xl whitespace-nowrap transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
                         >
                           {isSendingOtp ? <Loader2 className="w-4 h-4 animate-spin" /> : timer > 0 ? `${timer}s` : 'Send OTP'}
                         </button>
@@ -1909,7 +2334,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                         {timer > 0 ? (
                           <span className="text-[11px] text-slate-500 font-medium">Resend in {timer}s</span>
                         ) : (
-                          <button type="button" onClick={handleSendOtp} className="text-[11px] font-bold text-[#d62423] hover:underline">
+                          <button type="button" onClick={handleSendOtp} className="text-[11px] font-bold text-[#d62423] hover:underline cursor-pointer">
                             Resend OTP
                           </button>
                         )}
@@ -1927,7 +2352,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                           type="button"
                           onClick={handleVerifyOtp}
                           disabled={isVerifyingOtp || otpValue.length < 4}
-                          className="px-5 py-2 bg-green-600 hover:bg-green-700 disabled:bg-slate-300 text-white font-bold text-[12.5px] rounded-lg transition-colors flex items-center gap-1.5"
+                          className="px-5 py-2 bg-green-600 hover:bg-green-700 disabled:bg-slate-300 text-white font-bold text-[12.5px] rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
                           {isVerifyingOtp ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify'}
                         </button>
@@ -1945,38 +2370,90 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Enter email address"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
                     />
                   </div>
 
-                  {/* City */}
+                  {/* State Picker */}
                   <div>
                     <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                      City <span className="text-red-500">*</span>
+                      State <span className="text-red-500">*</span>
                     </label>
-                    <input 
-                      type="text"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Enter city"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all"
-                    />
+                    <select
+                      value={state}
+                      onChange={(e) => {
+                        const newState = e.target.value;
+                        setState(newState);
+                        const districts = INDIA_STATES_AND_DISTRICTS[newState] || [];
+                        if (districts.length > 0) {
+                          setCity(districts[0]);
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
+                    >
+                      {ALL_INDIAN_STATES.map(s => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
                   </div>
 
-                  {/* Commercial Business Name */}
-                  {activeTab === 'commercial' && (
-                    <div className="sm:col-span-2">
-                      <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                        Business Name <span className="text-red-500">*</span>
-                      </label>
+                  {/* City Picker */}
+                  <div>
+                    <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                      City / District <span className="text-red-500">*</span>
+                    </label>
+                    {INDIA_STATES_AND_DISTRICTS[state] && INDIA_STATES_AND_DISTRICTS[state].length > 0 ? (
+                      <select
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
+                      >
+                        {(INDIA_STATES_AND_DISTRICTS[state] || []).map(c => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    ) : (
                       <input 
                         type="text"
-                        value={commercialBusinessName}
-                        onChange={(e) => setCommercialBusinessName(e.target.value)}
-                        placeholder="Restaurant / Hotel / Cafe / Cloud Kitchen"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="Enter city"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
                       />
-                    </div>
+                    )}
+                  </div>
+
+                  {/* Commercial Property Category & Business Name */}
+                  {activeTab === 'commercial' && (
+                    <>
+                      <div>
+                        <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                          Property Category <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          value={commercialPropertyCategory}
+                          onChange={(e) => setCommercialPropertyCategory(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
+                        >
+                          {(masterStates.propertyCategories && masterStates.propertyCategories.length > 0 ? masterStates.propertyCategories : commercialPropertyCategories).map(cat => (
+                            <option key={cat} value={cat}>{cat}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                          Business / Outlet Name <span className="text-red-500">*</span>
+                        </label>
+                        <input 
+                          type="text"
+                          value={commercialBusinessName}
+                          onChange={(e) => setCommercialBusinessName(e.target.value)}
+                          placeholder="e.g. The Royal Grand Restaurant / Cafe"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
+                        />
+                      </div>
+                    </>
                   )}
 
                   {/* Daily Outlet Name / Business Type */}
@@ -1991,7 +2468,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                           value={dailyOutletName}
                           onChange={(e) => setDailyOutletName(e.target.value)}
                           placeholder="e.g. The Royal Dine"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all bg-white"
                         />
                       </div>
 
@@ -2317,211 +2794,518 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                   </div>
                 ) : activeTab === 'commercial' ? (
                   /* TAB 1: Commercial Requirement */
-                  <>
-                    <div className="flex items-center justify-between">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
                       <div>
                         <h2 className="text-[19px] font-extrabold text-[#0f2441] tracking-tight">Staff Requirement</h2>
-                        <p className="text-[12.5px] text-slate-500">Select required positions for your hotel/restaurant.</p>
+                        <p className="text-[12.5px] text-slate-500">Configure roles, salaries, experience, shifts and perks for your outlet.</p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => setCommercialStaffList(prev => [...prev, { id: Date.now().toString(), serviceCategory: 'Kitchen Staff', staffCategory: 'Sous Chef', salaryRange: '₹20,000 - ₹25,000', noOfStaff: 1 }])}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-[#0866e8] hover:bg-blue-100 font-bold text-[12px] rounded-lg border border-blue-200 transition-colors"
+                        onClick={handleAddCommercialStaff}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 text-[#0866e8] hover:bg-blue-100 font-bold text-[12.5px] rounded-xl border border-blue-200 transition-colors shadow-2xs cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" /> Add Staff
+                        <Plus className="w-4 h-4" /> Add Another Position
                       </button>
                     </div>
 
-                    <div className="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
-                      {commercialStaffList.map((item) => (
-                        <div key={item.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                          <div className="sm:col-span-3">
-                            <label className="block text-[11px] font-bold text-slate-600 mb-1">Service Category</label>
-                            <select 
-                              value={item.serviceCategory}
-                              onChange={(e) => {
-                                const newCat = e.target.value;
-                                const defaultRole = commercialStaffCategoriesMap[newCat]?.[0] || 'Head Chef';
-                                setCommercialStaffList(prev => prev.map(s => s.id === item.id ? { ...s, serviceCategory: newCat, staffCategory: defaultRole } : s));
-                              }}
-                              className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-medium text-slate-800 outline-none"
-                            >
-                              {commercialServiceCategories.map(c => <option key={c} value={c}>{c}</option>)}
-                            </select>
-                          </div>
-                          <div className="sm:col-span-3">
-                            <label className="block text-[11px] font-bold text-slate-600 mb-1">Staff Role</label>
-                            <select 
-                              value={item.staffCategory}
-                              onChange={(e) => setCommercialStaffList(prev => prev.map(s => s.id === item.id ? { ...s, staffCategory: e.target.value } : s))}
-                              className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-medium text-slate-800 outline-none"
-                            >
-                              {(commercialStaffCategoriesMap[item.serviceCategory] || []).map(r => <option key={r} value={r}>{r}</option>)}
-                            </select>
-                          </div>
-                          <div className="sm:col-span-3">
-                            <label className="block text-[11px] font-bold text-slate-600 mb-1">Salary Range</label>
-                            <select 
-                              value={item.salaryRange}
-                              onChange={(e) => setCommercialStaffList(prev => prev.map(s => s.id === item.id ? { ...s, salaryRange: e.target.value } : s))}
-                              className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-medium text-slate-800 outline-none"
-                            >
-                              {salaryRanges.map(sal => <option key={sal} value={sal}>{sal}</option>)}
-                            </select>
-                          </div>
-                          <div className="sm:col-span-2">
-                            <label className="block text-[11px] font-bold text-slate-600 mb-1">No. of Staff</label>
-                            <div className="flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden focus-within:border-[#0866ed]">
+                    <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-1">
+                      {commercialStaffList.map((item, idx) => (
+                        <div key={item.id} className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white space-y-4 shadow-2xs">
+                          {/* Card Header */}
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                            <div className="flex items-center gap-2">
+                              <span className="w-6 h-6 rounded-full bg-blue-50 text-[#0866ed] text-[12px] font-black flex items-center justify-center border border-blue-100">
+                                {idx + 1}
+                              </span>
+                              <span className="font-extrabold text-[14px] text-slate-900">
+                                Position #{idx + 1}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              {/* Urgent Badge Toggle */}
                               <button
                                 type="button"
-                                onClick={() => setCommercialStaffList(prev => prev.map(s => s.id === item.id ? { ...s, noOfStaff: Math.max(1, (Number(s.noOfStaff) || 1) - 1) } : s))}
-                                className="w-7 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold select-none cursor-pointer shrink-0"
+                                onClick={() => handleUpdateCommercialStaff(item.id, 'isUrgent', !item.isUrgent)}
+                                className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold flex items-center gap-1 transition-colors cursor-pointer border ${
+                                  item.isUrgent 
+                                    ? 'bg-red-50 text-red-600 border-red-200' 
+                                    : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                                }`}
                               >
-                                −
+                                <Flame className={`w-3.5 h-3.5 ${item.isUrgent ? 'text-red-600 fill-red-600' : 'text-slate-400'}`} />
+                                {item.isUrgent ? 'Urgent Requirement' : 'Mark Urgent'}
                               </button>
-                              <input 
-                                type="text"
-                                inputMode="numeric"
-                                value={item.noOfStaff === 0 ? '' : item.noOfStaff}
-                                onFocus={(e) => e.target.select()}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/[^0-9]/g, '');
-                                  setCommercialStaffList(prev => prev.map(s => s.id === item.id ? {
-                                    ...s,
-                                    noOfStaff: val === '' ? ('' as any) : Math.min(50, parseInt(val, 10) || 1)
-                                  } : s));
-                                }}
-                                onBlur={() => {
-                                  setCommercialStaffList(prev => prev.map(s => s.id === item.id ? {
-                                    ...s,
-                                    noOfStaff: Math.max(1, Number(s.noOfStaff) || 1)
-                                  } : s));
-                                }}
-                                className="w-full h-8 px-1 text-[12.5px] font-bold text-slate-800 outline-none text-center bg-transparent border-x border-slate-100"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setCommercialStaffList(prev => prev.map(s => s.id === item.id ? { ...s, noOfStaff: Math.min(50, (Number(s.noOfStaff) || 1) + 1) } : s))}
-                                className="w-7 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold select-none cursor-pointer shrink-0"
-                              >
-                                +
-                              </button>
+
+                              {commercialStaffList.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveCommercialStaff(item.id)}
+                                  className="text-red-500 hover:text-red-700 text-[12px] font-bold inline-flex items-center gap-1 px-2 py-1 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Remove
+                                </button>
+                              )}
                             </div>
                           </div>
-                          <div className="sm:col-span-1 flex justify-center">
-                            <button
-                              type="button"
-                              disabled={commercialStaffList.length === 1}
-                              onClick={() => setCommercialStaffList(prev => prev.filter(s => s.id !== item.id))}
-                              className="p-2 text-slate-400 hover:text-red-500 disabled:opacity-30"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+
+                          {/* Row 1: Category, Role, Vacancies */}
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div className="sm:col-span-5">
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Service Category *</label>
+                              <select 
+                                value={item.category}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'category', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {(masterStates.commercialCategories && masterStates.commercialCategories.length > 0 ? masterStates.commercialCategories : commercialServiceCategories).map(c => (
+                                  <option key={c} value={c}>{c}</option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div className="sm:col-span-4">
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Staff Role / Position *</label>
+                              <select 
+                                value={item.role}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'role', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {((masterStates.staffMap && masterStates.staffMap[item.category]) || commercialStaffCategoriesMap[item.category] || []).map(r => (
+                                  <option key={r} value={r}>{r}</option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div className="sm:col-span-3">
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">No. of Staff</label>
+                              <div className="flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-[#0866ed]">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateCommercialStaff(item.id, 'vacancies', Math.max(1, (Number(item.vacancies) || 1) - 1))}
+                                  className="w-8 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold select-none cursor-pointer shrink-0"
+                                >
+                                  −
+                                </button>
+                                <input 
+                                  type="text"
+                                  inputMode="numeric"
+                                  value={item.vacancies === 0 ? '' : item.vacancies}
+                                  onFocus={(e) => e.target.select()}
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/[^0-9]/g, '');
+                                    handleUpdateCommercialStaff(item.id, 'vacancies', val === '' ? ('' as any) : Math.min(50, parseInt(val, 10) || 1));
+                                  }}
+                                  onBlur={() => {
+                                    if (!item.vacancies || Number(item.vacancies) < 1) {
+                                      handleUpdateCommercialStaff(item.id, 'vacancies', 1);
+                                    }
+                                  }}
+                                  className="w-full h-9 px-1 text-[13px] font-extrabold text-slate-800 outline-none text-center bg-transparent border-x border-slate-100"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateCommercialStaff(item.id, 'vacancies', Math.min(50, (Number(item.vacancies) || 1) + 1))}
+                                  className="w-8 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold select-none cursor-pointer shrink-0"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
                           </div>
+
+                          {/* Row 2: Salary & Experience */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Salary Range *</label>
+                              <select 
+                                value={item.salary}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'salary', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {(masterStates.commercialSalaries && masterStates.commercialSalaries.length > 0 ? masterStates.commercialSalaries : commercialSalaryRanges).map(sal => (
+                                  <option key={sal} value={sal}>{sal}</option>
+                                ))}
+                              </select>
+                              {item.salaryCustom && (
+                                <input 
+                                  type="text"
+                                  placeholder="Enter custom salary (e.g. ₹40,000 – ₹60,000)"
+                                  value={item.salaryCustomVal || ''}
+                                  onChange={(e) => handleUpdateCommercialStaff(item.id, 'salaryCustomVal', e.target.value)}
+                                  className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                                />
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Experience Range *</label>
+                              <select 
+                                value={item.experience}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'experience', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {(masterStates.commercialExperiences && masterStates.commercialExperiences.length > 0 ? masterStates.commercialExperiences : commercialExpOptions).map(exp => (
+                                  <option key={exp} value={exp}>{exp}</option>
+                                ))}
+                              </select>
+                              {item.expCustom && (
+                                <input 
+                                  type="text"
+                                  placeholder="Enter custom experience (e.g. 4+ Years with 5-star hotel)"
+                                  value={item.expCustomVal || ''}
+                                  onChange={(e) => handleUpdateCommercialStaff(item.id, 'expCustomVal', e.target.value)}
+                                  className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                                />
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Row 3: Shift, Leaves, Joining */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Duty / Shift Timings</label>
+                              <select 
+                                value={item.shiftType}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'shiftType', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {(masterStates.commercialShifts && masterStates.commercialShifts.length > 0 ? masterStates.commercialShifts : commercialShiftOptions).map(s => (
+                                  <option key={s} value={s}>{s}</option>
+                                ))}
+                              </select>
+                              {item.shiftType === 'Custom' && (
+                                <input 
+                                  type="text"
+                                  placeholder="Custom shift (e.g. 12 PM – 10 PM)"
+                                  value={item.shiftCustomVal || ''}
+                                  onChange={(e) => handleUpdateCommercialStaff(item.id, 'shiftCustomVal', e.target.value)}
+                                  className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                                />
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Allowed Leaves</label>
+                              <select 
+                                value={item.allowedLeave}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'allowedLeave', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {(masterStates.commercialLeaves && masterStates.commercialLeaves.length > 0 ? masterStates.commercialLeaves : commercialLeaveOptions).map(l => (
+                                  <option key={l} value={l}>{l}</option>
+                                ))}
+                              </select>
+                              {item.allowedLeave === 'Custom' && (
+                                <input 
+                                  type="text"
+                                  placeholder="Custom leaves (e.g. 4 days/month rotational)"
+                                  value={item.leaveCustomVal || ''}
+                                  onChange={(e) => handleUpdateCommercialStaff(item.id, 'leaveCustomVal', e.target.value)}
+                                  className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                                />
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Joining Timeline</label>
+                              <select 
+                                value={item.joiningTimeline}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'joiningTimeline', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {(masterStates.commercialJoining && masterStates.commercialJoining.length > 0 ? masterStates.commercialJoining : commercialJoiningOptions).map(j => (
+                                  <option key={j} value={j}>{j}</option>
+                                ))}
+                              </select>
+                              {item.joiningTimeline === 'Custom' && (
+                                <input 
+                                  type="text"
+                                  placeholder="Custom joining (e.g. Within 2 Days)"
+                                  value={item.joiningCustomVal || ''}
+                                  onChange={(e) => handleUpdateCommercialStaff(item.id, 'joiningCustomVal', e.target.value)}
+                                  className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                                />
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Row 4: Facilities & Other Perks */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Facilities Provided</label>
+                              <select 
+                                value={item.facilities}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'facilities', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              >
+                                {(masterStates.commercialFacilities && masterStates.commercialFacilities.length > 0 ? masterStates.commercialFacilities : commercialFacilitiesOptions).map(f => (
+                                  <option key={f} value={f}>{f}</option>
+                                ))}
+                              </select>
+                              {item.facilities === 'Custom' && (
+                                <input 
+                                  type="text"
+                                  placeholder="Custom facility details..."
+                                  value={item.facilitiesCustomVal || ''}
+                                  onChange={(e) => handleUpdateCommercialStaff(item.id, 'facilitiesCustomVal', e.target.value)}
+                                  className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                                />
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Other Perks / Notes (Optional)</label>
+                              <input 
+                                type="text"
+                                placeholder="e.g. Service charge bonus, tips, uniform provided"
+                                value={item.otherPerks || ''}
+                                onChange={(e) => handleUpdateCommercialStaff(item.id, 'otherPerks', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                              />
+                            </div>
+                          </div>
+
                         </div>
                       ))}
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddCommercialStaff}
+                      className="w-full py-3 rounded-xl border-2 border-dashed border-[#0866ed] bg-[#f0f6ff] hover:bg-[#e4efff] text-[#0866ed] font-extrabold text-[13.5px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                    >
+                      <Plus className="w-4 h-4 stroke-[3]" />
+                      <span>+ Add More Position</span>
+                    </button>
 
                     <div className="pt-3 flex items-center justify-between border-t border-slate-100">
                       <button
                         type="button"
                         onClick={() => setStep(1)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-[13px]"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-[13px] cursor-pointer"
                       >
                         <ArrowLeft className="w-4 h-4" /> Back
                       </button>
                       <button
                         type="button"
                         onClick={handleProceedToStep3}
-                        className="inline-flex items-center gap-1.5 bg-[#0866ed] hover:bg-[#0652ba] text-white px-7 py-2.5 rounded-xl font-bold text-[13.5px] shadow-[0_4px_12px_rgba(8,102,232,0.3)] transition-all"
+                        className="inline-flex items-center gap-1.5 bg-[#0866ed] hover:bg-[#0652ba] text-white px-7 py-2.5 rounded-xl font-bold text-[13.5px] shadow-[0_4px_12px_rgba(8,102,232,0.3)] transition-all cursor-pointer"
                       >
                         <span>Continue →</span>
                       </button>
                     </div>
-                  </>
+                  </div>
                 ) : activeTab === 'homecook' ? (
-                  /* TAB 2: Home Cook Requirement */
-                  <div className="space-y-3.5">
+                  /* TAB 2: Domestic Home Cook Requirement (Matching Admin Panel) */
+                  <div className="space-y-4">
                     <div>
                       <h2 className="text-[19px] font-extrabold text-[#0f2441] tracking-tight">Home Cook Requirements</h2>
-                      <p className="text-[12.5px] text-slate-500">Choose the type of cook and preferences for your household.</p>
+                      <p className="text-[12.5px] text-slate-500">Choose cook preferences, salary, schedule and household details.</p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      {cookLevels.map(lvl => (
-                        <div
-                          key={lvl.id}
-                          onClick={() => setHomeCookLevel(lvl.id)}
-                          className={`p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                            homeCookLevel === lvl.id
-                              ? 'border-[#0866ed] bg-blue-50/40 shadow-sm'
-                              : 'border-slate-200 hover:border-slate-300 bg-white'
-                          }`}
-                        >
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="font-bold text-[13px] text-slate-900">{lvl.name}</span>
-                            <span className="text-[10px] font-extrabold bg-[#0866ed]/10 text-[#0866ed] px-1.5 py-0.5 rounded">{lvl.badge}</span>
-                          </div>
-                          <p className="text-[11.5px] text-slate-500 line-clamp-2">{lvl.desc}</p>
+                    <div className="space-y-3.5 max-h-[50vh] overflow-y-auto pr-1">
+                      {/* Cook Preference / Level Cards */}
+                      <div>
+                        <label className="block text-[11px] font-extrabold text-slate-600 mb-1.5 uppercase tracking-wider">Cook Category / Level *</label>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          {cookLevels.map(lvl => (
+                            <div
+                              key={lvl.id}
+                              onClick={() => setHomeCookLevel(lvl.name)}
+                              className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                                homeCookLevel.includes(lvl.name) || homeCookLevel === lvl.id || homeCookLevel.startsWith(lvl.name)
+                                  ? 'border-[#0866ed] bg-blue-50/50 shadow-xs'
+                                  : 'border-slate-200 hover:border-slate-300 bg-white'
+                              }`}
+                            >
+                              <div className="flex justify-between items-center mb-1">
+                                <span className="font-extrabold text-[13.5px] text-slate-900">{lvl.name}</span>
+                                <span className="text-[10.5px] font-black bg-[#0866ed]/10 text-[#0866ed] px-2 py-0.5 rounded-full">{lvl.badge}</span>
+                              </div>
+                              <p className="text-[11.5px] text-slate-500 line-clamp-2">{lvl.desc}</p>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">Food Preference</label>
-                        <select 
-                          value={homeFoodPref}
-                          onChange={(e) => setHomeFoodPref(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none"
-                        >
-                          {foodPreferences.map(f => <option key={f} value={f}>{f}</option>)}
-                        </select>
                       </div>
 
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">Gender Preference</label>
-                        <select 
-                          value={homeGenderPref}
-                          onChange={(e) => setHomeGenderPref(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
-                        >
-                          <option value="Any Gender">Any Gender (No Preference)</option>
-                          <option value="Female">Female Cook</option>
-                          <option value="Male">Male Cook</option>
-                        </select>
-                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Food Preference */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Food Preference *</label>
+                          <select 
+                            value={homeFoodPref}
+                            onChange={(e) => setHomeFoodPref(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {(masterStates.cookingPreferences && masterStates.cookingPreferences.length > 0 ? masterStates.cookingPreferences : domesticFoodPreferences).map(f => (
+                              <option key={f} value={f}>{f}</option>
+                            ))}
+                          </select>
+                        </div>
 
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">Service Timing</label>
-                        <select 
-                          value={homeDuration}
-                          onChange={(e) => setHomeDuration(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none"
-                        >
-                          {serviceDurations.map(d => <option key={d} value={d}>{d}</option>)}
-                        </select>
-                      </div>
+                        {/* Gender Preference */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Gender Preference</label>
+                          <select 
+                            value={homeGenderPref}
+                            onChange={(e) => setHomeGenderPref(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            <option value="Anyone">Anyone (No Preference)</option>
+                            <option value="Female">Female Cook</option>
+                            <option value="Male">Male Cook</option>
+                          </select>
+                        </div>
 
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">Family Members</label>
-                        <select 
-                          value={homeFamilyMembers}
-                          onChange={(e) => setHomeFamilyMembers(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none"
-                        >
-                          {familyMemberOptions.map(m => <option key={m} value={m}>{m}</option>)}
-                        </select>
-                      </div>
+                        {/* Service Timing / Duration */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Service Timing / Duration *</label>
+                          <select 
+                            value={homeDuration}
+                            onChange={(e) => setHomeDuration(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {serviceDurations.map(d => (
+                              <option key={d} value={d}>{d}</option>
+                            ))}
+                          </select>
+                        </div>
 
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">Start Date</label>
-                        <input 
-                          type="date"
-                          value={homeStartDate}
-                          onChange={(e) => setHomeStartDate(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none"
-                        />
+                        {/* Family Members */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Family Members *</label>
+                          <select 
+                            value={homeFamilyMembers}
+                            onChange={(e) => setHomeFamilyMembers(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {(masterStates.familyMembers && masterStates.familyMembers.length > 0 ? masterStates.familyMembers : familyMemberOptions).map(m => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Expected Salary Range */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Expected Salary Range *</label>
+                          <select 
+                            value={homeSalary}
+                            onChange={(e) => {
+                              setHomeSalary(e.target.value);
+                              setHomeSalaryCustom(e.target.value === 'Custom Range');
+                            }}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {(masterStates.domesticSalaries && masterStates.domesticSalaries.length > 0 ? masterStates.domesticSalaries : domesticSalaries).map(s => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                          {homeSalaryCustom && (
+                            <input 
+                              type="text"
+                              placeholder="Enter custom salary (e.g. ₹20,000 – ₹25,000)"
+                              value={homeSalaryCustomVal}
+                              onChange={(e) => setHomeSalaryCustomVal(e.target.value)}
+                              className="mt-2 w-full px-3 py-2 rounded-xl border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                            />
+                          )}
+                        </div>
+
+                        {/* Experience Range */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Experience Range</label>
+                          <select 
+                            value={homeExp}
+                            onChange={(e) => setHomeExp(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {domesticExpOptions.map(exp => (
+                              <option key={exp} value={exp}>{exp}</option>
+                            ))}
+                          </select>
+                          {homeExp === 'Custom' && (
+                            <input 
+                              type="text"
+                              placeholder="Enter custom experience (e.g. 5+ Years in Delhi NCR)"
+                              value={homeExpCustomVal}
+                              onChange={(e) => setHomeExpCustomVal(e.target.value)}
+                              className="mt-2 w-full px-3 py-2 rounded-xl border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                            />
+                          )}
+                        </div>
+
+                        {/* Joining Timeline */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Joining Timeline</label>
+                          <select 
+                            value={homeJoining}
+                            onChange={(e) => setHomeJoining(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {domesticJoiningOptions.map(j => (
+                              <option key={j} value={j}>{j}</option>
+                            ))}
+                          </select>
+                          {homeJoining === 'Custom' && (
+                            <input 
+                              type="text"
+                              placeholder="Enter custom joining timeline"
+                              value={homeJoiningCustomVal}
+                              onChange={(e) => setHomeJoiningCustomVal(e.target.value)}
+                              className="mt-2 w-full px-3 py-2 rounded-xl border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                            />
+                          )}
+                        </div>
+
+                        {/* Monthly Leaves */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Allowed Monthly Leaves</label>
+                          <select 
+                            value={homeLeave}
+                            onChange={(e) => setHomeLeave(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {domesticLeaveOptions.map(l => (
+                              <option key={l} value={l}>{l}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Travel / Daily Fare */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Travel / Daily Fare Reimbursement</label>
+                          <select 
+                            value={homeFare}
+                            onChange={(e) => setHomeFare(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          >
+                            {domesticFareOptions.map(f => (
+                              <option key={f} value={f}>{f}</option>
+                            ))}
+                          </select>
+                          {homeFare === 'Custom' && (
+                            <input 
+                              type="text"
+                              placeholder="Enter fare details (e.g. ₹50/day auto fare)"
+                              value={homeFareCustomVal}
+                              onChange={(e) => setHomeFareCustomVal(e.target.value)}
+                              className="mt-2 w-full px-3 py-2 rounded-xl border border-blue-300 bg-blue-50/40 text-[12.5px] font-medium outline-none"
+                            />
+                          )}
+                        </div>
+
+                        {/* Start Date */}
+                        <div>
+                          <label className="block text-[11px] font-extrabold text-slate-600 mb-1 uppercase tracking-wider">Expected Start Date *</label>
+                          <input 
+                            type="date"
+                            value={homeStartDate}
+                            onChange={(e) => setHomeStartDate(e.target.value)}
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0866ed]"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -2529,14 +3313,14 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                       <button
                         type="button"
                         onClick={() => setStep(1)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-[13px]"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-[13px] cursor-pointer"
                       >
                         <ArrowLeft className="w-4 h-4" /> Back
                       </button>
                       <button
                         type="button"
                         onClick={handleProceedToStep3}
-                        className="inline-flex items-center gap-1.5 bg-[#0866ed] hover:bg-[#0652ba] text-white px-7 py-2.5 rounded-xl font-bold text-[13.5px] shadow-[0_4px_12px_rgba(8,102,232,0.3)] transition-all"
+                        className="inline-flex items-center gap-1.5 bg-[#0866ed] hover:bg-[#0652ba] text-white px-7 py-2.5 rounded-xl font-bold text-[13.5px] shadow-[0_4px_12px_rgba(8,102,232,0.3)] transition-all cursor-pointer"
                       >
                         <span>Continue →</span>
                       </button>
@@ -2997,21 +3781,53 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                       {activeTab === 'commercial' && (
                         <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-2.5">
                           <div className="font-extrabold text-slate-900 text-[13.5px] border-b border-slate-100 pb-1.5 flex items-center justify-between">
-                            <span>Staff Requirements ({commercialStaffList.length})</span>
+                            <span>Commercial Staff Requirements ({commercialStaffList.length})</span>
                             <span className="text-[11.5px] font-bold text-slate-500">Processing Fee: ₹299</span>
                           </div>
-                          <div className="space-y-2">
+                          <div className="space-y-3">
                             {commercialStaffList.map((staff, idx) => (
-                              <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12.5px]">
-                                <div>
-                                  <div className="font-extrabold text-slate-900">{staff.staffCategory}</div>
-                                  <div className="text-[11.5px] text-slate-500">{staff.serviceCategory}</div>
-                                </div>
-                                <div className="flex items-center gap-3 text-[12px]">
-                                  <span className="px-2.5 py-1 bg-blue-50 text-[#0866ed] font-bold rounded-lg border border-blue-100">
-                                    {staff.noOfStaff} Staff
+                              <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2 text-[12.5px]">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-extrabold text-slate-900 text-[13.5px]">{staff.role || (staff as any).staffCategory}</span>
+                                    {staff.isUrgent && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                                        Urgent
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="px-2.5 py-0.5 bg-blue-50 text-[#0866ed] font-extrabold rounded-lg border border-blue-100 text-[12px]">
+                                    {staff.vacancies || (staff as any).noOfStaff} Vacanc{(Number(staff.vacancies || (staff as any).noOfStaff) > 1) ? 'ies' : 'y'}
                                   </span>
-                                  <span className="font-bold text-slate-800">Salary: {staff.salaryRange}</span>
+                                </div>
+                                <div className="text-[11.5px] text-slate-500 font-medium">
+                                  {staff.category || (staff as any).serviceCategory}
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1.5 border-t border-slate-200/70 text-[11.5px]">
+                                  <div>
+                                    <span className="text-slate-400 font-bold block text-[10px]">SALARY</span>
+                                    <span className="font-bold text-slate-800">{staff.salaryCustom ? staff.salaryCustomVal : (staff.salary || (staff as any).salaryRange)}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-400 font-bold block text-[10px]">EXPERIENCE</span>
+                                    <span className="font-bold text-slate-800">{staff.expCustom ? staff.expCustomVal : staff.experience}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-400 font-bold block text-[10px]">SHIFT</span>
+                                    <span className="font-bold text-slate-800">{staff.shiftType || 'Full Time'}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-400 font-bold block text-[10px]">LEAVE</span>
+                                    <span className="font-bold text-slate-800">{staff.allowedLeave || '2 days/month'}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-400 font-bold block text-[10px]">JOINING</span>
+                                    <span className="font-bold text-slate-800">{staff.joiningTimeline || 'Immediate'}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-400 font-bold block text-[10px]">FACILITIES</span>
+                                    <span className="font-bold text-slate-800">{staff.facilities || 'Food & Accommodation'}</span>
+                                  </div>
                                 </div>
                               </div>
                             ))}
@@ -3023,13 +3839,13 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                       {activeTab === 'homecook' && (
                         <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-2.5">
                           <div className="font-extrabold text-slate-900 text-[13.5px] border-b border-slate-100 pb-1.5 flex items-center justify-between">
-                            <span>Cook Requirement Details</span>
+                            <span>Domestic Cook Requirement Details</span>
                             <span className="text-[11.5px] font-bold text-slate-500">Processing Fee: ₹299</span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
                             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
                               <span className="text-slate-500 text-[11px] font-bold block">COOK LEVEL / CATEGORY</span>
-                              <span className="font-extrabold text-slate-900">{cookLevels.find(c => c.id === homeCookLevel)?.name || 'Standard Cook'}</span>
+                              <span className="font-extrabold text-slate-900">{homeCookLevel || 'Standard Cook'}</span>
                             </div>
                             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
                               <span className="text-slate-500 text-[11px] font-bold block">GENDER PREFERENCE</span>
@@ -3048,6 +3864,26 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                               <span className="font-extrabold text-slate-900">{homeFamilyMembers}</span>
                             </div>
                             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                              <span className="text-slate-500 text-[11px] font-bold block">SALARY RANGE</span>
+                              <span className="font-extrabold text-slate-900">{homeSalaryCustom ? homeSalaryCustomVal : homeSalary}</span>
+                            </div>
+                            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                              <span className="text-slate-500 text-[11px] font-bold block">EXPERIENCE</span>
+                              <span className="font-extrabold text-slate-900">{homeExp === 'Custom' ? homeExpCustomVal : homeExp}</span>
+                            </div>
+                            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                              <span className="text-slate-500 text-[11px] font-bold block">JOINING TIMELINE</span>
+                              <span className="font-extrabold text-slate-900">{homeJoining === 'Other' ? homeJoiningCustomVal : homeJoining}</span>
+                            </div>
+                            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                              <span className="text-slate-500 text-[11px] font-bold block">ALLOWED LEAVE</span>
+                              <span className="font-extrabold text-slate-900">{homeLeave}</span>
+                            </div>
+                            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                              <span className="text-slate-500 text-[11px] font-bold block">TRAVEL CHARGES</span>
+                              <span className="font-extrabold text-slate-900">{homeFare === 'Other Amount' ? homeFareCustomVal : homeFare}</span>
+                            </div>
+                            <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 sm:col-span-2">
                               <span className="text-slate-500 text-[11px] font-bold block">START DATE</span>
                               <span className="font-extrabold text-slate-900">{homeStartDate}</span>
                             </div>
