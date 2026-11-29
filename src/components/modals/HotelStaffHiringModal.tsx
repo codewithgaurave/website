@@ -5,7 +5,7 @@ import {
   CheckCircle2, Loader2, Calendar, Utensils, Search,
   ChevronDown, Building2, Home as HomeIcon, Tag, Percent, Phone,
   Clock, Flame, ShieldCheck, AlertCircle, Sparkles, Eye, Users,
-  CheckCircle, ChevronRight, Info, Award, UserCheck, Shield
+  CheckCircle, ChevronRight, Info, Award, UserCheck, Shield, Edit2, Pencil
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
@@ -122,6 +122,37 @@ const domesticServiceDurationsList = [
   '24 Hours – Live-in Cook'
 ];
 
+export interface CommercialSavedPos {
+  id: string;
+  posNumber: number;
+  title: string;
+  category: string;
+  openings: number;
+  salary: string;
+  isSalaryCustom: boolean;
+  salaryCustomVal: string;
+  experience: string;
+  isExpCustom: boolean;
+  expCustomVal: string;
+  joining: string;
+  leave: string;
+  notes: string;
+  isUrgent: boolean;
+}
+
+export interface DomesticSavedPos {
+  id: string;
+  posNumber: number;
+  cookPreference: string;
+  genderPreference: string;
+  familyMembers: string;
+  foodPreference: string;
+  serviceDuration: string;
+  joining: string;
+  leave: string;
+  notes: string;
+}
+
 // Daily Basis Roles matching post_job_screen.dart
 export interface DailyRoleDef {
   role: string;
@@ -221,7 +252,7 @@ export default function HotelStaffHiringModal({
   }, []);
 
   // ==========================================
-  // TAB 1: COMMERCIAL FORM STATE
+  // TAB 1: COMMERCIAL FORM STATE & SAVED POSITIONS
   // ==========================================
   const [cName, setCName] = useState('');
   const [cPhone, setCPhone] = useState('');
@@ -243,6 +274,10 @@ export default function HotelStaffHiringModal({
   const [cNotes, setCNotes] = useState('');
   const [cIsUrgent, setCIsUrgent] = useState(false);
 
+  // Saved Commercial Positions List (Add More Staff)
+  const [commercialSavedPositions, setCommercialSavedPositions] = useState<CommercialSavedPos[]>([]);
+  const [editingCommercialPosId, setEditingCommercialPosId] = useState<string | null>(null);
+
   // Sync cTitle when cCategory changes
   useEffect(() => {
     const list = commercialPositionsByCategory[cCategory] || [];
@@ -259,8 +294,97 @@ export default function HotelStaffHiringModal({
     }
   }, [cState]);
 
+  // Clear Commercial Fields for next position
+  const clearCommercialRequirementFields = () => {
+    setCTitle('Head Chef/ Master Chef');
+    setCCategory('Chef / Kitchen Staff');
+    setCStaffCount(1);
+    setCSalary('₹15,000 – ₹25,000/month');
+    setCSalaryCustom(false);
+    setCSalaryCustomVal('');
+    setCExp('Fresher');
+    setCExpCustom(false);
+    setCExpCustomVal('');
+    setCJoining('Immediate');
+    setCLeave('Paid Leave');
+    setCNotes('');
+    setCIsUrgent(false);
+    setEditingCommercialPosId(null);
+  };
+
+  // Add More Position in Commercial
+  const handleAddMoreCommercial = () => {
+    if (!cName.trim() || !cPhone.trim() || !cOutlet.trim() || !cAddress.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Basic Details Missing',
+        text: 'Please enter Name, Mobile, Outlet Name, and Address first.',
+        confirmButtonColor: '#1E3A8A'
+      });
+      return;
+    }
+
+    const finalSalary = cSalaryCustom ? (cSalaryCustomVal || cSalary) : cSalary;
+    const finalExp = cExpCustom ? (cExpCustomVal || cExp) : cExp;
+
+    const newPos: CommercialSavedPos = {
+      id: editingCommercialPosId || `cpos-${Date.now()}`,
+      posNumber: editingCommercialPosId 
+        ? (commercialSavedPositions.find(p => p.id === editingCommercialPosId)?.posNumber || commercialSavedPositions.length + 1)
+        : commercialSavedPositions.length + 1,
+      title: cTitle,
+      category: cCategory,
+      openings: cStaffCount,
+      salary: finalSalary,
+      isSalaryCustom: cSalaryCustom,
+      salaryCustomVal: cSalaryCustomVal,
+      experience: finalExp,
+      isExpCustom: cExpCustom,
+      expCustomVal: cExpCustomVal,
+      joining: cJoining,
+      leave: cLeave,
+      notes: cNotes,
+      isUrgent: cIsUrgent
+    };
+
+    if (editingCommercialPosId) {
+      setCommercialSavedPositions(commercialSavedPositions.map(p => p.id === editingCommercialPosId ? newPos : p));
+      Swal.fire({ icon: 'success', title: 'Position Updated', text: `${cTitle} updated successfully!`, timer: 1500, showConfirmButton: false });
+    } else {
+      setCommercialSavedPositions([...commercialSavedPositions, newPos]);
+      Swal.fire({ icon: 'success', title: 'Position Added!', text: `${cTitle} saved. You can now add another position.`, timer: 1800, showConfirmButton: false });
+    }
+
+    clearCommercialRequirementFields();
+  };
+
+  const handleEditCommercial = (pos: CommercialSavedPos) => {
+    setEditingCommercialPosId(pos.id);
+    setCCategory(pos.category);
+    setCTitle(pos.title);
+    setCStaffCount(pos.openings);
+    setCSalary(pos.salary);
+    setCSalaryCustom(pos.isSalaryCustom);
+    setCSalaryCustomVal(pos.salaryCustomVal);
+    setCExp(pos.experience);
+    setCExpCustom(pos.isExpCustom);
+    setCExpCustomVal(pos.expCustomVal);
+    setCJoining(pos.joining);
+    setCLeave(pos.leave);
+    setCNotes(pos.notes);
+    setCIsUrgent(pos.isUrgent);
+  };
+
+  const handleDeleteCommercial = (id: string) => {
+    const updated = commercialSavedPositions.filter(p => p.id !== id).map((p, idx) => ({ ...p, posNumber: idx + 1 }));
+    setCommercialSavedPositions(updated);
+    if (editingCommercialPosId === id) {
+      clearCommercialRequirementFields();
+    }
+  };
+
   // ==========================================
-  // TAB 2: DOMESTIC FORM STATE
+  // TAB 2: DOMESTIC FORM STATE & SAVED POSITIONS
   // ==========================================
   const [dName, setDName] = useState('');
   const [dPhone, setDPhone] = useState('');
@@ -276,6 +400,10 @@ export default function HotelStaffHiringModal({
   const [dLeave, setDLeave] = useState('Paid Leave');
   const [dNotes, setDNotes] = useState('');
 
+  // Saved Domestic Positions List (Add More Staff)
+  const [domesticSavedPositions, setDomesticSavedPositions] = useState<DomesticSavedPos[]>([]);
+  const [editingDomesticPosId, setEditingDomesticPosId] = useState<string | null>(null);
+
   // Sync dCity when dState changes
   useEffect(() => {
     const cities = INDIA_STATES_AND_DISTRICTS[dState] || [];
@@ -283,6 +411,76 @@ export default function HotelStaffHiringModal({
       setDCity(cities[0]);
     }
   }, [dState]);
+
+  const clearDomesticRequirementFields = () => {
+    setDCookPreference(domesticCookPreferencesList[0]);
+    setDGenderPreference('Anyone');
+    setDFamilyMembers('1 – 2 Members');
+    setDFoodPreference('Pure Veg');
+    setDServiceDuration(domesticServiceDurationsList[0]);
+    setDJoining('Immediate');
+    setDLeave('Paid Leave');
+    setDNotes('');
+    setEditingDomesticPosId(null);
+  };
+
+  // Add More Position in Domestic
+  const handleAddMoreDomestic = () => {
+    if (!dName.trim() || !dPhone.trim() || !dAddress.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Basic Details Missing',
+        text: 'Please enter Name, Mobile, and Complete Address first.',
+        confirmButtonColor: '#0F766E'
+      });
+      return;
+    }
+
+    const newPos: DomesticSavedPos = {
+      id: editingDomesticPosId || `dpos-${Date.now()}`,
+      posNumber: editingDomesticPosId 
+        ? (domesticSavedPositions.find(p => p.id === editingDomesticPosId)?.posNumber || domesticSavedPositions.length + 1)
+        : domesticSavedPositions.length + 1,
+      cookPreference: dCookPreference,
+      genderPreference: dGenderPreference,
+      familyMembers: dFamilyMembers,
+      foodPreference: dFoodPreference,
+      serviceDuration: dServiceDuration,
+      joining: dJoining,
+      leave: dLeave,
+      notes: dNotes
+    };
+
+    if (editingDomesticPosId) {
+      setDomesticSavedPositions(domesticSavedPositions.map(p => p.id === editingDomesticPosId ? newPos : p));
+      Swal.fire({ icon: 'success', title: 'Requirement Updated', text: 'Domestic staff requirement updated!', timer: 1500, showConfirmButton: false });
+    } else {
+      setDomesticSavedPositions([...domesticSavedPositions, newPos]);
+      Swal.fire({ icon: 'success', title: 'Requirement Added!', text: 'Domestic requirement saved. You can now add another staff.', timer: 1800, showConfirmButton: false });
+    }
+
+    clearDomesticRequirementFields();
+  };
+
+  const handleEditDomestic = (pos: DomesticSavedPos) => {
+    setEditingDomesticPosId(pos.id);
+    setDCookPreference(pos.cookPreference);
+    setDGenderPreference(pos.genderPreference);
+    setDFamilyMembers(pos.familyMembers);
+    setDFoodPreference(pos.foodPreference);
+    setDServiceDuration(pos.serviceDuration);
+    setDJoining(pos.joining);
+    setDLeave(pos.leave);
+    setDNotes(pos.notes);
+  };
+
+  const handleDeleteDomestic = (id: string) => {
+    const updated = domesticSavedPositions.filter(p => p.id !== id).map((p, idx) => ({ ...p, posNumber: idx + 1 }));
+    setDomesticSavedPositions(updated);
+    if (editingDomesticPosId === id) {
+      clearDomesticRequirementFields();
+    }
+  };
 
   // ==========================================
   // TAB 3: DAILY BASIS FORM STATE
@@ -352,9 +550,7 @@ export default function HotelStaffHiringModal({
     setDailyCouponInput('');
   };
 
-  // Add/remove/update staff in Daily
   const addDailyStaffCard = () => {
-    const nextNum = dailyStaffList.length + 1;
     const defaultRole = dailyRolesList[0];
     setDailyStaffList([
       ...dailyStaffList,
@@ -497,7 +693,6 @@ export default function HotelStaffHiringModal({
     setPartyCouponInput('');
   };
 
-  // Add/remove day and meals in Party
   const addPartyDay = () => {
     const nextDayNum = partyDaysList.length + 1;
     const nextDate = new Date(Date.now() + (86400000 * nextDayNum)).toISOString().split('T')[0];
@@ -613,7 +808,6 @@ export default function HotelStaffHiringModal({
     setShowCatalogModal(false);
   };
 
-  // Filter dishes for catalog
   const filteredCatalogDishes = menuCatalog.filter(item => {
     if (catalogCuisineFilter !== 'all' && item.cuisine.toLowerCase() !== catalogCuisineFilter.toLowerCase()) {
       return false;
@@ -647,16 +841,27 @@ export default function HotelStaffHiringModal({
     const finalSalary = cSalaryCustom ? (cSalaryCustomVal || cSalary) : cSalary;
     const finalExp = cExpCustom ? (cExpCustomVal || cExp) : cExp;
 
-    setPreviewTitle('Commercial Staff Hiring Preview');
-    setPreviewDetails([
+    const details: { label: string; value: string }[] = [
       { label: 'Owner / Manager Name', value: cName },
       { label: 'Mobile Number', value: cPhone },
       { label: 'State', value: cState },
       { label: 'City', value: cCity },
       { label: 'Address / Location', value: cAddress },
-      { label: 'Outlet / Restaurant Name', value: cOutlet },
+      { label: 'Outlet / Restaurant Name', value: cOutlet }
+    ];
+
+    // List all saved positions
+    commercialSavedPositions.forEach(p => {
+      details.push({
+        label: `Added Position #${p.posNumber}`,
+        value: `${p.title} (${p.category}) • ${p.openings} Openings • ${p.salary}`
+      });
+    });
+
+    // Add current active form position
+    details.push(
+      { label: 'Current Position Title', value: cTitle },
       { label: 'Service Category', value: cCategory },
-      { label: 'Job Title / Position', value: cTitle },
       { label: 'Number of Staff', value: `${cStaffCount} Openings` },
       { label: 'Offered Salary', value: finalSalary },
       { label: 'Experience Required', value: finalExp },
@@ -664,7 +869,10 @@ export default function HotelStaffHiringModal({
       { label: 'Monthly Leave', value: cLeave },
       { label: 'Mark as Urgent', value: cIsUrgent ? 'Yes (Urgent Hiring)' : 'Normal' },
       { label: 'Special Notes', value: cNotes || 'None' }
-    ]);
+    );
+
+    setPreviewTitle('Commercial Staff Hiring Preview');
+    setPreviewDetails(details);
     setShowPreviewModal(true);
   };
 
@@ -679,13 +887,23 @@ export default function HotelStaffHiringModal({
       return;
     }
 
-    setPreviewTitle('Domestic Cook / Staff Hiring Preview');
-    setPreviewDetails([
+    const details: { label: string; value: string }[] = [
       { label: 'Employer Name', value: dName },
       { label: 'Mobile Number', value: dPhone },
       { label: 'State', value: dState },
       { label: 'City', value: dCity },
-      { label: 'Complete Home Address', value: dAddress },
+      { label: 'Complete Home Address', value: dAddress }
+    ];
+
+    // List all saved domestic positions
+    domesticSavedPositions.forEach(p => {
+      details.push({
+        label: `Added Position #${p.posNumber}`,
+        value: `${p.cookPreference.split('@')[0]} • ${p.serviceDuration} • Family: ${p.familyMembers}`
+      });
+    });
+
+    details.push(
       { label: 'Cook Preference', value: dCookPreference },
       { label: 'Gender Preference', value: dGenderPreference },
       { label: 'No. of Family Members', value: dFamilyMembers },
@@ -694,7 +912,10 @@ export default function HotelStaffHiringModal({
       { label: 'Joining Timeline', value: dJoining },
       { label: 'Monthly Leave', value: dLeave },
       { label: 'Special Notes', value: dNotes || 'None' }
-    ]);
+    );
+
+    setPreviewTitle('Domestic Cook / Staff Hiring Preview');
+    setPreviewDetails(details);
     setShowPreviewModal(true);
   };
 
@@ -707,7 +928,6 @@ export default function HotelStaffHiringModal({
   // SUBMISSION LOGIC
   // ==========================================
   const handleSubmitBooking = async () => {
-    // Basic validation per tab
     if (activeTab === 'commercial') {
       if (!cName.trim() || !cPhone.trim() || !cOutlet.trim() || !cAddress.trim()) {
         Swal.fire({ icon: 'warning', title: 'Required Fields Missing', text: 'Please fill all required fields marked with *.', confirmButtonColor: '#1E3A8A' });
@@ -741,6 +961,35 @@ export default function HotelStaffHiringModal({
       if (activeTab === 'commercial') {
         const finalSalary = cSalaryCustom ? (cSalaryCustomVal || cSalary) : cSalary;
         const finalExp = cExpCustom ? (cExpCustomVal || cExp) : cExp;
+
+        // Combine saved positions + currently filled position
+        const allCommercialStaff = [
+          ...commercialSavedPositions.map(p => ({
+            role: p.title,
+            category: p.category,
+            count: p.openings,
+            salary: p.salary,
+            experience: p.experience,
+            joiningTimeline: p.joining,
+            allowedLeave: p.leave,
+            notes: p.notes,
+            isUrgent: p.isUrgent
+          })),
+          {
+            role: cTitle,
+            category: cCategory,
+            count: cStaffCount,
+            salary: finalSalary,
+            experience: finalExp,
+            joiningTimeline: cJoining,
+            allowedLeave: cLeave,
+            notes: cNotes,
+            isUrgent: cIsUrgent
+          }
+        ];
+
+        const totalOpenings = allCommercialStaff.reduce((sum, s) => sum + s.count, 0);
+
         requestPayload = {
           jobCategory: 'hotel',
           category: 'hotel',
@@ -759,8 +1008,8 @@ export default function HotelStaffHiringModal({
           outletName: cOutlet.trim(),
           serviceCategory: cCategory,
           jobPosition: cTitle,
-          vacancies: cStaffCount,
-          packageOrGuestOrVacancy: `${cStaffCount} Openings`,
+          vacancies: totalOpenings,
+          packageOrGuestOrVacancy: `${totalOpenings} Openings`,
           salaryRange: finalSalary,
           salary: finalSalary,
           experience: finalExp,
@@ -769,22 +1018,40 @@ export default function HotelStaffHiringModal({
           allowedLeave: cLeave,
           notes: cNotes.trim(),
           isUrgent: cIsUrgent,
-          staffRequirements: [
-            {
-              role: cTitle,
-              category: cCategory,
-              count: cStaffCount,
-              salary: finalSalary,
-              experience: finalExp,
-              joiningTimeline: cJoining,
-              allowedLeave: cLeave,
-              isUrgent: cIsUrgent
-            }
-          ],
+          commercialStaffList: allCommercialStaff,
+          staffRequirements: allCommercialStaff,
           pricing: { processingFee: 299, advance: 299, total: 299 },
           source: 'web'
         };
       } else if (activeTab === 'homecook') {
+        // Combine saved domestic positions + currently filled position
+        const allDomesticStaff = [
+          ...domesticSavedPositions.map(p => ({
+            role: 'Domestic Cook',
+            genderPref: p.genderPreference,
+            count: 1,
+            cookPreference: p.cookPreference,
+            familyMembers: p.familyMembers,
+            foodPreference: p.foodPreference,
+            serviceDuration: p.serviceDuration,
+            joiningTimeline: p.joining,
+            allowedLeave: p.leave,
+            notes: p.notes
+          })),
+          {
+            role: 'Domestic Cook',
+            genderPref: dGenderPreference,
+            count: 1,
+            cookPreference: dCookPreference,
+            familyMembers: dFamilyMembers,
+            foodPreference: dFoodPreference,
+            serviceDuration: dServiceDuration,
+            joiningTimeline: dJoining,
+            allowedLeave: dLeave,
+            notes: dNotes
+          }
+        ];
+
         requestPayload = {
           jobCategory: 'home',
           category: 'domestic',
@@ -802,7 +1069,7 @@ export default function HotelStaffHiringModal({
           location: `${dAddress.trim()}, ${dCity.trim()}, ${dState.trim()}`,
           outletName: 'Home / Residence',
           jobPosition: 'Domestic Cook',
-          packageOrGuestOrVacancy: '1 Staff',
+          packageOrGuestOrVacancy: `${allDomesticStaff.length} Staff`,
           cookPreference: dCookPreference,
           genderPreference: dGenderPreference,
           familyMembers: dFamilyMembers,
@@ -811,17 +1078,7 @@ export default function HotelStaffHiringModal({
           joiningType: dJoining,
           allowedLeave: dLeave,
           notes: dNotes.trim(),
-          staffRequirements: [
-            {
-              role: 'Domestic Cook',
-              genderPref: dGenderPreference,
-              count: 1,
-              cookPreference: dCookPreference,
-              serviceDuration: dServiceDuration,
-              joiningTimeline: dJoining,
-              allowedLeave: dLeave
-            }
-          ],
+          staffRequirements: allDomesticStaff,
           pricing: { processingFee: 299, advance: 299, total: 299 },
           source: 'web'
         };
@@ -989,7 +1246,6 @@ export default function HotelStaffHiringModal({
           setShowDailySummaryModal(false);
         });
       } else {
-        // Direct Success
         setBookingSuccess(true);
         setShowPreviewModal(false);
         setShowDailySummaryModal(false);
@@ -1166,6 +1422,80 @@ export default function HotelStaffHiringModal({
                     </div>
                   </div>
 
+                  {/* SAVED COMMERCIAL POSITIONS (MATCHING _buildSavedCard IN APP) */}
+                  {commercialSavedPositions.length > 0 && (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
+                          Saved Staff Requirements ({commercialSavedPositions.length})
+                        </span>
+                      </div>
+                      {commercialSavedPositions.map((pos) => (
+                        <div
+                          key={pos.id}
+                          className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50/70 shadow-2xs flex items-start gap-3 transition-all"
+                        >
+                          <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                            {pos.posNumber}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-extrabold text-emerald-950 truncate">
+                                {pos.title}
+                              </span>
+                              <span className="text-[10.5px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                                <Check className="w-3 h-3 text-emerald-600" /> Saved
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              <span className="font-semibold text-slate-800">{pos.category}</span> • {pos.openings} Opening(s) • {pos.salary}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Exp: {pos.experience} • Joining: {pos.joining} • Leave: {pos.leave}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleEditCommercial(pos)}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-blue-700 cursor-pointer shadow-2xs"
+                              title="Edit position"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCommercial(pos.id)}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-rose-600 cursor-pointer shadow-2xs"
+                              title="Delete position"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Editing Active Banner */}
+                  {editingCommercialPosId && (
+                    <div className="p-3 bg-blue-50 border border-blue-300 rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Pencil className="w-4 h-4 text-blue-700" />
+                        <span className="text-xs font-bold text-blue-900">
+                          Editing Position #{commercialSavedPositions.find(p => p.id === editingCommercialPosId)?.posNumber || ''}: {cTitle}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearCommercialRequirementFields}
+                        className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Cancel Edit
+                      </button>
+                    </div>
+                  )}
+
                   {/* Section 1: Personal Details */}
                   <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
                     <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
@@ -1249,9 +1579,16 @@ export default function HotelStaffHiringModal({
 
                   {/* Section 2: Requirement Details */}
                   <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
-                      Requirement Details
-                    </h4>
+                    <div className="flex items-center justify-between border-b pb-2">
+                      <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs">
+                        {editingCommercialPosId ? 'Edit Position Details' : 'Requirement Details'}
+                      </h4>
+                      {editingCommercialPosId && (
+                        <span className="text-xs font-bold text-blue-700">
+                          Updating Position
+                        </span>
+                      )}
+                    </div>
 
                     <div>
                       <label className="block text-[12px] font-bold text-slate-700 mb-1">
@@ -1309,7 +1646,7 @@ export default function HotelStaffHiringModal({
                           max={50}
                           value={cStaffCount}
                           onChange={(e) => setCStaffCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white font-bold"
                         />
                       </div>
 
@@ -1442,26 +1779,38 @@ export default function HotelStaffHiringModal({
                     </div>
                   </div>
 
-                  {/* Commercial Bottom Actions */}
-                  <div className="pt-2 flex items-center justify-end gap-3 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
-                    <button
-                      type="button"
-                      onClick={openCommercialPreview}
-                      className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-                    >
-                      <Eye className="w-4 h-4 text-blue-700" />
-                      <span>View</span>
-                    </button>
+                  {/* Commercial Bottom Actions Matching lines 2921-2995 in post_job_screen.dart */}
+                  <div className="space-y-3 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={openCommercialPreview}
+                        className="py-3 rounded-xl border-2 border-blue-700 bg-white hover:bg-blue-50/50 text-blue-700 font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>View</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleAddMoreCommercial}
+                        className="py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4 stroke-[3]" />
+                        <span>Add More</span>
+                      </button>
+                    </div>
+
                     <button
                       type="button"
                       disabled={isSubmitting}
                       onClick={handleSubmitBooking}
-                      className="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-700 to-blue-800 hover:from-blue-800 hover:to-blue-900 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
                     >
                       {isSubmitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Processing...</span>
+                          <span>Processing Job...</span>
                         </>
                       ) : (
                         <>
@@ -1491,6 +1840,80 @@ export default function HotelStaffHiringModal({
                       </p>
                     </div>
                   </div>
+
+                  {/* SAVED DOMESTIC POSITIONS (MATCHING _buildSavedCard IN APP) */}
+                  {domesticSavedPositions.length > 0 && (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
+                          Saved Staff Requirements ({domesticSavedPositions.length})
+                        </span>
+                      </div>
+                      {domesticSavedPositions.map((pos) => (
+                        <div
+                          key={pos.id}
+                          className="p-3.5 rounded-xl border border-teal-300 bg-teal-50/70 shadow-2xs flex items-start gap-3 transition-all"
+                        >
+                          <div className="w-7 h-7 rounded-lg bg-teal-700 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                            {pos.posNumber}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-extrabold text-teal-950 truncate">
+                                {pos.cookPreference.split('@')[0]}
+                              </span>
+                              <span className="text-[10.5px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                                <Check className="w-3 h-3 text-teal-600" /> Saved
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              Duration: <span className="font-semibold text-slate-800">{pos.serviceDuration}</span> • Family: {pos.familyMembers} • {pos.foodPreference}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Gender: {pos.genderPreference} • Joining: {pos.joining} • Leave: {pos.leave}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleEditDomestic(pos)}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-teal-700 cursor-pointer shadow-2xs"
+                              title="Edit position"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDomestic(pos.id)}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-rose-600 cursor-pointer shadow-2xs"
+                              title="Delete position"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Editing Active Domestic Banner */}
+                  {editingDomesticPosId && (
+                    <div className="p-3 bg-teal-50 border border-teal-300 rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Pencil className="w-4 h-4 text-teal-700" />
+                        <span className="text-xs font-bold text-teal-900">
+                          Editing Domestic Position #{domesticSavedPositions.find(p => p.id === editingDomesticPosId)?.posNumber || ''}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearDomesticRequirementFields}
+                        className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Cancel Edit
+                      </button>
+                    </div>
+                  )}
 
                   {/* Section 1: Personal Details */}
                   <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
@@ -1575,9 +1998,14 @@ export default function HotelStaffHiringModal({
 
                   {/* Section 2: Requirement Details */}
                   <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
-                      Requirement Details
-                    </h4>
+                    <div className="flex items-center justify-between border-b pb-2">
+                      <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs">
+                        {editingDomesticPosId ? 'Edit Domestic Requirement' : 'Requirement Details'}
+                      </h4>
+                      {editingDomesticPosId && (
+                        <span className="text-xs font-bold text-teal-700">Updating Requirement</span>
+                      )}
+                    </div>
 
                     <div>
                       <label className="block text-[12px] font-bold text-slate-700 mb-1">
@@ -1717,26 +2145,38 @@ export default function HotelStaffHiringModal({
                     </div>
                   </div>
 
-                  {/* Domestic Bottom Actions */}
-                  <div className="pt-2 flex items-center justify-end gap-3 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
-                    <button
-                      type="button"
-                      onClick={openDomesticPreview}
-                      className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-                    >
-                      <Eye className="w-4 h-4 text-teal-700" />
-                      <span>View</span>
-                    </button>
+                  {/* Domestic Bottom Actions Matching lines 2921-2995 in post_job_screen.dart */}
+                  <div className="space-y-3 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={openDomesticPreview}
+                        className="py-3 rounded-xl border-2 border-teal-700 bg-white hover:bg-teal-50/50 text-teal-700 font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>View</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleAddMoreDomestic}
+                        className="py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4 stroke-[3]" />
+                        <span>Add More</span>
+                      </button>
+                    </div>
+
                     <button
                       type="button"
                       disabled={isSubmitting}
                       onClick={handleSubmitBooking}
-                      className="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-800 hover:to-teal-900 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
                     >
                       {isSubmitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Processing...</span>
+                          <span>Processing Job...</span>
                         </>
                       ) : (
                         <>
