@@ -49,6 +49,7 @@ export interface DailyStaffItem {
   count: number;
   ratePerDay: number;
   startDate: string;
+  endDate?: string;
   startTime: string;
   endTime: string;
   days: number;
@@ -1296,10 +1297,13 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
       if (data.success) {
         setOtpSent(true);
         setTimer(60);
+        if (data.otp) {
+          setOtpValue(String(data.otp));
+        }
         Swal.fire({
           icon: 'success',
           title: 'OTP Sent!',
-          text: `OTP has been sent to ${cleanPhone}.`,
+          text: data.otp ? `OTP sent: ${data.otp}` : `OTP has been sent to ${cleanPhone}.`,
           confirmButtonColor: '#0866ed'
         });
       } else {
@@ -1800,6 +1804,7 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
         serviceCategory: s.category,
         staffCategory: s.role,
         role: s.role,
+        category: s.category,
         noOfStaff: parseInt(String(s.vacancies), 10) || 1,
         count: parseInt(String(s.vacancies), 10) || 1,
         vacancies: parseInt(String(s.vacancies), 10) || 1,
@@ -1820,21 +1825,33 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
         isUrgent: !!s.isUrgent
       }));
 
+      const totalVacancies = formattedCommercialList.reduce((sum, s) => sum + s.noOfStaff, 0);
+
       summaryMessage = `Business: ${commercialBusinessName} (${commercialPropertyCategory}), State: ${state}, City: ${city}, Address: ${commercialAddress}, Staff: ${formattedCommercialList.map(s => `${s.staffCategory} (${s.noOfStaff} - ${s.salaryRange})`).join(', ')}`;
       requestPayload = {
         jobCategory: 'hotel',
         category: 'hotel',
+        bookingType: 'regular',
         hiringPurpose: 'commercial',
+        hiringType: 'Commercial Hiring',
+        title: `${firstStaff.role || 'Hospitality Staff'} Required at ${commercialBusinessName.trim()}`,
         name: name.trim(),
+        contactName: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
+        contactPhone: phone.trim().replace(/\D/g, ''),
         email: email.trim(),
+        contactEmail: email.trim(),
         state: state.trim(),
         city: city.trim(),
         address: commercialAddress.trim(),
+        venueAddress: commercialAddress.trim(),
+        location: `${commercialAddress.trim()}, ${city.trim()}, ${state.trim()}`,
         outletName: commercialBusinessName.trim(),
         propertyCategory: commercialPropertyCategory,
+        businessType: commercialPropertyCategory,
         jobPosition: firstStaff.role || 'Head Chef/ Master Chef',
-        vacancies: formattedCommercialList.reduce((sum, s) => sum + s.noOfStaff, 0),
+        vacancies: totalVacancies,
+        packageOrGuestOrVacancy: `${totalVacancies} Staff`,
         salaryRange: firstStaff.salaryCustom ? (firstStaff.salaryCustomVal || firstStaff.salary) : firstStaff.salary,
         experience: firstStaff.expCustom ? (firstStaff.expCustomVal || firstStaff.experience) : firstStaff.experience,
         shiftType: firstStaff.shiftType === 'Custom' ? (firstStaff.shiftCustomVal || firstStaff.shiftType) : firstStaff.shiftType,
@@ -1845,7 +1862,21 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
         isUrgent: !!firstStaff.isUrgent,
         staffList: formattedCommercialList,
         commercialStaffList: formattedCommercialList,
-        pricing: { processingFee: 299, advance: 299 }
+        staffRequirements: formattedCommercialList.map(s => ({
+          role: s.role,
+          category: s.category,
+          count: s.noOfStaff,
+          salary: s.salary,
+          experience: s.experience,
+          shiftType: s.shiftType,
+          allowedLeave: s.allowedLeave,
+          joiningTimeline: s.joiningTimeline,
+          facilities: s.facilities,
+          otherPerks: s.otherPerks,
+          isUrgent: s.isUrgent
+        })),
+        pricing: { processingFee: 299, advance: 299, total: 299 },
+        source: 'web'
       };
     } else if (activeTab === 'homecook') {
       amountToPay = 299;
@@ -1859,14 +1890,24 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
       requestPayload = {
         jobCategory: 'home',
         category: 'domestic',
+        bookingType: 'regular',
         hiringPurpose: 'domestic',
+        hiringType: 'Domestic Home Cook',
+        title: `${dStaffCategory || 'Home Cook'} Required (${homeCookLevel})`,
         name: name.trim(),
+        contactName: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
+        contactPhone: phone.trim().replace(/\D/g, ''),
         email: email.trim(),
+        contactEmail: email.trim(),
         state: state.trim(),
         city: city.trim(),
         address: homeAddress.trim(),
-        jobPosition: dStaffCategory,
+        venueAddress: homeAddress.trim(),
+        location: `${homeAddress.trim()}, ${city.trim()}, ${state.trim()}`,
+        outletName: 'Home / Residence',
+        jobPosition: dStaffCategory || 'Home Cook',
+        packageOrGuestOrVacancy: '1 Staff',
         homeCookLevel: homeCookLevel,
         foodPreference: homeFoodPref,
         genderPreference: homeGenderPref,
@@ -1880,80 +1921,210 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
         allowedLeave: homeLeave,
         travelCharges: finalFare,
         startDate: homeStartDate,
-        pricing: { processingFee: 299, advance: 299 }
+        dateOfEvent: homeStartDate,
+        staffRequirements: [{
+          role: dStaffCategory || 'Home Cook',
+          genderPref: homeGenderPref,
+          count: 1,
+          salary: finalSalary,
+          experience: finalExp,
+          startDate: homeStartDate,
+          level: homeCookLevel,
+          duration: homeDuration,
+          foodPref: homeFoodPref
+        }],
+        pricing: { processingFee: 299, advance: 299, total: 299 },
+        source: 'web'
       };
     } else if (activeTab === 'daily') {
       amountToPay = dailyAdvanceAmount;
       sourceType = `Daily Basis Staff Hiring (${dailyHiringPurpose === 'commercial' ? 'Commercial' : 'Domestic'})`;
       const staffSummaryStr = dailyStaffList.map(s => `${s.role} (${s.genderPref || 'Any Gender'}) x ${s.count} for ${s.days} day(s) from ${s.startDate || 'Today'} (${s.startTime || '10:00'} - ${s.endTime || '20:00'})`).join(', ');
       summaryMessage = `Hiring Purpose: ${dailyHiringPurpose === 'commercial' ? 'Commercial' : 'Domestic'}, ${dailyHiringPurpose === 'commercial' ? `Outlet: ${dailyOutletName}, Business Type: ${dailyBusinessType}, ` : ''}State: ${state}, City: ${city}, Address: ${dailyAddress}, Staff: ${staffSummaryStr}, Total: ₹${dailyTotalAmount}, Advance: ₹${dailyAdvanceAmount}`;
+      
+      const startDates = dailyStaffList.map(s => s.startDate).filter(Boolean).sort();
+      const earliestStartDate = startDates.length > 0 ? startDates[0] : new Date().toISOString().split('T')[0];
+      const endDates = dailyStaffList.map(s => s.endDate || s.startDate).filter(Boolean).sort();
+      const latestEndDate = endDates.length > 0 ? endDates[endDates.length - 1] : earliestStartDate;
+      const rolesSummary = dailyStaffList.map(s => `${s.role} × ${s.count}`).join(', ');
+
       requestPayload = {
-        jobCategory: dailyHiringPurpose === 'commercial' ? 'hotel' : 'home',
+        jobCategory: 'daily',
         category: 'daily',
         bookingType: 'daily',
-        hiringPurpose: dailyHiringPurpose,
+        hiringType: 'Daily Basis Staff',
+        title: `Daily Staff Requirement (${rolesSummary})`,
+        hiringPurpose: dailyHiringPurpose === 'commercial' ? 'Commercial Outlet' : 'Domestic Home',
         dailyHiringPurpose: dailyHiringPurpose,
+        outletName: dailyHiringPurpose === 'commercial' ? dailyOutletName.trim() : 'Domestic Use',
+        businessType: dailyHiringPurpose === 'commercial' ? dailyBusinessType : 'Domestic',
         genderPreference: dailyGenderPref,
         name: name.trim(),
+        contactName: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
+        contactPhone: phone.trim().replace(/\D/g, ''),
         email: email.trim(),
+        contactEmail: email.trim(),
         state: state.trim(),
         city: city.trim(),
         address: dailyAddress.trim(),
-        outletName: dailyHiringPurpose === 'commercial' ? dailyOutletName.trim() : 'Domestic Use',
-        businessType: dailyHiringPurpose === 'commercial' ? dailyBusinessType : 'Domestic',
-        jobPosition: dailyStaffList[0]?.role || 'Chef / Main Cook',
-        packageOrGuestOrVacancy: String(dailyStaffList.reduce((acc, s) => acc + (parseInt(String(s.count), 10) || 1), 0)),
-        staffList: dailyStaffList.map(s => ({
-          category: s.role,
-          count: s.count,
-          days: s.days,
-          perDayRate: s.ratePerDay,
-          genderPref: s.genderPref,
-          startDate: s.startDate,
-          startTime: s.startTime,
-          endTime: s.endTime,
+        venueAddress: dailyAddress.trim(),
+        location: `${dailyAddress.trim()}, ${city.trim()}, ${state.trim()}`,
+        dateOfEvent: earliestStartDate,
+        startDate: earliestStartDate,
+        endDate: latestEndDate,
+        timing: dailyStaffList.length > 0 ? `${dailyStaffList[0].startTime || '10:00'} - ${dailyStaffList[0].endTime || '20:00'}` : '',
+        jobPosition: dailyStaffList[0]?.role || 'Staff',
+        packageOrGuestOrVacancy: `${dailyStaffList.reduce((acc, s) => acc + (parseInt(String(s.count), 10) || 1), 0)} Staff`,
+        staffRequirements: dailyStaffList.map(s => ({
+          role: s.role,
+          genderPreference: s.genderPref || 'Any Gender',
+          genderPref: s.genderPref || 'Any Gender',
+          count: parseInt(String(s.count), 10) || 1,
+          days: parseInt(String(s.days), 10) || 1,
+          ratePerDay: Number(s.ratePerDay) || 999,
+          startDate: s.startDate || earliestStartDate,
+          endDate: s.endDate || s.startDate || earliestStartDate,
+          startTime: s.startTime || '10:00',
+          endTime: s.endTime || '20:00',
           timing: `${s.startTime || '10:00'} – ${s.endTime || '20:00'}`
         })),
-        staffRequirements: dailyStaffList,
+        staffList: dailyStaffList.map(s => ({
+          category: s.role,
+          role: s.role,
+          count: parseInt(String(s.count), 10) || 1,
+          days: parseInt(String(s.days), 10) || 1,
+          perDayRate: Number(s.ratePerDay) || 999,
+          ratePerDay: Number(s.ratePerDay) || 999,
+          genderPref: s.genderPref || 'Any Gender',
+          startDate: s.startDate || earliestStartDate,
+          endDate: s.endDate || s.startDate || earliestStartDate,
+          startTime: s.startTime || '10:00',
+          endTime: s.endTime || '20:00',
+          timing: `${s.startTime || '10:00'} – ${s.endTime || '20:00'}`
+        })),
         dailyRequirement: dailyStaffList[0],
         pricing: {
           staffCharges: dailyStaffAmount,
           gst: dailyGst,
           platformFee: dailyPlatformFee,
           totalAmount: dailyTotalAmount,
-          advance: dailyAdvanceAmount
-        }
+          total: dailyTotalAmount,
+          advance: dailyAdvanceAmount,
+          advancePayable: dailyAdvanceAmount,
+          duePay: dailyTotalAmount - dailyAdvanceAmount
+        },
+        billingSummary: {
+          staffChargesTotal: dailyStaffAmount,
+          gst: dailyGst,
+          platformFee: dailyPlatformFee,
+          totalAmount: dailyTotalAmount,
+          advancePayable: dailyAdvanceAmount,
+          discount: 0
+        },
+        source: 'web'
       };
     } else if (activeTab === 'party') {
       amountToPay = partyPricing.finalAmount;
       sourceType = 'Chef for Party Booking (5-Step Master Flow)';
       summaryMessage = `State: ${state}, City: ${city}, Address: ${partyVenueAddress}, Dates: ${partyDates.map((d, i) => `Day ${i + 1} (${d.date} - ${d.eventType}): ${d.meals.map(m => `${m.name} [Guests: ${m.guests}, Mode: ${m.menuMode || 'none'}, Items: ${m.menuMode === 'now' ? m.menu.join(', ') : JSON.stringify(m.categories)}]`).join('; ')}`).join(' | ')}, Menu Charges: ₹${partyPricing.menuTotal}, Guests Charges: ₹${partyPricing.guestTotal}, Subtotal: ₹${partyPricing.subtotal}, Coupon: ${appliedCoupon || 'None'}, Discount: ₹${partyPricing.discount}, Total: ₹${partyPricing.finalAmount}, Payment Mode: ${paymentMethod}`;
 
+      const totalPartyGuests = partyDates.reduce((acc, d) => acc + d.meals.reduce((mAcc, m) => mAcc + (Number(m.guests) || 0), 0), 0);
+      const partyOccasion = partyDates[0]?.eventType || 'Birthday Party';
+      const partyStartDate = partyDates[0]?.date || new Date().toISOString().split('T')[0];
+      const partyEndDate = partyDates[partyDates.length - 1]?.date || partyStartDate;
+      const partyFoodPref = (partyDates[0]?.meals[0] as any)?.foodPreference || 'Veg & Non-Veg';
+
+      const allSelectedDishes: string[] = [];
+      partyDates.forEach(d => {
+        d.meals.forEach(m => {
+          (m.menu || []).forEach(dish => {
+            if (dish && !allSelectedDishes.includes(dish)) {
+              allSelectedDishes.push(dish);
+            }
+          });
+        });
+      });
+      const menuDetailsSummary = allSelectedDishes.join(', ');
+
+      const formattedEventDates = partyDates.map(d => ({
+        occasion: d.eventType,
+        eventType: d.eventType,
+        date: d.date,
+        meals: d.meals.map(m => ({
+          name: m.name,
+          mealType: m.name,
+          guests: m.guests,
+          servingTime: (m as any).servingTime || '',
+          foodPreference: (m as any).foodPreference || partyFoodPref,
+          menuMode: m.menuMode,
+          menuChoice: m.menuMode || 'now',
+          selectedMenu: m.menu || [],
+          dishes: m.menu || [],
+          menu: m.menu || [],
+          categoryDishCounts: m.categories,
+          categories: m.categories,
+          totalDishes: (m.menu || []).length
+        }))
+      }));
+
       requestPayload = {
         jobCategory: 'party',
         category: 'party',
         bookingType: 'party',
+        hiringType: 'Chef for Party',
+        title: `${partyOccasion} - Chef for Party`,
+        occasion: partyOccasion,
+        event: partyOccasion,
         name: name.trim(),
+        contactName: name.trim(),
         phone: phone.trim().replace(/\D/g, ''),
+        contactPhone: phone.trim().replace(/\D/g, ''),
         email: email.trim() || `${phone.replace(/\D/g, '')}@zomocook.in`,
+        contactEmail: email.trim() || `${phone.replace(/\D/g, '')}@zomocook.in`,
         state: state.trim(),
         city: city.trim(),
         address: partyVenueAddress.trim(),
-        appliedCoupon,
-        event: partyDates[0]?.eventType || 'Birthday Party',
-        jobPosition: 'Party Chef',
-        noOfGuests: String(partyDates.reduce((acc, d) => acc + d.meals.reduce((mAcc, m) => mAcc + (m.guests || 0), 0), 0)),
-        dateOfEvent: partyDates[0]?.date || new Date().toISOString(),
+        venueAddress: partyVenueAddress.trim(),
+        location: `${partyVenueAddress.trim()}, ${city.trim()}, ${state.trim()}`,
+        appliedCoupon: appliedCoupon,
+        jobPosition: 'Chef for Party',
+        noOfGuests: String(totalPartyGuests || 20),
+        guestCount: totalPartyGuests || 20,
+        packageOrGuestOrVacancy: `${totalPartyGuests || 20} Guests`,
+        dateOfEvent: partyStartDate,
+        startDate: partyStartDate,
+        endDate: partyEndDate,
+        foodPreference: partyFoodPref,
+        menuDetails: menuDetailsSummary,
+        eventDates: formattedEventDates,
         partyRequirement: {
+          eventType: partyOccasion,
           state: state.trim(),
           city: city.trim(),
-          paymentMethod,
-          appliedCoupon,
-          dates: partyDates,
+          address: partyVenueAddress.trim(),
+          venueAddress: partyVenueAddress.trim(),
+          guestCount: totalPartyGuests || 20,
           datesCount: partyDates.length,
-          pricingBreakdown: partyPricing
+          paymentMethod: paymentMethod,
+          appliedCoupon: appliedCoupon,
+          dates: formattedEventDates,
+          pricingBreakdown: partyPricing,
+          menuDetails: menuDetailsSummary
         },
+        staffRequirements: [
+          {
+            role: 'Chef for Party',
+            genderPref: 'Any Gender',
+            count: 1,
+            ratePerDay: Math.max(1500, Math.round((partyPricing.finalAmount - partyPricing.advanceAmount) / (partyDates.length || 1))),
+            days: partyDates.length || 1,
+            startDate: partyStartDate,
+            endDate: partyEndDate,
+            startTime: 'Event Time',
+            endTime: 'Completion'
+          }
+        ],
         pricing: {
           menuCharges: partyPricing.menuTotal,
           guestCharges: partyPricing.guestTotal,
@@ -1961,9 +2132,23 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
           discount: partyPricing.discount,
           platformFee: partyPricing.platformFee,
           gst: partyPricing.gst,
+          total: partyPricing.finalAmount,
           totalAmount: partyPricing.finalAmount,
-          advance: partyPricing.advanceAmount
-        }
+          advance: partyPricing.advanceAmount,
+          advancePayable: partyPricing.advanceAmount,
+          duePay: partyPricing.finalAmount - partyPricing.advanceAmount,
+          numberOfDays: partyDates.length
+        },
+        billingSummary: {
+          menuCharges: partyPricing.menuTotal,
+          guestCharges: partyPricing.guestTotal,
+          subtotal: partyPricing.subtotal,
+          discount: partyPricing.discount,
+          gst: partyPricing.gst,
+          totalAmount: partyPricing.finalAmount,
+          advancePayable: partyPricing.advanceAmount
+        },
+        source: 'web'
       };
     }
 
@@ -2500,7 +2685,13 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                   {/* Address Field */}
                   <div className="sm:col-span-2">
                     <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                      {activeTab === 'daily' ? (dailyHiringPurpose === 'commercial' ? 'Outlet Address' : 'Home Address') : activeTab === 'homecook' ? 'Home Address' : 'Event Address'} <span className="text-red-500">*</span>
+                      {activeTab === 'commercial' 
+                        ? 'Outlet / Business Complete Address' 
+                        : activeTab === 'homecook' 
+                        ? 'Home Complete Address' 
+                        : activeTab === 'daily' 
+                        ? (dailyHiringPurpose === 'commercial' ? 'Outlet / Business Complete Address' : 'Home Complete Address') 
+                        : 'Party / Event Venue Complete Address'} <span className="text-red-500">*</span>
                     </label>
                     <textarea 
                       rows={2}
@@ -2511,7 +2702,15 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                         else if (activeTab === 'daily') setDailyAddress(e.target.value);
                         else setPartyVenueAddress(e.target.value);
                       }}
-                      placeholder={activeTab === 'daily' && dailyHiringPurpose === 'domestic' ? "Shalimar Garden, Indira Nagar, Lucknow - 226016" : "Enter complete address"}
+                      placeholder={
+                        activeTab === 'commercial'
+                          ? "Enter complete outlet / business address with landmark & pincode"
+                          : activeTab === 'homecook'
+                          ? "Enter complete home address with house/flat no., landmark & pincode"
+                          : activeTab === 'daily'
+                          ? (dailyHiringPurpose === 'commercial' ? "Enter complete outlet / business address with landmark & pincode" : "Enter complete home address with house/flat no., landmark & pincode")
+                          : "Enter complete party / event venue address with landmark"
+                      }
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0866ed] focus:ring-2 focus:ring-blue-100 outline-none text-[13.5px] font-medium transition-all resize-none"
                     />
                   </div>
@@ -3768,10 +3967,10 @@ export default function HotelStaffHiringModal({ isOpen, onClose, initialService 
                             {activeTab === 'commercial' ? commercialAddress : activeTab === 'homecook' ? homeAddress : dailyAddress}
                           </div>
 
-                          {activeTab === 'commercial' && Object.keys(commercialFacilities).some(k => commercialFacilities[k]) && (
+                          {activeTab === 'commercial' && commercialStaffList[0]?.facilities && (
                             <div className="sm:col-span-2">
                               <strong className="text-slate-800 font-bold">Facilities Provided:</strong>{' '}
-                              {Object.keys(commercialFacilities).filter(k => commercialFacilities[k]).join(', ')}
+                              {commercialStaffList[0].facilities}
                             </div>
                           )}
                         </div>

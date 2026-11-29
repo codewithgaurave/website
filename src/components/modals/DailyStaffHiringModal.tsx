@@ -16,6 +16,7 @@ interface StaffRowItem {
   id: string;
   serviceCategory: string;
   staffCategory: string;
+  genderPref?: string;
   noOfStaff: number;
   noOfDays: number;
   startDate: string;
