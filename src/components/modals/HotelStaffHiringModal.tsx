@@ -527,6 +527,60 @@ export default function HotelStaffHiringModal({
   const [generatedBookingId, setGeneratedBookingId] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
+  // ==========================================
+  // CUSTOM APP SELECTION BOTTOM SHEET STATE
+  // ==========================================
+  const [activeSelectionSheet, setActiveSelectionSheet] = useState<{
+    title: string;
+    options: string[];
+    selected: string;
+    onSelect: (val: string) => void;
+    searchable?: boolean;
+    themeColor?: 'blue' | 'teal' | 'indigo' | 'purple';
+  } | null>(null);
+
+  const [sheetSearchQuery, setSheetSearchQuery] = useState('');
+
+  const renderDropdownTrigger = (
+    label: string,
+    value: string,
+    options: string[],
+    onSelect: (val: string) => void,
+    required: boolean = false,
+    searchable: boolean = false,
+    themeColor: 'blue' | 'teal' | 'indigo' | 'purple' = 'blue'
+  ) => {
+    return (
+      <div>
+        {label && (
+          <label className="block text-[12px] font-bold text-slate-700 mb-1">
+            {label} {required && <span className="text-rose-500">*</span>}
+          </label>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setSheetSearchQuery('');
+            setActiveSelectionSheet({
+              title: `Select ${label.replace(/\*/g, '').trim()}`,
+              options,
+              selected: value,
+              onSelect,
+              searchable: searchable || options.length > 6,
+              themeColor
+            });
+          }}
+          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 hover:bg-white flex items-center justify-between text-left transition-colors cursor-pointer group focus:outline-none focus:border-blue-600 shadow-2xs"
+        >
+          <span className={value ? "text-slate-900 font-medium truncate" : "text-slate-400 truncate"}>
+            {value || `Select ${label.replace(/\*/g, '').trim()}`}
+          </span>
+          <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0 ml-2" />
+        </button>
+      </div>
+    );
+  };
+
   // Sync initialService prop if it changes
   useEffect(() => {
     if (initialService) {
@@ -1824,35 +1878,8 @@ export default function HotelStaffHiringModal({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          State <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cState}
-                          onChange={(e) => setCState(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {ALL_INDIAN_STATES.map(st => (
-                            <option key={st} value={st}>{st}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          City <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cCity}
-                          onChange={(e) => setCCity(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {(INDIA_STATES_AND_DISTRICTS[cState] || []).map(ct => (
-                            <option key={ct} value={ct}>{ct}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('State', cState, ALL_INDIAN_STATES, (val) => setCState(val), true, true, 'blue')}
+                      {renderDropdownTrigger('City', cCity, INDIA_STATES_AND_DISTRICTS[cState] || [], (val) => setCCity(val), true, true, 'blue')}
                     </div>
 
                     <div>
@@ -1896,35 +1923,8 @@ export default function HotelStaffHiringModal({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Service Category <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cCategory}
-                          onChange={(e) => setCCategory(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {commercialServiceCategories.map(cat => (
-                            <option key={cat} value={cat}>{cat}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Job Title / Position <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cTitle}
-                          onChange={(e) => setCTitle(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {(commercialPositionsByCategory[cCategory] || []).map(pos => (
-                            <option key={pos} value={pos}>{pos}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('Service Category', cCategory, commercialServiceCategories, (val) => setCCategory(val), true, false, 'blue')}
+                      {renderDropdownTrigger('Job Title / Position', cTitle, commercialPositionsByCategory[cCategory] || [], (val) => setCTitle(val), true, true, 'blue')}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -1943,25 +1943,22 @@ export default function HotelStaffHiringModal({
                       </div>
 
                       <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Salary Range <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cSalaryCustom ? 'Custom Range' : cSalary}
-                          onChange={(e) => {
-                            if (e.target.value === 'Custom Range') {
+                        {renderDropdownTrigger(
+                          'Salary Range',
+                          cSalaryCustom ? 'Custom Range' : cSalary,
+                          commercialSalariesList,
+                          (val) => {
+                            if (val === 'Custom Range') {
                               setCSalaryCustom(true);
                             } else {
                               setCSalaryCustom(false);
-                              setCSalary(e.target.value);
+                              setCSalary(val);
                             }
-                          }}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {commercialSalariesList.map(sal => (
-                            <option key={sal} value={sal}>{sal}</option>
-                          ))}
-                        </select>
+                          },
+                          true,
+                          false,
+                          'blue'
+                        )}
                         {cSalaryCustom && (
                           <input
                             type="text"
@@ -1974,25 +1971,22 @@ export default function HotelStaffHiringModal({
                       </div>
 
                       <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Experience Range <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cExpCustom ? 'Custom' : cExp}
-                          onChange={(e) => {
-                            if (e.target.value === 'Custom') {
+                        {renderDropdownTrigger(
+                          'Experience Range',
+                          cExpCustom ? 'Custom' : cExp,
+                          commercialExpOptionsList,
+                          (val) => {
+                            if (val === 'Custom') {
                               setCExpCustom(true);
                             } else {
                               setCExpCustom(false);
-                              setCExp(e.target.value);
+                              setCExp(val);
                             }
-                          }}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {commercialExpOptionsList.map(exp => (
-                            <option key={exp} value={exp}>{exp}</option>
-                          ))}
-                        </select>
+                          },
+                          true,
+                          false,
+                          'blue'
+                        )}
                         {cExpCustom && (
                           <input
                             type="text"
@@ -2013,35 +2007,8 @@ export default function HotelStaffHiringModal({
                     </h4>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Joining Type <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cJoining}
-                          onChange={(e) => setCJoining(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {joiningTypeOptions.map(opt => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Leave in a Month <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={cLeave}
-                          onChange={(e) => setCLeave(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {leaveOptionsList.map(l => (
-                            <option key={l} value={l}>{l}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('Joining Type', cJoining, joiningTypeOptions, (val) => setCJoining(val), true, false, 'blue')}
+                      {renderDropdownTrigger('Leave in a Month', cLeave, leaveOptionsList, (val) => setCLeave(val), true, false, 'blue')}
                     </div>
 
                     <div>
@@ -2238,35 +2205,8 @@ export default function HotelStaffHiringModal({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          State <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dState}
-                          onChange={(e) => setDState(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {ALL_INDIAN_STATES.map(st => (
-                            <option key={st} value={st}>{st}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          City <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dCity}
-                          onChange={(e) => setDCity(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {(INDIA_STATES_AND_DISTRICTS[dState] || []).map(ct => (
-                            <option key={ct} value={ct}>{ct}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('State', dState, ALL_INDIAN_STATES, (val) => setDState(val), true, true, 'teal')}
+                      {renderDropdownTrigger('City', dCity, INDIA_STATES_AND_DISTRICTS[dState] || [], (val) => setDCity(val), true, true, 'teal')}
                     </div>
 
                     <div>
@@ -2295,82 +2235,17 @@ export default function HotelStaffHiringModal({
                     </div>
 
                     <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        Cook Preference <span className="text-rose-500">*</span>
-                      </label>
-                      <select
-                        value={dCookPreference}
-                        onChange={(e) => setDCookPreference(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                      >
-                        {domesticCookPreferencesList.map(pref => (
-                          <option key={pref} value={pref}>{pref}</option>
-                        ))}
-                      </select>
+                      {renderDropdownTrigger('Cook Preference', dCookPreference, domesticCookPreferencesList, (val) => setDCookPreference(val), true, false, 'teal')}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Gender Preference <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dGenderPreference}
-                          onChange={(e) => setDGenderPreference(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {domesticGenderPreferencesList.map(g => (
-                            <option key={g} value={g}>{g}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          No. of Family Members <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dFamilyMembers}
-                          onChange={(e) => setDFamilyMembers(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {domesticFamilyMembersList.map(m => (
-                            <option key={m} value={m}>{m}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('Gender Preference', dGenderPreference, domesticGenderPreferencesList, (val) => setDGenderPreference(val), true, false, 'teal')}
+                      {renderDropdownTrigger('No. of Family Members', dFamilyMembers, domesticFamilyMembersList, (val) => setDFamilyMembers(val), true, false, 'teal')}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Food Preference <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dFoodPreference}
-                          onChange={(e) => setDFoodPreference(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {domesticFoodPreferencesList.map(f => (
-                            <option key={f} value={f}>{f}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Select Service Duration <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dServiceDuration}
-                          onChange={(e) => setDServiceDuration(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {domesticServiceDurationsList.map(dur => (
-                            <option key={dur} value={dur}>{dur}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('Food Preference', dFoodPreference, domesticFoodPreferencesList, (val) => setDFoodPreference(val), true, false, 'teal')}
+                      {renderDropdownTrigger('Select Service Duration', dServiceDuration, domesticServiceDurationsList, (val) => setDServiceDuration(val), true, false, 'teal')}
                     </div>
 
                     {/* Blue Info Notice Box matching post_job_screen.dart */}
@@ -2387,35 +2262,8 @@ export default function HotelStaffHiringModal({
                     </h4>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Joining Type <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dJoining}
-                          onChange={(e) => setDJoining(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {joiningTypeOptions.map(opt => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Leave in a Month <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dLeave}
-                          onChange={(e) => setDLeave(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {leaveOptionsList.map(l => (
-                            <option key={l} value={l}>{l}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('Joining Type', dJoining, joiningTypeOptions, (val) => setDJoining(val), true, false, 'teal')}
+                      {renderDropdownTrigger('Leave in a Month', dLeave, leaveOptionsList, (val) => setDLeave(val), true, false, 'teal')}
                     </div>
 
                     <div>
@@ -2557,35 +2405,8 @@ export default function HotelStaffHiringModal({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          State <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dailyState}
-                          onChange={(e) => setDailyState(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {ALL_INDIAN_STATES.map(st => (
-                            <option key={st} value={st}>{st}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          City <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={dailyCity}
-                          onChange={(e) => setDailyCity(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {(INDIA_STATES_AND_DISTRICTS[dailyState] || []).map(ct => (
-                            <option key={ct} value={ct}>{ct}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('State', dailyState, ALL_INDIAN_STATES, (val) => setDailyState(val), true, true, 'indigo')}
+                      {renderDropdownTrigger('City', dailyCity, INDIA_STATES_AND_DISTRICTS[dailyState] || [], (val) => setDailyCity(val), true, true, 'indigo')}
                     </div>
 
                     {dailyHiringPurpose === 'Commercial Outlet' && (
@@ -2653,18 +2474,7 @@ export default function HotelStaffHiringModal({
 
                           {/* Role Selection */}
                           <div>
-                            <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                              Staff Role <span className="text-rose-500">*</span>
-                            </label>
-                            <select
-                              value={item.role}
-                              onChange={(e) => updateDailyStaffCard(item.id, { role: e.target.value })}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                            >
-                              {dailyRolesList.map(r => (
-                                <option key={r.role} value={r.role}>{r.role}</option>
-                              ))}
-                            </select>
+                            {renderDropdownTrigger('Staff Role', item.role, dailyRolesList.map(r => r.role), (val) => updateDailyStaffCard(item.id, { role: val }), true, true, 'indigo')}
                           </div>
 
                           {/* Role description note */}
@@ -2969,35 +2779,8 @@ export default function HotelStaffHiringModal({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          State <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={partyState}
-                          onChange={(e) => setPartyState(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-purple-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {ALL_INDIAN_STATES.map(st => (
-                            <option key={st} value={st}>{st}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          City <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          value={partyCity}
-                          onChange={(e) => setPartyCity(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-purple-600 focus:outline-none bg-slate-50/50 hover:bg-white"
-                        >
-                          {(INDIA_STATES_AND_DISTRICTS[partyState] || []).map(ct => (
-                            <option key={ct} value={ct}>{ct}</option>
-                          ))}
-                        </select>
-                      </div>
+                      {renderDropdownTrigger('State', partyState, ALL_INDIAN_STATES, (val) => setPartyState(val), true, true, 'purple')}
+                      {renderDropdownTrigger('City', partyCity, INDIA_STATES_AND_DISTRICTS[partyState] || [], (val) => setPartyCity(val), true, true, 'purple')}
                     </div>
 
                     <div>
@@ -3054,20 +2837,9 @@ export default function HotelStaffHiringModal({
                         {/* Occasion & Event Date Row */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-                              Occasion <span className="text-rose-500">*</span>
-                            </label>
-                            <select
-                              value={dayItem.occasion}
-                              onChange={(e) => {
-                                setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, occasion: e.target.value } : d));
-                              }}
-                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold focus:border-purple-600 focus:outline-none bg-slate-50/50"
-                            >
-                              {partyOccasionsList.map(occ => (
-                                <option key={occ} value={occ}>{occ}</option>
-                              ))}
-                            </select>
+                            {renderDropdownTrigger('Occasion', dayItem.occasion, partyOccasionsList, (val) => {
+                              setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, occasion: val } : d));
+                            }, true, true, 'purple')}
                           </div>
 
                           <div>
@@ -3114,16 +2886,7 @@ export default function HotelStaffHiringModal({
 
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 <div>
-                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Meal Type</label>
-                                  <select
-                                    value={meal.mealType}
-                                    onChange={(e) => updatePartyMeal(dayItem.id, meal.id, { mealType: e.target.value })}
-                                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
-                                  >
-                                    {partyMealTypesList.map(mt => (
-                                      <option key={mt} value={mt}>{mt}</option>
-                                    ))}
-                                  </select>
+                                  {renderDropdownTrigger('Meal Type', meal.mealType, partyMealTypesList, (val) => updatePartyMeal(dayItem.id, meal.id, { mealType: val }), false, false, 'purple')}
                                 </div>
 
                                 <div>
@@ -3150,16 +2913,7 @@ export default function HotelStaffHiringModal({
                                 </div>
 
                                 <div>
-                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Food Pref</label>
-                                  <select
-                                    value={meal.foodPreference}
-                                    onChange={(e) => updatePartyMeal(dayItem.id, meal.id, { foodPreference: e.target.value })}
-                                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
-                                  >
-                                    {partyFoodPreferencesList.map(fp => (
-                                      <option key={fp} value={fp}>{fp}</option>
-                                    ))}
-                                  </select>
+                                  {renderDropdownTrigger('Food Pref', meal.foodPreference, partyFoodPreferencesList, (val) => updatePartyMeal(dayItem.id, meal.id, { foodPreference: val }), false, false, 'purple')}
                                 </div>
                               </div>
 
@@ -3752,6 +3506,124 @@ export default function HotelStaffHiringModal({
                   <span>Done Selecting</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* CUSTOM APP SELECTION BOTTOM SHEET / MODAL (FLUTTER PARITY)*/}
+      {/* ========================================================= */}
+      {activeSelectionSheet && (
+        <div 
+          className="fixed inset-0 z-[10005] bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+          onClick={() => setActiveSelectionSheet(null)}
+        >
+          <div 
+            className="w-full sm:max-w-md bg-[#F8FAFC] rounded-t-[28px] sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in slide-in-from-bottom sm:slide-in-from-bottom-3 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Handle bar on mobile */}
+            <div className="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1 sm:hidden shrink-0" />
+
+            {/* Header */}
+            <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 shadow-2xs">
+              <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight">
+                {activeSelectionSheet.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveSelectionSheet(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Search input (if searchable or > 6 options) */}
+            {(activeSelectionSheet.searchable || activeSelectionSheet.options.length > 6) && (
+              <div className="p-3 bg-white border-b border-slate-100 shrink-0">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={sheetSearchQuery}
+                    onChange={(e) => setSheetSearchQuery(e.target.value)}
+                    placeholder="Search options..."
+                    className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 border-none text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    autoFocus
+                  />
+                  {sheetSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSheetSearchQuery('')}
+                      className="w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 text-xs"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Options List */}
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2">
+              {activeSelectionSheet.options
+                .filter((opt: string) => !sheetSearchQuery.trim() || opt.toLowerCase().includes(sheetSearchQuery.trim().toLowerCase()))
+                .map((opt: string) => {
+                  const isSelected = opt === activeSelectionSheet.selected;
+                  const theme = activeSelectionSheet.themeColor || 'blue';
+                  const activeColorClass = {
+                    blue: 'border-blue-600 bg-blue-50/80 text-blue-950 ring-1 ring-blue-600/30',
+                    teal: 'border-teal-600 bg-teal-50/80 text-teal-950 ring-1 ring-teal-600/30',
+                    indigo: 'border-indigo-600 bg-indigo-50/80 text-indigo-950 ring-1 ring-indigo-600/30',
+                    purple: 'border-purple-600 bg-purple-50/80 text-purple-950 ring-1 ring-purple-600/30'
+                  }[theme];
+
+                  const activeRadioClass = {
+                    blue: 'border-blue-600 bg-blue-600',
+                    teal: 'border-teal-600 bg-teal-600',
+                    indigo: 'border-indigo-600 bg-indigo-600',
+                    purple: 'border-purple-600 bg-purple-600'
+                  }[theme];
+
+                  const activeIconColor = {
+                    blue: 'text-blue-600',
+                    teal: 'text-teal-600',
+                    indigo: 'text-indigo-600',
+                    purple: 'text-purple-600'
+                  }[theme];
+
+                  return (
+                    <div
+                      key={opt}
+                      onClick={() => {
+                        activeSelectionSheet.onSelect(opt);
+                        setActiveSelectionSheet(null);
+                      }}
+                      className={`p-3 sm:p-3.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                        isSelected
+                          ? activeColorClass
+                          : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/80 text-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {/* Radio circle matching _SelectionBottomSheet */}
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                          isSelected ? `${activeRadioClass} border-transparent` : 'border-slate-300 bg-white'
+                        }`}>
+                          {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                        </div>
+                        <span className={`text-sm truncate ${isSelected ? 'font-bold' : 'font-medium'}`}>
+                          {opt}
+                        </span>
+                      </div>
+                      {isSelected && (
+                        <CheckCircle className={`w-4 h-4 ${activeIconColor} shrink-0`} />
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           </div>
         </div>
