@@ -2,7 +2,7 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f172a;
   --chakra-fonts-body: 'Outfit', sans-serif;
   --chakra-fonts-heading: 'Outfit', sans-serif;
   --font-outfit: 'Outfit', sans-serif;
@@ -14,21 +14,21 @@
   --font-sans: var(--font-outfit), 'Outfit', sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: #ffffff;
+  color: #0f172a;
   font-family: var(--font-outfit), 'Outfit', sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial;
 }
 
-input, button, select, textarea {
+/* Ensure all inputs have crisp high-contrast dark text and never washed out */
+input, select, textarea {
   font-family: inherit;
+  color: #0f172a !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #94a3b8 !important;
+  opacity: 1 !important;
 }
 
 /* Cashfree Payment Gateway Modal & Popup Size Enlargement */

@@ -427,10 +427,10 @@ function PhoneOtpVerificationInput({
             if (isVerified) setIsVerified(false);
           }}
           placeholder="Enter 10-digit number"
-          className={`w-full pl-14 pr-24 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold transition-all ${
+          className={`w-full pl-14 pr-24 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs transition-all ${
             isVerified 
-              ? 'bg-emerald-50/40 border-emerald-300 text-emerald-950 font-mono' 
-              : `bg-slate-50/50 hover:bg-white ${colorStyles.ring} focus:outline-none focus:ring-1`
+              ? 'bg-emerald-50/50 border-emerald-400 text-emerald-950 font-mono' 
+              : `bg-white hover:border-slate-400 ${colorStyles.ring} focus:outline-none focus:ring-2 focus:ring-blue-500/20`
           }`}
         />
 
@@ -496,7 +496,7 @@ function PhoneOtpVerificationInput({
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
               placeholder="e.g. 565359"
-              className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono font-bold tracking-widest text-center focus:outline-none focus:border-blue-600 bg-white"
+              className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-base font-mono font-black tracking-widest text-center text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 bg-white shadow-2xs"
             />
             <button
               type="button"
@@ -570,12 +570,12 @@ export default function HotelStaffHiringModal({
               themeColor
             });
           }}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 hover:bg-white flex items-center justify-between text-left transition-colors cursor-pointer group focus:outline-none focus:border-blue-600 shadow-2xs"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white hover:border-slate-400 flex items-center justify-between text-left transition-colors cursor-pointer group focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 shadow-2xs"
         >
-          <span className={value ? "text-slate-900 font-medium truncate" : "text-slate-400 truncate"}>
+          <span className={value ? "text-slate-900 font-semibold truncate" : "text-slate-400 font-normal truncate"}>
             {value || `Select ${label.replace(/\*/g, '').trim()}`}
           </span>
-          <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0 ml-2" />
+          <ChevronDown className="w-4 h-4 text-slate-500 group-hover:text-slate-700 shrink-0 ml-2" />
         </button>
       </div>
     );
@@ -1726,7 +1726,7 @@ export default function HotelStaffHiringModal({
         </div>
 
         {/* SCROLLABLE FORM BODY */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 pb-24">
           {bookingSuccess ? (
             /* SUCCESS STATE */
             <div className="text-center py-12 px-6 bg-white rounded-2xl border border-slate-200 shadow-sm max-w-lg mx-auto">
@@ -1848,7 +1848,7 @@ export default function HotelStaffHiringModal({
                   )}
 
                   {/* Section 1: Personal Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
                       Personal Details
                     </h4>
@@ -1863,7 +1863,7 @@ export default function HotelStaffHiringModal({
                           value={cName}
                           onChange={(e) => setCName(e.target.value)}
                           placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 bg-slate-50/50 hover:bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all"
                         />
                       </div>
 
@@ -1891,13 +1891,13 @@ export default function HotelStaffHiringModal({
                         value={cAddress}
                         onChange={(e) => setCAddress(e.target.value)}
                         placeholder="Enter outlet or business complete address"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all resize-none"
                       />
                     </div>
                   </div>
 
                   {/* Section 2: Requirement Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <div className="flex items-center justify-between border-b pb-2">
                       <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs">
                         {editingCommercialPosId ? 'Edit Position Details' : 'Requirement Details'}
@@ -1918,7 +1918,7 @@ export default function HotelStaffHiringModal({
                         value={cOutlet}
                         onChange={(e) => setCOutlet(e.target.value)}
                         placeholder="e.g. Royal Spice Restaurant / The Grand Cafe"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all"
                       />
                     </div>
 
@@ -1938,7 +1938,7 @@ export default function HotelStaffHiringModal({
                           max={50}
                           value={cStaffCount}
                           onChange={(e) => setCStaffCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white font-bold"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all"
                         />
                       </div>
 
@@ -1965,7 +1965,7 @@ export default function HotelStaffHiringModal({
                             value={cSalaryCustomVal}
                             onChange={(e) => setCSalaryCustomVal(e.target.value)}
                             placeholder="Enter custom salary"
-                            className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 text-xs focus:outline-none bg-blue-50/40"
+                            className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 font-semibold text-xs placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 bg-white shadow-2xs"
                           />
                         )}
                       </div>
@@ -1993,7 +1993,7 @@ export default function HotelStaffHiringModal({
                             value={cExpCustomVal}
                             onChange={(e) => setCExpCustomVal(e.target.value)}
                             placeholder="Enter custom experience"
-                            className="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 text-xs focus:outline-none bg-blue-50/40"
+                            className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 font-semibold text-xs placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 bg-white shadow-2xs"
                           />
                         )}
                       </div>
@@ -2001,7 +2001,7 @@ export default function HotelStaffHiringModal({
                   </div>
 
                   {/* Section 3: More About Requirement */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
                       More About Requirement
                     </h4>
@@ -2020,7 +2020,7 @@ export default function HotelStaffHiringModal({
                         value={cNotes}
                         onChange={(e) => setCNotes(e.target.value)}
                         placeholder="Add any specific requirements, skills, or other details..."
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:outline-none bg-slate-50/50 hover:bg-white resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all resize-none"
                       />
                     </div>
 
@@ -2039,7 +2039,7 @@ export default function HotelStaffHiringModal({
                   </div>
 
                   {/* Commercial Bottom Actions Matching lines 2921-2995 in post_job_screen.dart */}
-                  <div className="space-y-3 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
+                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-md pt-3.5 pb-3 px-4 sm:px-6 -mx-4 sm:-mx-6 border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] z-20 space-y-2.5">
                     <div className="grid grid-cols-2 gap-3">
                       <button
                         type="button"
@@ -2175,7 +2175,7 @@ export default function HotelStaffHiringModal({
                   )}
 
                   {/* Section 1: Personal Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
                       Personal Details
                     </h4>
@@ -2190,7 +2190,7 @@ export default function HotelStaffHiringModal({
                           value={dName}
                           onChange={(e) => setDName(e.target.value)}
                           placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all"
                         />
                       </div>
 
@@ -2218,13 +2218,13 @@ export default function HotelStaffHiringModal({
                         value={dAddress}
                         onChange={(e) => setDAddress(e.target.value)}
                         placeholder="Enter your complete home address"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all resize-none"
                       />
                     </div>
                   </div>
 
                   {/* Section 2: Requirement Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <div className="flex items-center justify-between border-b pb-2">
                       <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs">
                         {editingDomesticPosId ? 'Edit Domestic Requirement' : 'Requirement Details'}
@@ -2256,7 +2256,7 @@ export default function HotelStaffHiringModal({
                   </div>
 
                   {/* Section 3: More About Requirement */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
                       More About Requirement
                     </h4>
@@ -2275,13 +2275,13 @@ export default function HotelStaffHiringModal({
                         value={dNotes}
                         onChange={(e) => setDNotes(e.target.value)}
                         placeholder="Add any specific requirements, skills, or other details..."
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none bg-slate-50/50 hover:bg-white resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all resize-none"
                       />
                     </div>
                   </div>
 
                   {/* Domestic Bottom Actions Matching lines 2921-2995 in post_job_screen.dart */}
-                  <div className="space-y-3 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
+                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-md pt-3.5 pb-3 px-4 sm:px-6 -mx-4 sm:-mx-6 border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] z-20 space-y-2.5">
                     <div className="grid grid-cols-2 gap-3">
                       <button
                         type="button"
@@ -2374,7 +2374,7 @@ export default function HotelStaffHiringModal({
                   </div>
 
                   {/* Contact & Location Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2 flex items-center gap-2">
                       <Phone className="w-4 h-4 text-indigo-600" />
                       Contact &amp; Location Details
@@ -2390,7 +2390,7 @@ export default function HotelStaffHiringModal({
                           value={dailyName}
                           onChange={(e) => setDailyName(e.target.value)}
                           placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:outline-none bg-slate-50/50 hover:bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
                         />
                       </div>
 
@@ -2419,7 +2419,7 @@ export default function HotelStaffHiringModal({
                           value={dailyOutlet}
                           onChange={(e) => setDailyOutlet(e.target.value)}
                           placeholder="e.g. Royal Cafe / Grand Restaurant"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:outline-none bg-slate-50/50 hover:bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
                         />
                       </div>
                     )}
@@ -2433,7 +2433,7 @@ export default function HotelStaffHiringModal({
                         value={dailyAddress}
                         onChange={(e) => setDailyAddress(e.target.value)}
                         placeholder="Enter complete address"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:outline-none bg-slate-50/50 hover:bg-white resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all resize-none"
                       />
                     </div>
                   </div>
@@ -2557,7 +2557,7 @@ export default function HotelStaffHiringModal({
                                 value={item.startTime}
                                 onChange={(e) => updateDailyStaffCard(item.id, { startTime: e.target.value })}
                                 placeholder="e.g. 10:00 AM"
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none bg-slate-50/50"
+                                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 shadow-2xs"
                               />
                             </div>
                             <div>
@@ -2569,7 +2569,7 @@ export default function HotelStaffHiringModal({
                                 value={item.endTime}
                                 onChange={(e) => updateDailyStaffCard(item.id, { endTime: e.target.value })}
                                 placeholder="e.g. 06:00 PM"
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none bg-slate-50/50"
+                                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 shadow-2xs"
                               />
                             </div>
                           </div>
@@ -2692,7 +2692,7 @@ export default function HotelStaffHiringModal({
                   </div>
 
                   {/* Daily Basis Bottom Actions */}
-                  <div className="space-y-2.5 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
+                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-md pt-3.5 pb-3 px-4 sm:px-6 -mx-4 sm:-mx-6 border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] z-20 space-y-2.5">
                     <button
                       type="button"
                       onClick={() => setShowDailySummaryModal(true)}
@@ -2748,7 +2748,7 @@ export default function HotelStaffHiringModal({
                   </div>
 
                   {/* 1. Contact & Venue Location */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
                     <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2 flex items-center gap-2">
                       <Phone className="w-4 h-4 text-purple-600" />
                       1. Contact &amp; Venue Location
@@ -2764,7 +2764,7 @@ export default function HotelStaffHiringModal({
                           value={partyName}
                           onChange={(e) => setPartyName(e.target.value)}
                           placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-purple-600 focus:outline-none bg-slate-50/50 hover:bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all"
                         />
                       </div>
 
@@ -2792,7 +2792,7 @@ export default function HotelStaffHiringModal({
                         value={partyAddress}
                         onChange={(e) => setPartyAddress(e.target.value)}
                         placeholder="Enter complete party venue address / farmhouse / hall"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-600 focus:outline-none bg-slate-50/50 hover:bg-white resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all resize-none"
                       />
                     </div>
                   </div>
@@ -2853,7 +2853,7 @@ export default function HotelStaffHiringModal({
                               onChange={(e) => {
                                 setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, date: e.target.value } : d));
                               }}
-                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-purple-600 focus:outline-none bg-slate-50/50"
+                              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 shadow-2xs"
                             />
                           </div>
                         </div>
