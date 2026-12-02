@@ -1,22 +1,17 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { 
-  X, Check, Plus, Trash2, ArrowRight, ArrowLeft, 
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  X, Check, Plus, Trash2, ArrowRight, ArrowLeft,
   CheckCircle2, Loader2, Calendar, Utensils, Search,
-  ChevronDown, Building2, Home as HomeIcon, Tag, Percent, Phone,
-  Clock, Flame, ShieldCheck, AlertCircle, Sparkles, Eye, Users,
-  CheckCircle, ChevronRight, Info, Award, UserCheck, Shield, Edit2, Pencil,
-  KeyRound, RefreshCw
+  ChevronDown, Building2, Home as HomeIcon, Tag, Phone,
+  AlertCircle, CheckCircle, Info, KeyRound
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import { INDIA_STATES_AND_DISTRICTS, ALL_INDIAN_STATES } from '@/lib/indiaData';
-import { 
-  MenuItemCatalog, 
-  menuCatalog, 
-  primaryCuisineList, 
-  secondaryCuisineList, 
-  getCategoryBadgeStyle 
+import {
+  menuCatalog,
+  primaryCuisineList
 } from './partyMenuCatalog';
 
 export type ServiceTabType = 'commercial' | 'homecook' | 'daily' | 'party';
@@ -27,7 +22,9 @@ interface HotelStaffHiringModalProps {
   initialService?: ServiceTabType;
 }
 
-// Master Dropdown Options matching zomocook mobile app (post_job_screen.dart)
+// =========================================================================
+// MASTER DROPDOWN OPTIONS (100% PARITY WITH FLUTTER APP post_job_screen.dart)
+// =========================================================================
 const commercialServiceCategories = [
   'Chef / Kitchen Staff',
   'Service & Managing Staff',
@@ -99,7 +96,6 @@ const leaveOptionsList = [
   '1 Day/Month'
 ];
 
-// Domestic Options matching post_job_screen.dart
 const domesticCookPreferencesList = [
   'Basic Cook ( Home style Food- Less Experience @14k-18k/Month)',
   'Standard Cook (Multicuisine- Indian, Chinese, South @18k-25k/Month )',
@@ -123,11 +119,10 @@ const domesticServiceDurationsList = [
   '24 Hours – Live-in Cook'
 ];
 
-export interface CommercialSavedPos {
+export interface CommercialStaffCardItem {
   id: string;
-  posNumber: number;
-  title: string;
   category: string;
+  title: string;
   openings: number;
   salary: string;
   isSalaryCustom: boolean;
@@ -135,26 +130,17 @@ export interface CommercialSavedPos {
   experience: string;
   isExpCustom: boolean;
   expCustomVal: string;
-  joining: string;
-  leave: string;
-  notes: string;
-  isUrgent: boolean;
 }
 
-export interface DomesticSavedPos {
+export interface DomesticStaffCardItem {
   id: string;
-  posNumber: number;
   cookPreference: string;
   genderPreference: string;
   familyMembers: string;
   foodPreference: string;
   serviceDuration: string;
-  joining: string;
-  leave: string;
-  notes: string;
 }
 
-// Daily Basis Roles matching post_job_screen.dart
 export interface DailyRoleDef {
   role: string;
   rate: number;
@@ -188,7 +174,6 @@ export interface DailyStaffCardItem {
   days: number;
 }
 
-// Party Constants matching post_job_screen.dart
 const partyOccasionsList = [
   'Birthday Party',
   'Anniversary',
@@ -201,7 +186,6 @@ const partyOccasionsList = [
 ];
 
 const partyMealTypesList = ['Breakfast', 'Lunch', 'High Tea', 'Dinner', 'Snacks'];
-
 const partyFoodPreferencesList = ['Pure Veg', 'Veg + Non Veg', 'Jain'];
 
 export interface PartyMealItem {
@@ -247,7 +231,6 @@ function PhoneOtpVerificationInput({
   const [otpCode, setOtpCode] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
 
-  // Timer Countdown effect
   useEffect(() => {
     let timer: any;
     if (resendTimer > 0) {
@@ -259,29 +242,12 @@ function PhoneOtpVerificationInput({
   }, [resendTimer]);
 
   const colorStyles = {
-    blue: {
-      btn: 'bg-blue-600 hover:bg-blue-700 text-white',
-      ring: 'focus:border-blue-600 focus:ring-blue-600',
-      badge: 'bg-emerald-50 text-emerald-700 border-emerald-300'
-    },
-    teal: {
-      btn: 'bg-teal-600 hover:bg-teal-700 text-white',
-      ring: 'focus:border-teal-600 focus:ring-teal-600',
-      badge: 'bg-emerald-50 text-emerald-700 border-emerald-300'
-    },
-    indigo: {
-      btn: 'bg-indigo-600 hover:bg-indigo-700 text-white',
-      ring: 'focus:border-indigo-600 focus:ring-indigo-600',
-      badge: 'bg-emerald-50 text-emerald-700 border-emerald-300'
-    },
-    purple: {
-      btn: 'bg-purple-600 hover:bg-purple-700 text-white',
-      ring: 'focus:border-purple-600 focus:ring-purple-600',
-      badge: 'bg-emerald-50 text-emerald-700 border-emerald-300'
-    }
+    blue: { btn: 'bg-[#315bea] hover:bg-blue-700 text-white' },
+    teal: { btn: 'bg-teal-600 hover:bg-teal-700 text-white' },
+    indigo: { btn: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
+    purple: { btn: 'bg-purple-600 hover:bg-purple-700 text-white' }
   }[themeColor];
 
-  // Send OTP handler
   const handleSendOtp = async () => {
     const cleanPhone = phone.trim().replace(/\D/g, '');
     if (cleanPhone.length !== 10) {
@@ -310,7 +276,7 @@ function PhoneOtpVerificationInput({
         Swal.fire({
           icon: 'success',
           title: 'OTP Sent!',
-          html: `<p>A 6-digit OTP has been sent to <b>+91 ${cleanPhone}</b>.</p>${data.otp ? `<p class="mt-2 text-xs font-mono bg-slate-100 p-2 rounded">Test OTP: <b>${data.otp}</b></p>` : ''}`,
+          html: `<p>A verification OTP has been sent to <b>+91 ${cleanPhone}</b>.</p>${data.otp ? `<p class="mt-2 text-xs font-mono bg-slate-100 p-2 rounded">Test OTP: <b>${data.otp}</b></p>` : ''}`,
           timer: 3500,
           showConfirmButton: true
         });
@@ -323,7 +289,6 @@ function PhoneOtpVerificationInput({
       }
     } catch (err: any) {
       console.error('[Send OTP Error]:', err);
-      // Fallback in case of temporary network glitch
       setOtpSent(true);
       setResendTimer(30);
       Swal.fire({
@@ -337,7 +302,6 @@ function PhoneOtpVerificationInput({
     }
   };
 
-  // Verify OTP handler
   const handleVerifyOtp = async () => {
     const cleanPhone = phone.trim().replace(/\D/g, '');
     const cleanOtp = otpCode.trim();
@@ -373,7 +337,7 @@ function PhoneOtpVerificationInput({
           icon: 'success',
           title: 'Mobile Verified!',
           text: 'Your phone number has been verified successfully.',
-          timer: 2000,
+          timer: 1800,
           showConfirmButton: false
         });
       } else {
@@ -400,89 +364,92 @@ function PhoneOtpVerificationInput({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="block text-[12px] font-bold text-slate-700">
-          Mobile Number <span className="text-rose-500">*</span>
+        <label className="block text-[13px] font-bold text-[#283653]">
+          Mobile Number <span className="text-[#e52d35]">*</span>
         </label>
         {isVerified && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#16a36a] bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            <CheckCircle2 className="w-3.5 h-3.5" />
             Verified
           </span>
         )}
       </div>
 
-      <div className="relative flex items-center">
-        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-slate-400 text-xs font-bold pointer-events-none">
-          <span>+91</span>
-          <span className="text-slate-300">|</span>
-        </div>
-        <input
-          type="tel"
-          maxLength={10}
-          disabled={isVerified}
-          value={phone}
-          onChange={(e) => {
-            const val = e.target.value.replace(/\D/g, '');
-            setPhone(val);
-            if (isVerified) setIsVerified(false);
-          }}
-          placeholder="Enter 10-digit number"
-          className={`w-full pl-14 pr-24 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs transition-all ${
-            isVerified 
-              ? 'bg-emerald-50/50 border-emerald-400 text-emerald-950 font-mono' 
-              : `bg-white hover:border-slate-400 ${colorStyles.ring} focus:outline-none focus:ring-2 focus:ring-blue-500/20`
-          }`}
-        />
+      <div className="flex items-center gap-2">
+        <span className="font-extrabold text-[#68748b] text-sm shrink-0">+91</span>
+        <div className="relative flex-1">
+          <input
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            disabled={isVerified}
+            value={phone}
+            onChange={(e) => {
+              const val = e.target.value.replace(/\D/g, '');
+              setPhone(val);
+              if (isVerified) setIsVerified(false);
+            }}
+            placeholder="10-digit mobile number"
+            className={`w-full h-[46px] pl-3.5 pr-24 rounded-[11px] border text-sm font-semibold transition-all ${
+              isVerified
+                ? 'bg-emerald-50/50 border-[#16a36a] text-emerald-950 font-mono'
+                : 'bg-white border-[#dfe4ed] text-[#1d2942] focus:border-[#315bea] focus:outline-none focus:ring-3 focus:ring-[#315bea]/10'
+            }`}
+          />
 
-        <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
-          {isVerified ? (
-            <button
-              type="button"
-              onClick={() => {
-                setIsVerified(false);
-                setOtpSent(false);
-              }}
-              className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              Change
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={isSendingOtp || phone.trim().length !== 10}
-              onClick={handleSendOtp}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs ${colorStyles.btn}`}
-            >
-              {isSendingOtp ? (
-                <>
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>Sending...</span>
-                </>
-              ) : (
-                <span>{otpSent ? 'Resend' : 'Send OTP'}</span>
-              )}
-            </button>
-          )}
+          <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+            {isVerified ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsVerified(false);
+                  setOtpSent(false);
+                }}
+                className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                Change
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isSendingOtp || phone.trim().length !== 10}
+                onClick={handleSendOtp}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${colorStyles.btn}`}
+              >
+                {isSendingOtp ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Sending</span>
+                  </>
+                ) : (
+                  <span>{otpSent ? 'Resend' : 'Send OTP'}</span>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Inline OTP Input Box when OTP is sent */}
+      {!isVerified && !otpSent && (
+        <p className="text-[11px] text-[#778198]">Enter your 10-digit mobile number and click Send OTP to verify.</p>
+      )}
+
       {otpSent && !isVerified && (
-        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="p-3 bg-[#f5f7ff] rounded-xl border border-[#dfe7ff] space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-700 flex items-center gap-1">
-              <KeyRound className="w-3.5 h-3.5 text-blue-600" />
-              Enter 6-Digit Verification Code:
+            <span className="font-bold text-[#172554] flex items-center gap-1">
+              <KeyRound className="w-3.5 h-3.5 text-[#315bea]" />
+              Enter OTP Code:
             </span>
             {resendTimer > 0 ? (
-              <span className="text-[11px] text-slate-400 font-medium">
+              <span className="text-[11px] text-[#778198] font-medium">
                 Resend in {resendTimer}s
               </span>
             ) : (
               <button
                 type="button"
                 onClick={handleSendOtp}
-                className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                className="text-[11px] font-bold text-[#315bea] hover:underline cursor-pointer"
               >
                 Resend OTP
               </button>
@@ -492,17 +459,18 @@ function PhoneOtpVerificationInput({
           <div className="flex gap-2">
             <input
               type="text"
+              inputMode="numeric"
               maxLength={6}
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="e.g. 565359"
-              className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-base font-mono font-black tracking-widest text-center text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 bg-white shadow-2xs"
+              placeholder="Enter OTP"
+              className="flex-1 h-[40px] px-3 rounded-lg border border-[#dfe4ed] text-sm font-mono font-bold tracking-widest text-center text-[#1d2942] focus:outline-none focus:border-[#315bea] bg-white"
             />
             <button
               type="button"
               disabled={isVerifyingOtp || otpCode.length < 4}
               onClick={handleVerifyOtp}
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 h-[40px] rounded-lg bg-[#16a36a] hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
             >
               {isVerifyingOtp ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>Verify</span>
@@ -514,22 +482,26 @@ function PhoneOtpVerificationInput({
   );
 }
 
+// =========================================================================
+// MAIN MODAL COMPONENT (4-STEP WIZARD DESIGN)
+// =========================================================================
 export default function HotelStaffHiringModal({
   isOpen,
   onClose,
   initialService = 'commercial'
 }: HotelStaffHiringModalProps) {
   const API_BASE = getApiBaseUrl();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const [activeTab, setActiveTab] = useState<ServiceTabType>(initialService);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+  const [termsAccepted, setTermsAccepted] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [generatedBookingId, setGeneratedBookingId] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
-  // ==========================================
-  // CUSTOM APP SELECTION BOTTOM SHEET STATE
-  // ==========================================
+  // Custom App Selection Bottom Sheet State
   const [activeSelectionSheet, setActiveSelectionSheet] = useState<{
     title: string;
     options: string[];
@@ -538,57 +510,15 @@ export default function HotelStaffHiringModal({
     searchable?: boolean;
     themeColor?: 'blue' | 'teal' | 'indigo' | 'purple';
   } | null>(null);
-
   const [sheetSearchQuery, setSheetSearchQuery] = useState('');
 
-  const renderDropdownTrigger = (
-    label: string,
-    value: string,
-    options: string[],
-    onSelect: (val: string) => void,
-    required: boolean = false,
-    searchable: boolean = false,
-    themeColor: 'blue' | 'teal' | 'indigo' | 'purple' = 'blue'
-  ) => {
-    return (
-      <div>
-        {label && (
-          <label className="block text-[12px] font-bold text-slate-700 mb-1">
-            {label} {required && <span className="text-rose-500">*</span>}
-          </label>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            setSheetSearchQuery('');
-            setActiveSelectionSheet({
-              title: `Select ${label.replace(/\*/g, '').trim()}`,
-              options,
-              selected: value,
-              onSelect,
-              searchable: searchable || options.length > 6,
-              themeColor
-            });
-          }}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white hover:border-slate-400 flex items-center justify-between text-left transition-colors cursor-pointer group focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 shadow-2xs"
-        >
-          <span className={value ? "text-slate-900 font-semibold truncate" : "text-slate-400 font-normal truncate"}>
-            {value || `Select ${label.replace(/\*/g, '').trim()}`}
-          </span>
-          <ChevronDown className="w-4 h-4 text-slate-500 group-hover:text-slate-700 shrink-0 ml-2" />
-        </button>
-      </div>
-    );
-  };
-
-  // Sync initialService prop if it changes
   useEffect(() => {
     if (initialService) {
       setActiveTab(initialService);
+      setCurrentStep(1);
     }
   }, [initialService]);
 
-  // Load Cashfree Checkout SDK on Mount
   useEffect(() => {
     if (typeof window !== 'undefined' && !(window as any).Cashfree) {
       const script = document.createElement('script');
@@ -598,141 +528,121 @@ export default function HotelStaffHiringModal({
     }
   }, []);
 
+  const scrollToTop = () => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Theme configuration per tab
+  const tabTheme = {
+    commercial: {
+      accentBg: 'bg-[#315bea]',
+      accentGrad: 'bg-gradient-to-r from-[#315bea] to-[#5848dc]',
+      accentText: 'text-[#315bea]',
+      accentBorder: 'border-[#315bea]',
+      tagBg: 'bg-[#edf2ff] text-[#315bea]',
+      colorKey: 'blue' as const
+    },
+    homecook: {
+      accentBg: 'bg-[#0F766E]',
+      accentGrad: 'bg-gradient-to-r from-[#0F766E] to-[#0d9488]',
+      accentText: 'text-[#0F766E]',
+      accentBorder: 'border-[#0F766E]',
+      tagBg: 'bg-teal-50 text-[#0F766E]',
+      colorKey: 'teal' as const
+    },
+    daily: {
+      accentBg: 'bg-[#4338CA]',
+      accentGrad: 'bg-gradient-to-r from-[#4338CA] to-[#5b21b6]',
+      accentText: 'text-[#4338CA]',
+      accentBorder: 'border-[#4338CA]',
+      tagBg: 'bg-indigo-50 text-[#4338CA]',
+      colorKey: 'indigo' as const
+    },
+    party: {
+      accentBg: 'bg-[#7E22CE]',
+      accentGrad: 'bg-gradient-to-r from-[#7E22CE] to-[#9333ea]',
+      accentText: 'text-[#7E22CE]',
+      accentBorder: 'border-[#7E22CE]',
+      tagBg: 'bg-purple-50 text-[#7E22CE]',
+      colorKey: 'purple' as const
+    }
+  }[activeTab];
+
   // ==========================================
-  // TAB 1: COMMERCIAL FORM STATE & SAVED POSITIONS
+  // TAB 1: COMMERCIAL STATE
   // ==========================================
   const [cName, setCName] = useState('');
   const [cPhone, setCPhone] = useState('');
   const [cPhoneVerified, setCPhoneVerified] = useState(false);
+  const [cOutlet, setCOutlet] = useState('');
   const [cState, setCState] = useState('Uttar Pradesh');
   const [cCity, setCCity] = useState('Lucknow');
   const [cAddress, setCAddress] = useState('');
-  const [cOutlet, setCOutlet] = useState('');
-  const [cCategory, setCCategory] = useState('Chef / Kitchen Staff');
-  const [cTitle, setCTitle] = useState('Head Chef/ Master Chef');
-  const [cStaffCount, setCStaffCount] = useState<number>(1);
-  const [cSalary, setCSalary] = useState('₹15,000 – ₹25,000/month');
-  const [cSalaryCustom, setCSalaryCustom] = useState(false);
-  const [cSalaryCustomVal, setCSalaryCustomVal] = useState('');
-  const [cExp, setCExp] = useState('Fresher');
-  const [cExpCustom, setCExpCustom] = useState(false);
-  const [cExpCustomVal, setCExpCustomVal] = useState('');
+
+  const [commercialStaffList, setCommercialStaffList] = useState<CommercialStaffCardItem[]>([
+    {
+      id: 'cstaff-1',
+      category: 'Chef / Kitchen Staff',
+      title: 'Head Chef/ Master Chef',
+      openings: 1,
+      salary: '₹15,000 – ₹25,000/month',
+      isSalaryCustom: false,
+      salaryCustomVal: '',
+      experience: 'Fresher',
+      isExpCustom: false,
+      expCustomVal: ''
+    }
+  ]);
+
   const [cJoining, setCJoining] = useState('Immediate');
   const [cLeave, setCLeave] = useState('Paid Leave');
   const [cNotes, setCNotes] = useState('');
   const [cIsUrgent, setCIsUrgent] = useState(false);
 
-  // Saved Commercial Positions List (Add More Staff)
-  const [commercialSavedPositions, setCommercialSavedPositions] = useState<CommercialSavedPos[]>([]);
-  const [editingCommercialPosId, setEditingCommercialPosId] = useState<string | null>(null);
-
-  // Sync cTitle when cCategory changes
-  useEffect(() => {
-    const list = commercialPositionsByCategory[cCategory] || [];
-    if (list.length > 0 && !list.includes(cTitle)) {
-      setCTitle(list[0]);
-    }
-  }, [cCategory]);
-
-  // Sync cCity when cState changes
   useEffect(() => {
     const cities = INDIA_STATES_AND_DISTRICTS[cState] || [];
-    if (cities.length > 0 && !cities.includes(cCity)) {
-      setCCity(cities[0]);
-    }
+    if (cities.length > 0 && !cities.includes(cCity)) setCCity(cities[0]);
   }, [cState]);
 
-  // Clear Commercial Fields for next position
-  const clearCommercialRequirementFields = () => {
-    setCTitle('Head Chef/ Master Chef');
-    setCCategory('Chef / Kitchen Staff');
-    setCStaffCount(1);
-    setCSalary('₹15,000 – ₹25,000/month');
-    setCSalaryCustom(false);
-    setCSalaryCustomVal('');
-    setCExp('Fresher');
-    setCExpCustom(false);
-    setCExpCustomVal('');
-    setCJoining('Immediate');
-    setCLeave('Paid Leave');
-    setCNotes('');
-    setCIsUrgent(false);
-    setEditingCommercialPosId(null);
+  const addCommercialStaffCard = () => {
+    setCommercialStaffList([
+      ...commercialStaffList,
+      {
+        id: `cstaff-${Date.now()}`,
+        category: 'Chef / Kitchen Staff',
+        title: 'North Indian Chef',
+        openings: 1,
+        salary: '₹15,000 – ₹25,000/month',
+        isSalaryCustom: false,
+        salaryCustomVal: '',
+        experience: 'Fresher',
+        isExpCustom: false,
+        expCustomVal: ''
+      }
+    ]);
   };
 
-  // Add More Position in Commercial
-  const handleAddMoreCommercial = () => {
-    if (!cName.trim() || !cPhone.trim() || !cOutlet.trim() || !cAddress.trim()) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Basic Details Missing',
-        text: 'Please enter Name, Mobile, Outlet Name, and Address first.',
-        confirmButtonColor: '#1E3A8A'
-      });
-      return;
-    }
-
-    const finalSalary = cSalaryCustom ? (cSalaryCustomVal || cSalary) : cSalary;
-    const finalExp = cExpCustom ? (cExpCustomVal || cExp) : cExp;
-
-    const newPos: CommercialSavedPos = {
-      id: editingCommercialPosId || `cpos-${Date.now()}`,
-      posNumber: editingCommercialPosId 
-        ? (commercialSavedPositions.find(p => p.id === editingCommercialPosId)?.posNumber || commercialSavedPositions.length + 1)
-        : commercialSavedPositions.length + 1,
-      title: cTitle,
-      category: cCategory,
-      openings: cStaffCount,
-      salary: finalSalary,
-      isSalaryCustom: cSalaryCustom,
-      salaryCustomVal: cSalaryCustomVal,
-      experience: finalExp,
-      isExpCustom: cExpCustom,
-      expCustomVal: cExpCustomVal,
-      joining: cJoining,
-      leave: cLeave,
-      notes: cNotes,
-      isUrgent: cIsUrgent
-    };
-
-    if (editingCommercialPosId) {
-      setCommercialSavedPositions(commercialSavedPositions.map(p => p.id === editingCommercialPosId ? newPos : p));
-      Swal.fire({ icon: 'success', title: 'Position Updated', text: `${cTitle} updated successfully!`, timer: 1500, showConfirmButton: false });
-    } else {
-      setCommercialSavedPositions([...commercialSavedPositions, newPos]);
-      Swal.fire({ icon: 'success', title: 'Position Added!', text: `${cTitle} saved. You can now add another position.`, timer: 1800, showConfirmButton: false });
-    }
-
-    clearCommercialRequirementFields();
+  const removeCommercialStaffCard = (id: string) => {
+    if (commercialStaffList.length <= 1) return;
+    setCommercialStaffList(commercialStaffList.filter(s => s.id !== id));
   };
 
-  const handleEditCommercial = (pos: CommercialSavedPos) => {
-    setEditingCommercialPosId(pos.id);
-    setCCategory(pos.category);
-    setCTitle(pos.title);
-    setCStaffCount(pos.openings);
-    setCSalary(pos.salary);
-    setCSalaryCustom(pos.isSalaryCustom);
-    setCSalaryCustomVal(pos.salaryCustomVal);
-    setCExp(pos.experience);
-    setCExpCustom(pos.isExpCustom);
-    setCExpCustomVal(pos.expCustomVal);
-    setCJoining(pos.joining);
-    setCLeave(pos.leave);
-    setCNotes(pos.notes);
-    setCIsUrgent(pos.isUrgent);
-  };
-
-  const handleDeleteCommercial = (id: string) => {
-    const updated = commercialSavedPositions.filter(p => p.id !== id).map((p, idx) => ({ ...p, posNumber: idx + 1 }));
-    setCommercialSavedPositions(updated);
-    if (editingCommercialPosId === id) {
-      clearCommercialRequirementFields();
-    }
+  const updateCommercialStaffCard = (id: string, updates: Partial<CommercialStaffCardItem>) => {
+    setCommercialStaffList(commercialStaffList.map(item => {
+      if (item.id !== id) return item;
+      const next = { ...item, ...updates };
+      if (updates.category) {
+        const list = commercialPositionsByCategory[updates.category] || [];
+        if (list.length > 0 && !list.includes(next.title)) {
+          next.title = list[0];
+        }
+      }
+      return next;
+    }));
   };
 
   // ==========================================
-  // TAB 2: DOMESTIC FORM STATE & SAVED POSITIONS
+  // TAB 2: DOMESTIC STATE
   // ==========================================
   const [dName, setDName] = useState('');
   const [dPhone, setDPhone] = useState('');
@@ -740,99 +650,52 @@ export default function HotelStaffHiringModal({
   const [dState, setDState] = useState('Uttar Pradesh');
   const [dCity, setDCity] = useState('Lucknow');
   const [dAddress, setDAddress] = useState('');
-  const [dCookPreference, setDCookPreference] = useState(domesticCookPreferencesList[0]);
-  const [dGenderPreference, setDGenderPreference] = useState('Anyone');
-  const [dFamilyMembers, setDFamilyMembers] = useState('1 – 2 Members');
-  const [dFoodPreference, setDFoodPreference] = useState('Pure Veg');
-  const [dServiceDuration, setDServiceDuration] = useState(domesticServiceDurationsList[0]);
+
+  const [domesticStaffList, setDomesticStaffList] = useState<DomesticStaffCardItem[]>([
+    {
+      id: 'dstaff-1',
+      cookPreference: domesticCookPreferencesList[0],
+      genderPreference: 'Anyone',
+      familyMembers: '1 – 2 Members',
+      foodPreference: 'Pure Veg',
+      serviceDuration: domesticServiceDurationsList[0]
+    }
+  ]);
+
   const [dJoining, setDJoining] = useState('Immediate');
   const [dLeave, setDLeave] = useState('Paid Leave');
   const [dNotes, setDNotes] = useState('');
 
-  // Saved Domestic Positions List (Add More Staff)
-  const [domesticSavedPositions, setDomesticSavedPositions] = useState<DomesticSavedPos[]>([]);
-  const [editingDomesticPosId, setEditingDomesticPosId] = useState<string | null>(null);
-
-  // Sync dCity when dState changes
   useEffect(() => {
     const cities = INDIA_STATES_AND_DISTRICTS[dState] || [];
-    if (cities.length > 0 && !cities.includes(dCity)) {
-      setDCity(cities[0]);
-    }
+    if (cities.length > 0 && !cities.includes(dCity)) setDCity(cities[0]);
   }, [dState]);
 
-  const clearDomesticRequirementFields = () => {
-    setDCookPreference(domesticCookPreferencesList[0]);
-    setDGenderPreference('Anyone');
-    setDFamilyMembers('1 – 2 Members');
-    setDFoodPreference('Pure Veg');
-    setDServiceDuration(domesticServiceDurationsList[0]);
-    setDJoining('Immediate');
-    setDLeave('Paid Leave');
-    setDNotes('');
-    setEditingDomesticPosId(null);
+  const addDomesticStaffCard = () => {
+    setDomesticStaffList([
+      ...domesticStaffList,
+      {
+        id: `dstaff-${Date.now()}`,
+        cookPreference: domesticCookPreferencesList[0],
+        genderPreference: 'Anyone',
+        familyMembers: '1 – 2 Members',
+        foodPreference: 'Pure Veg',
+        serviceDuration: domesticServiceDurationsList[0]
+      }
+    ]);
   };
 
-  // Add More Position in Domestic
-  const handleAddMoreDomestic = () => {
-    if (!dName.trim() || !dPhone.trim() || !dAddress.trim()) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Basic Details Missing',
-        text: 'Please enter Name, Mobile, and Complete Address first.',
-        confirmButtonColor: '#0F766E'
-      });
-      return;
-    }
-
-    const newPos: DomesticSavedPos = {
-      id: editingDomesticPosId || `dpos-${Date.now()}`,
-      posNumber: editingDomesticPosId 
-        ? (domesticSavedPositions.find(p => p.id === editingDomesticPosId)?.posNumber || domesticSavedPositions.length + 1)
-        : domesticSavedPositions.length + 1,
-      cookPreference: dCookPreference,
-      genderPreference: dGenderPreference,
-      familyMembers: dFamilyMembers,
-      foodPreference: dFoodPreference,
-      serviceDuration: dServiceDuration,
-      joining: dJoining,
-      leave: dLeave,
-      notes: dNotes
-    };
-
-    if (editingDomesticPosId) {
-      setDomesticSavedPositions(domesticSavedPositions.map(p => p.id === editingDomesticPosId ? newPos : p));
-      Swal.fire({ icon: 'success', title: 'Requirement Updated', text: 'Domestic staff requirement updated!', timer: 1500, showConfirmButton: false });
-    } else {
-      setDomesticSavedPositions([...domesticSavedPositions, newPos]);
-      Swal.fire({ icon: 'success', title: 'Requirement Added!', text: 'Domestic requirement saved. You can now add another staff.', timer: 1800, showConfirmButton: false });
-    }
-
-    clearDomesticRequirementFields();
+  const removeDomesticStaffCard = (id: string) => {
+    if (domesticStaffList.length <= 1) return;
+    setDomesticStaffList(domesticStaffList.filter(s => s.id !== id));
   };
 
-  const handleEditDomestic = (pos: DomesticSavedPos) => {
-    setEditingDomesticPosId(pos.id);
-    setDCookPreference(pos.cookPreference);
-    setDGenderPreference(pos.genderPreference);
-    setDFamilyMembers(pos.familyMembers);
-    setDFoodPreference(pos.foodPreference);
-    setDServiceDuration(pos.serviceDuration);
-    setDJoining(pos.joining);
-    setDLeave(pos.leave);
-    setDNotes(pos.notes);
-  };
-
-  const handleDeleteDomestic = (id: string) => {
-    const updated = domesticSavedPositions.filter(p => p.id !== id).map((p, idx) => ({ ...p, posNumber: idx + 1 }));
-    setDomesticSavedPositions(updated);
-    if (editingDomesticPosId === id) {
-      clearDomesticRequirementFields();
-    }
+  const updateDomesticStaffCard = (id: string, updates: Partial<DomesticStaffCardItem>) => {
+    setDomesticStaffList(domesticStaffList.map(item => item.id === id ? { ...item, ...updates } : item));
   };
 
   // ==========================================
-  // TAB 3: DAILY BASIS FORM STATE
+  // TAB 3: DAILY BASIS STATE
   // ==========================================
   const todayStr = new Date().toISOString().split('T')[0];
   const [dailyHiringPurpose, setDailyHiringPurpose] = useState<'Commercial Outlet' | 'Domestic Home'>('Commercial Outlet');
@@ -861,15 +724,11 @@ export default function HotelStaffHiringModal({
   const [dailyAppliedCoupon, setDailyAppliedCoupon] = useState<string | null>(null);
   const [dailyDiscountAmount, setDailyDiscountAmount] = useState(0);
 
-  // Sync dailyCity when dailyState changes
   useEffect(() => {
     const cities = INDIA_STATES_AND_DISTRICTS[dailyState] || [];
-    if (cities.length > 0 && !cities.includes(dailyCity)) {
-      setDailyCity(cities[0]);
-    }
+    if (cities.length > 0 && !cities.includes(dailyCity)) setDailyCity(cities[0]);
   }, [dailyState]);
 
-  // Calculate Daily Charges
   const dailyStaffTotal = dailyStaffList.reduce((sum, item) => sum + (item.ratePerDay * item.count * item.days), 0);
   const dailyTaxable = Math.max(0, dailyStaffTotal - dailyDiscountAmount);
   const dailyGst = Math.round(dailyTaxable * 0.18);
@@ -883,14 +742,14 @@ export default function HotelStaffHiringModal({
       const disc = Math.min(500, dailyStaffTotal);
       setDailyAppliedCoupon('FIRST50');
       setDailyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: 'Flat ₹500 discount applied.', timer: 2000, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: 'Flat ₹500 discount applied.', timer: 1800, showConfirmButton: false });
     } else if (clean === 'ZOMO20') {
       const disc = Math.round(dailyStaffTotal * 0.20);
       setDailyAppliedCoupon('ZOMO20');
       setDailyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: '20% discount applied.', timer: 2000, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: '20% discount applied.', timer: 1800, showConfirmButton: false });
     } else {
-      Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: 'Please enter a valid coupon code.', timer: 2000, showConfirmButton: false });
+      Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: 'Please enter a valid coupon code (FIRST50 or ZOMO20).', timer: 2000, showConfirmButton: false });
     }
   };
 
@@ -919,35 +778,30 @@ export default function HotelStaffHiringModal({
   };
 
   const removeDailyStaffCard = (id: string) => {
-    if (dailyStaffList.length <= 1) {
-      Swal.fire({ icon: 'info', title: 'Minimum 1 Staff', text: 'At least one staff requirement is required.', timer: 1800, showConfirmButton: false });
-      return;
-    }
+    if (dailyStaffList.length <= 1) return;
     setDailyStaffList(dailyStaffList.filter(s => s.id !== id));
   };
 
   const updateDailyStaffCard = (id: string, updates: Partial<DailyStaffCardItem>) => {
     setDailyStaffList(dailyStaffList.map(item => {
-      if (item.id === id) {
-        const next = { ...item, ...updates };
-        if (updates.startDate || updates.endDate) {
-          const s = new Date(next.startDate);
-          const e = new Date(next.endDate);
-          const diffDays = Math.max(1, Math.round((e.getTime() - s.getTime()) / (1000 * 3600 * 24)) + 1);
-          next.days = isNaN(diffDays) ? 1 : diffDays;
-        }
-        if (updates.role) {
-          const matched = dailyRolesList.find(r => r.role === updates.role);
-          if (matched) next.ratePerDay = matched.rate;
-        }
-        return next;
+      if (item.id !== id) return item;
+      const next = { ...item, ...updates };
+      if (updates.startDate || updates.endDate) {
+        const s = new Date(next.startDate);
+        const e = new Date(next.endDate);
+        const diffDays = Math.max(1, Math.round((e.getTime() - s.getTime()) / (1000 * 3600 * 24)) + 1);
+        next.days = isNaN(diffDays) ? 1 : diffDays;
       }
-      return item;
+      if (updates.role) {
+        const matched = dailyRolesList.find(r => r.role === updates.role);
+        if (matched) next.ratePerDay = matched.rate;
+      }
+      return next;
     }));
   };
 
   // ==========================================
-  // TAB 4: CHEF FOR PARTY FORM STATE
+  // TAB 4: CHEF FOR PARTY STATE
   // ==========================================
   const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split('T')[0];
   const [partyName, setPartyName] = useState('');
@@ -984,15 +838,11 @@ export default function HotelStaffHiringModal({
   const [partyAppliedCoupon, setPartyAppliedCoupon] = useState<string | null>(null);
   const [partyDiscountAmount, setPartyDiscountAmount] = useState(0);
 
-  // Sync partyCity when partyState changes
   useEffect(() => {
     const cities = INDIA_STATES_AND_DISTRICTS[partyState] || [];
-    if (cities.length > 0 && !cities.includes(partyCity)) {
-      setPartyCity(cities[0]);
-    }
+    if (cities.length > 0 && !cities.includes(partyCity)) setPartyCity(cities[0]);
   }, [partyState]);
 
-  // Party Calculation
   let totalPartyGuests = 0;
   let totalPartyDishes = 0;
   partyDaysList.forEach(day => {
@@ -1003,10 +853,8 @@ export default function HotelStaffHiringModal({
   });
   if (totalPartyGuests === 0) totalPartyGuests = 25;
 
-  const perGuestCookingRate = 65;
-  const perDishExtraRate = 180;
-  const partyGuestCookingCharge = totalPartyGuests * perGuestCookingRate;
-  const partyDishesCookingCharge = Math.max(0, totalPartyDishes - (partyDaysList.length * 4)) * perDishExtraRate;
+  const partyGuestCookingCharge = totalPartyGuests * 65;
+  const partyDishesCookingCharge = Math.max(0, totalPartyDishes - (partyDaysList.length * 4)) * 180;
 
   let partyAddOnsCharge = 0;
   if (partyBurnerStove) partyAddOnsCharge += 350;
@@ -1027,14 +875,14 @@ export default function HotelStaffHiringModal({
       const disc = Math.round(partySubtotal * 0.10);
       setPartyAppliedCoupon('PARTY10');
       setPartyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: '10% party discount applied.', timer: 2000, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: '10% party discount applied.', timer: 1800, showConfirmButton: false });
     } else if (clean === 'FESTIVE500') {
       const disc = Math.min(500, partySubtotal);
       setPartyAppliedCoupon('FESTIVE500');
       setPartyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: 'Flat ₹500 discount applied.', timer: 2000, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: 'Flat ₹500 discount applied.', timer: 1800, showConfirmButton: false });
     } else {
-      Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: 'Please enter a valid coupon code.', timer: 2000, showConfirmButton: false });
+      Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: 'Please enter PARTY10 or FESTIVE500.', timer: 2000, showConfirmButton: false });
     }
   };
 
@@ -1100,8 +948,7 @@ export default function HotelStaffHiringModal({
 
   const removePartyMeal = (dayId: string, mealId: string) => {
     setPartyDaysList(partyDaysList.map(d => {
-      if (d.id === dayId) {
-        if (d.meals.length <= 1) return d;
+      if (d.id === dayId && d.meals.length > 1) {
         return { ...d, meals: d.meals.filter(m => m.id !== mealId) };
       }
       return d;
@@ -1120,9 +967,7 @@ export default function HotelStaffHiringModal({
     }));
   };
 
-  // ==========================================
-  // DISH CATALOG MODAL STATE (FOR PARTY)
-  // ==========================================
+  // Dish Catalog Modal State
   const [showCatalogModal, setShowCatalogModal] = useState(false);
   const [catalogDayId, setCatalogDayId] = useState<string | null>(null);
   const [catalogMealId, setCatalogMealId] = useState<string | null>(null);
@@ -1173,136 +1018,109 @@ export default function HotelStaffHiringModal({
   });
 
   // ==========================================
-  // PREVIEW MODAL STATE (COMMERCIAL & DOMESTIC)
+  // DROPDOWN TRIGGER (OPENS APP BOTTOM SHEET)
   // ==========================================
-  const [showPreviewModal, setShowPreviewModal] = useState(false);
-  const [previewDetails, setPreviewDetails] = useState<{ label: string; value: string }[]>([]);
-  const [previewTitle, setPreviewTitle] = useState('');
-
-  const openCommercialPreview = () => {
-    if (!cName.trim() || !cPhone.trim() || !cOutlet.trim() || !cAddress.trim()) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Required Fields Missing',
-        text: 'Please fill Name, Phone, Outlet Name, and Address before previewing.',
-        confirmButtonColor: '#1E3A8A'
-      });
-      return;
-    }
-    const finalSalary = cSalaryCustom ? (cSalaryCustomVal || cSalary) : cSalary;
-    const finalExp = cExpCustom ? (cExpCustomVal || cExp) : cExp;
-
-    const details: { label: string; value: string }[] = [
-      { label: 'Owner / Manager Name', value: cName },
-      { label: 'Mobile Number', value: `${cPhone} ${cPhoneVerified ? '(✓ Verified)' : ''}` },
-      { label: 'State', value: cState },
-      { label: 'City', value: cCity },
-      { label: 'Address / Location', value: cAddress },
-      { label: 'Outlet / Restaurant Name', value: cOutlet }
-    ];
-
-    // List all saved positions
-    commercialSavedPositions.forEach(p => {
-      details.push({
-        label: `Added Position #${p.posNumber}`,
-        value: `${p.title} (${p.category}) • ${p.openings} Openings • ${p.salary}`
-      });
-    });
-
-    // Add current active form position
-    details.push(
-      { label: 'Current Position Title', value: cTitle },
-      { label: 'Service Category', value: cCategory },
-      { label: 'Number of Staff', value: `${cStaffCount} Openings` },
-      { label: 'Offered Salary', value: finalSalary },
-      { label: 'Experience Required', value: finalExp },
-      { label: 'Joining Timeline', value: cJoining },
-      { label: 'Monthly Leave', value: cLeave },
-      { label: 'Mark as Urgent', value: cIsUrgent ? 'Yes (Urgent Hiring)' : 'Normal' },
-      { label: 'Special Notes', value: cNotes || 'None' }
+  const renderDropdownTrigger = (
+    label: string,
+    value: string,
+    options: string[],
+    onSelect: (val: string) => void,
+    required: boolean = false,
+    searchable: boolean = false,
+    themeColor: 'blue' | 'teal' | 'indigo' | 'purple' = 'blue'
+  ) => {
+    return (
+      <div>
+        {label && (
+          <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+            {label} {required && <span className="text-[#e52d35]">*</span>}
+          </label>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setSheetSearchQuery('');
+            setActiveSelectionSheet({
+              title: `Select ${label.replace(/\*/g, '').trim()}`,
+              options,
+              selected: value,
+              onSelect,
+              searchable: searchable || options.length > 6,
+              themeColor
+            });
+          }}
+          className="w-full h-[46px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-sm bg-white hover:border-slate-400 flex items-center justify-between text-left transition-colors cursor-pointer group focus:outline-none focus:border-[#315bea] focus:ring-3 focus:ring-[#315bea]/10"
+        >
+          <span className={value ? "text-[#1d2942] font-semibold truncate" : "text-[#a1a9b7] font-normal truncate"}>
+            {value || `Select ${label.replace(/\*/g, '').trim()}`}
+          </span>
+          <ChevronDown className="w-4 h-4 text-[#778198] group-hover:text-[#1d2942] shrink-0 ml-2" />
+        </button>
+      </div>
     );
-
-    setPreviewTitle('Commercial Staff Hiring Preview');
-    setPreviewDetails(details);
-    setShowPreviewModal(true);
-  };
-
-  const openDomesticPreview = () => {
-    if (!dName.trim() || !dPhone.trim() || !dAddress.trim()) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Required Fields Missing',
-        text: 'Please fill Name, Phone, and Address before previewing.',
-        confirmButtonColor: '#0F766E'
-      });
-      return;
-    }
-
-    const details: { label: string; value: string }[] = [
-      { label: 'Employer Name', value: dName },
-      { label: 'Mobile Number', value: `${dPhone} ${dPhoneVerified ? '(✓ Verified)' : ''}` },
-      { label: 'State', value: dState },
-      { label: 'City', value: dCity },
-      { label: 'Complete Home Address', value: dAddress }
-    ];
-
-    // List all saved domestic positions
-    domesticSavedPositions.forEach(p => {
-      details.push({
-        label: `Added Position #${p.posNumber}`,
-        value: `${p.cookPreference.split('@')[0]} • ${p.serviceDuration} • Family: ${p.familyMembers}`
-      });
-    });
-
-    details.push(
-      { label: 'Cook Preference', value: dCookPreference },
-      { label: 'Gender Preference', value: dGenderPreference },
-      { label: 'No. of Family Members', value: dFamilyMembers },
-      { label: 'Food Preference', value: dFoodPreference },
-      { label: 'Service Duration', value: dServiceDuration },
-      { label: 'Joining Timeline', value: dJoining },
-      { label: 'Monthly Leave', value: dLeave },
-      { label: 'Special Notes', value: dNotes || 'None' }
-    );
-
-    setPreviewTitle('Domestic Cook / Staff Hiring Preview');
-    setPreviewDetails(details);
-    setShowPreviewModal(true);
   };
 
   // ==========================================
-  // DAILY BASIS COMPLETE SUMMARY MODAL STATE
+  // STEP VALIDATION & NAVIGATION
   // ==========================================
-  const [showDailySummaryModal, setShowDailySummaryModal] = useState(false);
+  const validateCurrentStep = (step: 1 | 2 | 3): string | null => {
+    if (step === 1) {
+      if (activeTab === 'commercial') {
+        if (!cName.trim()) return 'Please enter your Full Name.';
+        if (!/^[6-9]\d{9}$/.test(cPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (!cOutlet.trim()) return 'Please enter Outlet / Restaurant Name.';
+        if (!cAddress.trim()) return 'Please enter Complete Address.';
+      } else if (activeTab === 'homecook') {
+        if (!dName.trim()) return 'Please enter your Full Name.';
+        if (!/^[6-9]\d{9}$/.test(dPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (!dAddress.trim()) return 'Please enter Complete Home Address.';
+      } else if (activeTab === 'daily') {
+        if (!dailyName.trim()) return 'Please enter your Full Name.';
+        if (!/^[6-9]\d{9}$/.test(dailyPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (dailyHiringPurpose === 'Commercial Outlet' && !dailyOutlet.trim()) return 'Please enter Outlet / Business Name.';
+        if (!dailyAddress.trim()) return 'Please enter Complete Address.';
+      } else if (activeTab === 'party') {
+        if (!partyName.trim()) return 'Please enter your Full Name.';
+        if (!/^[6-9]\d{9}$/.test(partyPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (!partyAddress.trim()) return 'Please enter Venue / Location Address.';
+      }
+    }
+    return null;
+  };
+
+  const handleNextStep = () => {
+    if (currentStep < 4) {
+      const error = validateCurrentStep(currentStep as 1 | 2 | 3);
+      if (error) {
+        Swal.fire({ icon: 'warning', title: 'Required Field Missing', text: error, confirmButtonColor: '#315bea' });
+        return;
+      }
+      setCurrentStep((currentStep + 1) as 1 | 2 | 3 | 4);
+      scrollToTop();
+    } else {
+      handleSubmitBooking();
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep((currentStep - 1) as 1 | 2 | 3 | 4);
+      scrollToTop();
+    }
+  };
 
   // ==========================================
-  // SUBMISSION LOGIC
+  // FINAL SUBMISSION LOGIC (EXACT BACKEND PAYLOAD)
   // ==========================================
   const handleSubmitBooking = async () => {
-    if (activeTab === 'commercial') {
-      if (!cName.trim() || !cPhone.trim() || !cOutlet.trim() || !cAddress.trim()) {
-        Swal.fire({ icon: 'warning', title: 'Required Fields Missing', text: 'Please fill all required fields marked with *.', confirmButtonColor: '#1E3A8A' });
-        return;
-      }
-    } else if (activeTab === 'homecook') {
-      if (!dName.trim() || !dPhone.trim() || !dAddress.trim()) {
-        Swal.fire({ icon: 'warning', title: 'Required Fields Missing', text: 'Please fill all required fields marked with *.', confirmButtonColor: '#0F766E' });
-        return;
-      }
-    } else if (activeTab === 'daily') {
-      if (!dailyName.trim() || !dailyPhone.trim() || !dailyAddress.trim()) {
-        Swal.fire({ icon: 'warning', title: 'Required Fields Missing', text: 'Please fill Name, Phone, and Address.', confirmButtonColor: '#4338CA' });
-        return;
-      }
-      if (dailyHiringPurpose === 'Commercial Outlet' && !dailyOutlet.trim()) {
-        Swal.fire({ icon: 'warning', title: 'Outlet Name Missing', text: 'Please enter Outlet / Business Name for Commercial Daily hiring.', confirmButtonColor: '#4338CA' });
-        return;
-      }
-    } else if (activeTab === 'party') {
-      if (!partyName.trim() || !partyPhone.trim() || !partyAddress.trim()) {
-        Swal.fire({ icon: 'warning', title: 'Required Fields Missing', text: 'Please fill Name, Phone, and Venue Address.', confirmButtonColor: '#7E22CE' });
-        return;
-      }
+    if (!termsAccepted) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Terms & Conditions',
+        text: 'Please accept the terms and conditions before submitting.',
+        confirmButtonColor: '#315bea'
+      });
+      return;
     }
 
     setIsSubmitting(true);
@@ -1310,35 +1128,19 @@ export default function HotelStaffHiringModal({
 
     try {
       if (activeTab === 'commercial') {
-        const finalSalary = cSalaryCustom ? (cSalaryCustomVal || cSalary) : cSalary;
-        const finalExp = cExpCustom ? (cExpCustomVal || cExp) : cExp;
+        const allCommercialStaff = commercialStaffList.map(p => ({
+          role: p.title,
+          category: p.category,
+          count: p.openings,
+          salary: p.isSalaryCustom ? (p.salaryCustomVal || p.salary) : p.salary,
+          experience: p.isExpCustom ? (p.expCustomVal || p.experience) : p.experience,
+          joiningTimeline: cJoining,
+          allowedLeave: cLeave,
+          notes: cNotes,
+          isUrgent: cIsUrgent
+        }));
 
-        // Combine saved positions + currently filled position
-        const allCommercialStaff = [
-          ...commercialSavedPositions.map(p => ({
-            role: p.title,
-            category: p.category,
-            count: p.openings,
-            salary: p.salary,
-            experience: p.experience,
-            joiningTimeline: p.joining,
-            allowedLeave: p.leave,
-            notes: p.notes,
-            isUrgent: p.isUrgent
-          })),
-          {
-            role: cTitle,
-            category: cCategory,
-            count: cStaffCount,
-            salary: finalSalary,
-            experience: finalExp,
-            joiningTimeline: cJoining,
-            allowedLeave: cLeave,
-            notes: cNotes,
-            isUrgent: cIsUrgent
-          }
-        ];
-
+        const primary = allCommercialStaff[0];
         const totalOpenings = allCommercialStaff.reduce((sum, s) => sum + s.count, 0);
 
         requestPayload = {
@@ -1347,7 +1149,7 @@ export default function HotelStaffHiringModal({
           bookingType: 'regular',
           hiringPurpose: 'commercial',
           hiringType: 'Commercial Staff Hiring',
-          title: `${cTitle} Required at ${cOutlet.trim()}`,
+          title: `${primary.role} Required at ${cOutlet.trim()}`,
           name: cName.trim(),
           contactName: cName.trim(),
           phone: cPhone.trim().replace(/\D/g, ''),
@@ -1357,14 +1159,14 @@ export default function HotelStaffHiringModal({
           address: cAddress.trim(),
           location: `${cAddress.trim()}, ${cCity.trim()}, ${cState.trim()}`,
           outletName: cOutlet.trim(),
-          serviceCategory: cCategory,
-          jobPosition: cTitle,
+          serviceCategory: primary.category,
+          jobPosition: primary.role,
           vacancies: totalOpenings,
           packageOrGuestOrVacancy: `${totalOpenings} Openings`,
-          salaryRange: finalSalary,
-          salary: finalSalary,
-          experience: finalExp,
-          experienceRange: finalExp,
+          salaryRange: primary.salary,
+          salary: primary.salary,
+          experience: primary.experience,
+          experienceRange: primary.experience,
           joiningType: cJoining,
           allowedLeave: cLeave,
           notes: cNotes.trim(),
@@ -1375,33 +1177,20 @@ export default function HotelStaffHiringModal({
           source: 'web'
         };
       } else if (activeTab === 'homecook') {
-        // Combine saved domestic positions + currently filled position
-        const allDomesticStaff = [
-          ...domesticSavedPositions.map(p => ({
-            role: 'Domestic Cook',
-            genderPref: p.genderPreference,
-            count: 1,
-            cookPreference: p.cookPreference,
-            familyMembers: p.familyMembers,
-            foodPreference: p.foodPreference,
-            serviceDuration: p.serviceDuration,
-            joiningTimeline: p.joining,
-            allowedLeave: p.leave,
-            notes: p.notes
-          })),
-          {
-            role: 'Domestic Cook',
-            genderPref: dGenderPreference,
-            count: 1,
-            cookPreference: dCookPreference,
-            familyMembers: dFamilyMembers,
-            foodPreference: dFoodPreference,
-            serviceDuration: dServiceDuration,
-            joiningTimeline: dJoining,
-            allowedLeave: dLeave,
-            notes: dNotes
-          }
-        ];
+        const allDomesticStaff = domesticStaffList.map(p => ({
+          role: 'Domestic Cook',
+          genderPref: p.genderPreference,
+          count: 1,
+          cookPreference: p.cookPreference,
+          familyMembers: p.familyMembers,
+          foodPreference: p.foodPreference,
+          serviceDuration: p.serviceDuration,
+          joiningTimeline: dJoining,
+          allowedLeave: dLeave,
+          notes: dNotes
+        }));
+
+        const primary = domesticStaffList[0];
 
         requestPayload = {
           jobCategory: 'home',
@@ -1409,7 +1198,7 @@ export default function HotelStaffHiringModal({
           bookingType: 'regular',
           hiringPurpose: 'domestic',
           hiringType: 'Domestic Cook / Staff Hiring',
-          title: `Domestic Cook Required (${dCookPreference.split('@')[0].trim()})`,
+          title: `Domestic Cook Required (${primary.cookPreference.split('@')[0].trim()})`,
           name: dName.trim(),
           contactName: dName.trim(),
           phone: dPhone.trim().replace(/\D/g, ''),
@@ -1421,11 +1210,11 @@ export default function HotelStaffHiringModal({
           outletName: 'Home / Residence',
           jobPosition: 'Domestic Cook',
           packageOrGuestOrVacancy: `${allDomesticStaff.length} Staff`,
-          cookPreference: dCookPreference,
-          genderPreference: dGenderPreference,
-          familyMembers: dFamilyMembers,
-          foodPreference: dFoodPreference,
-          serviceDuration: dServiceDuration,
+          cookPreference: primary.cookPreference,
+          genderPreference: primary.genderPreference,
+          familyMembers: primary.familyMembers,
+          foodPreference: primary.foodPreference,
+          serviceDuration: primary.serviceDuration,
           joiningType: dJoining,
           allowedLeave: dLeave,
           notes: dNotes.trim(),
@@ -1566,7 +1355,6 @@ export default function HotelStaffHiringModal({
         };
       }
 
-      // POST to Backend
       const res = await fetch(`${API_BASE}/api/jobs/web-commercial-booking`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1580,31 +1368,24 @@ export default function HotelStaffHiringModal({
       }
       setGeneratedBookingId(refCode);
 
-      // Check if Cashfree Session is provided
       if (data.paymentSessionId && typeof (window as any).Cashfree !== 'undefined') {
         const cfEnv = (data.environment === 'SANDBOX' || data.environment === 'TEST') ? 'sandbox' : 'production';
         const cashfree = (window as any).Cashfree({ mode: cfEnv });
         cashfree.checkout({
           paymentSessionId: data.paymentSessionId,
           redirectTarget: '_modal'
-        }).then((result: any) => {
+        }).then(() => {
           setBookingSuccess(true);
-          setShowPreviewModal(false);
-          setShowDailySummaryModal(false);
-        }).catch((err: any) => {
+        }).catch(() => {
           setBookingSuccess(true);
-          setShowPreviewModal(false);
-          setShowDailySummaryModal(false);
         });
       } else {
         setBookingSuccess(true);
-        setShowPreviewModal(false);
-        setShowDailySummaryModal(false);
         Swal.fire({
           icon: 'success',
-          title: 'Request Posted Successfully!',
+          title: 'Requirement Submitted!',
           text: `Your requirement has been saved. Ref: ${refCode}`,
-          confirmButtonColor: '#0866ed'
+          confirmButtonColor: '#315bea'
         });
       }
     } catch (err: any) {
@@ -1613,7 +1394,7 @@ export default function HotelStaffHiringModal({
         icon: 'error',
         title: 'Submission Failed',
         text: err.message || 'Server error while submitting requirement. Please try again.',
-        confirmButtonColor: '#0866ed'
+        confirmButtonColor: '#315bea'
       });
     } finally {
       setIsSubmitting(false);
@@ -1622,29 +1403,66 @@ export default function HotelStaffHiringModal({
 
   if (!isOpen) return null;
 
+  const stepHeadings: Record<1 | 2 | 3 | 4, { icon: string; title: string; subtitle: string }> = {
+    1: { icon: '👋', title: 'Great start!', subtitle: "Let's get to know you and your location." },
+    2: {
+      icon: activeTab === 'party' ? '🍽️' : '👨‍🍳',
+      title: activeTab === 'party' ? 'Plan Your Party Menu!' : 'Build Your Dream Team!',
+      subtitle: activeTab === 'party'
+        ? 'Tell us about your event dates, meals and guests.'
+        : 'Tell us which staff members you need.'
+    },
+    3: { icon: '✨', title: 'Almost there!', subtitle: 'A few more details to find the right match.' },
+    4: { icon: '🎉', title: 'One step away!', subtitle: 'Review your requirement before posting.' }
+  };
+
+  const stepLabels = [
+    { num: 1, label: 'Personal\nDetails' },
+    { num: 2, label: activeTab === 'party' ? 'Event &\nMeals' : 'Requirement\nDetails' },
+    { num: 3, label: activeTab === 'party' ? 'Add-ons &\nCoupon' : 'Additional\nDetails' },
+    { num: 4, label: 'Review &\nPost' }
+  ];
+
+  // Helper for Summary Rows in Step 4
+  const SummaryRow = ({ label, value }: { label: string; value: string }) => (
+    <div className="flex justify-between items-start gap-3 py-2.5 border-b border-[#f0f2f6] text-[13px] last:border-b-0">
+      <span className="text-[#7b8491] shrink-0">{label}</span>
+      <strong className="text-right text-[#172554] font-bold break-words max-w-[65%]">{value || 'Not provided'}</strong>
+    </div>
+  );
+
+  const SummaryGroup = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <div className="mb-4">
+      <h4 className="text-[13.5px] font-extrabold text-white bg-[#111827] px-3.5 py-2.5 rounded-[9px] mb-2">
+        {title}
+      </h4>
+      <div className="px-1">{children}</div>
+    </div>
+  );
+
   return (
-    <div 
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-2.5 sm:p-5 md:p-6 bg-black/65 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/65 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) setShowExitConfirm(true);
       }}
     >
-      <div 
-        className="relative w-full max-w-4xl bg-[#F5F6FC] rounded-2xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[94vh] border border-slate-200"
+      <div
+        className="relative w-full max-w-[780px] bg-[#f5f7fc] sm:rounded-2xl shadow-2xl overflow-hidden my-auto flex flex-col h-full sm:h-auto sm:max-h-[94vh] border border-[#e5eaf2]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* TOP BAR / APP BAR MATCHING FLUTTER APP */}
-        <div className="px-5 sm:px-6 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+        {/* TOP HEADER BAR */}
+        <div className="px-4 sm:px-5 py-3 bg-white border-b border-[#e5eaf2] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-xs">
+            <div className={`w-8 h-8 rounded-xl ${tabTheme.accentGrad} flex items-center justify-center text-white font-black text-xs shadow-xs`}>
               ZC
             </div>
             <div>
-              <div className="text-[17px] font-black text-slate-900 tracking-tight leading-tight">
+              <div className="text-[15px] sm:text-[16px] font-extrabold text-[#172554] leading-tight">
                 Post a Job / Requirement
               </div>
-              <p className="text-[11.5px] text-slate-500 font-medium">
-                ZomoCook Professional Staff Hiring Portal
+              <p className="text-[11px] text-[#778198] font-medium">
+                ZomoCook Staff Hiring Portal
               </p>
             </div>
           </div>
@@ -1657,97 +1475,82 @@ export default function HotelStaffHiringModal({
           </button>
         </div>
 
-        {/* 4 TAB SWITCHER MATCHING post_job_screen.dart (2x2 grid) */}
-        <div className="p-3 sm:p-4 bg-white border-b border-slate-200 sticky top-[57px] z-20 shadow-xs">
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 max-w-3xl mx-auto">
-            {/* Commercial */}
+        {/* 4 SERVICE TABS (COMPACT 2x2 ON PHONE, 4-COL ON SM+) */}
+        <div className="px-3 sm:px-4 py-2.5 bg-white border-b border-[#e5eaf2] shrink-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => { setActiveTab('commercial'); setBookingSuccess(false); }}
-              className={`p-2.5 sm:p-3 rounded-xl font-bold text-[12.5px] sm:text-[13.5px] flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+              onClick={() => { setActiveTab('commercial'); setCurrentStep(1); setBookingSuccess(false); }}
+              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                 activeTab === 'commercial'
-                  ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-sm'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  ? 'bg-[#315bea] text-white border-[#315bea] shadow-xs'
+                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
               }`}
             >
-              <Building2 className="w-4 h-4" />
-              <span>Commercial</span>
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Commercial</span>
             </button>
 
-            {/* Domestic */}
             <button
               type="button"
-              onClick={() => { setActiveTab('homecook'); setBookingSuccess(false); }}
-              className={`p-2.5 sm:p-3 rounded-xl font-bold text-[12.5px] sm:text-[13.5px] flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+              onClick={() => { setActiveTab('homecook'); setCurrentStep(1); setBookingSuccess(false); }}
+              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                 activeTab === 'homecook'
-                  ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
+                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
               }`}
             >
-              <HomeIcon className="w-4 h-4" />
-              <span>Domestic</span>
+              <HomeIcon className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Domestic</span>
             </button>
 
-            {/* Daily Basis */}
             <button
               type="button"
-              onClick={() => { setActiveTab('daily'); setBookingSuccess(false); }}
-              className={`p-2.5 sm:p-3 rounded-xl font-bold text-[12.5px] sm:text-[13.5px] flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+              onClick={() => { setActiveTab('daily'); setCurrentStep(1); setBookingSuccess(false); }}
+              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                 activeTab === 'daily'
-                  ? 'bg-[#4338CA] text-white border-[#4338CA] shadow-sm'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  ? 'bg-[#4338CA] text-white border-[#4338CA] shadow-xs'
+                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
               }`}
             >
-              <Calendar className="w-4 h-4" />
-              <span>Daily Basis</span>
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Daily Basis</span>
             </button>
 
-            {/* Chef for Party */}
             <button
               type="button"
-              onClick={() => { setActiveTab('party'); setBookingSuccess(false); }}
-              className={`p-2.5 sm:p-3 rounded-xl font-bold text-[12.5px] sm:text-[13.5px] flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+              onClick={() => { setActiveTab('party'); setCurrentStep(1); setBookingSuccess(false); }}
+              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                 activeTab === 'party'
-                  ? 'bg-[#7E22CE] text-white border-[#7E22CE] shadow-sm'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  ? 'bg-[#7E22CE] text-white border-[#7E22CE] shadow-xs'
+                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
               }`}
             >
-              <Utensils className="w-4 h-4" />
-              <span>Chef for Party</span>
+              <Utensils className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Chef for Party</span>
             </button>
           </div>
-
-          <p className="text-center text-[11.5px] sm:text-[12px] font-medium text-slate-500 mt-2">
-            {activeTab === 'commercial' && 'Post your commercial job requirement and get the right staff.'}
-            {activeTab === 'homecook' && 'Post your domestic job requirement and get the right staff.'}
-            {activeTab === 'daily' && 'Post your daily basis requirement and get the right staff.'}
-            {activeTab === 'party' && 'Book a professional Chef for your Party / Event.'}
-          </p>
         </div>
 
-        {/* SCROLLABLE FORM BODY */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 pb-24">
+        {/* SCROLLABLE BODY */}
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-3.5 sm:px-6 pt-3 pb-6 space-y-4">
           {bookingSuccess ? (
-            /* SUCCESS STATE */
-            <div className="text-center py-12 px-6 bg-white rounded-2xl border border-slate-200 shadow-sm max-w-lg mx-auto">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-10 h-10" />
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-1">
-                Booking Request Submitted!
-              </h2>
-              <p className="text-sm text-slate-600 mb-4">
-                Your hiring requirement has been submitted. Our manager will connect with you shortly.
+            /* SUCCESS SCREEN */
+            <div className="bg-white border border-[#e5eaf2] rounded-[20px] p-6 sm:p-10 text-center shadow-[0_8px_30px_rgba(28,48,95,0.06)] max-w-md mx-auto my-6">
+              <div className="text-5xl mb-3">🎉</div>
+              <h2 className="text-xl font-extrabold text-[#16a36a] mb-1.5">Requirement Submitted!</h2>
+              <p className="text-sm text-[#778198] mb-4">
+                Your hiring requirement has been submitted successfully. Our team will contact you shortly.
               </p>
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 mb-6 inline-block">
-                <span className="text-xs text-slate-500 block font-medium">Reference Code</span>
-                <span className="text-base font-extrabold text-blue-700 font-mono">{generatedBookingId}</span>
+              <div className="p-3 bg-[#f5f7fc] rounded-xl border border-[#e5eaf2] inline-block mb-5">
+                <span className="text-[11px] text-[#778198] block font-semibold">Registration Reference</span>
+                <strong className="text-base font-extrabold text-[#315bea] font-mono">{generatedBookingId}</strong>
               </div>
-              <div className="flex gap-3 justify-center">
+              <div>
                 <button
                   type="button"
-                  onClick={() => { setBookingSuccess(false); onClose(); }}
-                  className="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition-colors shadow-xs"
+                  onClick={() => { setBookingSuccess(false); setCurrentStep(1); onClose(); }}
+                  className={`px-6 py-3 rounded-[11px] ${tabTheme.accentGrad} text-white font-bold text-sm shadow-sm cursor-pointer`}
                 >
                   Done &amp; Close
                 </button>
@@ -1755,1609 +1558,1279 @@ export default function HotelStaffHiringModal({
             </div>
           ) : (
             <>
-              {/* ========================================================= */}
-              {/* TAB 1: COMMERCIAL STAFF HIRING FORM                      */}
-              {/* ========================================================= */}
-              {activeTab === 'commercial' && (
-                <div className="space-y-4 max-w-3xl mx-auto animate-in fade-in duration-150">
-                  {/* Header Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#1E3A8A] to-[#1E1B4B] text-white flex items-center gap-3.5 shadow-md">
-                    <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                      <Building2 className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-base sm:text-lg font-black tracking-tight">Commercial Staff Hiring</h3>
-                      <p className="text-xs sm:text-[12.5px] text-white/80 mt-0.5">
-                        Hire experienced chefs, service staff &amp; helpers for your outlet/restaurant
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* SAVED COMMERCIAL POSITIONS (MATCHING _buildSavedCard IN APP) */}
-                  {commercialSavedPositions.length > 0 && (
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
-                          Saved Staff Requirements ({commercialSavedPositions.length})
-                        </span>
-                      </div>
-                      {commercialSavedPositions.map((pos) => (
-                        <div
-                          key={pos.id}
-                          className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50/70 shadow-2xs flex items-start gap-3 transition-all"
-                        >
-                          <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                            {pos.posNumber}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm font-extrabold text-emerald-950 truncate">
-                                {pos.title}
-                              </span>
-                              <span className="text-[10.5px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                                <Check className="w-3 h-3 text-emerald-600" /> Saved
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-600 mt-0.5">
-                              <span className="font-semibold text-slate-800">{pos.category}</span> • {pos.openings} Opening(s) • {pos.salary}
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-0.5">
-                              Exp: {pos.experience} • Joining: {pos.joining} • Leave: {pos.leave}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleEditCommercial(pos)}
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-blue-700 cursor-pointer shadow-2xs"
-                              title="Edit position"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCommercial(pos.id)}
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-rose-600 cursor-pointer shadow-2xs"
-                              title="Delete position"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Editing Active Banner */}
-                  {editingCommercialPosId && (
-                    <div className="p-3 bg-blue-50 border border-blue-300 rounded-xl flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Pencil className="w-4 h-4 text-blue-700" />
-                        <span className="text-xs font-bold text-blue-900">
-                          Editing Position #{commercialSavedPositions.find(p => p.id === editingCommercialPosId)?.posNumber || ''}: {cTitle}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={clearCommercialRequirementFields}
-                        className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
-                      >
-                        Cancel Edit
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Section 1: Personal Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
-                      Personal Details
-                    </h4>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={cName}
-                          onChange={(e) => setCName(e.target.value)}
-                          placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-
-                      {/* Phone + OTP verification */}
-                      <PhoneOtpVerificationInput
-                        phone={cPhone}
-                        setPhone={setCPhone}
-                        isVerified={cPhoneVerified}
-                        setIsVerified={setCPhoneVerified}
-                        themeColor="blue"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('State', cState, ALL_INDIAN_STATES, (val) => setCState(val), true, true, 'blue')}
-                      {renderDropdownTrigger('City', cCity, INDIA_STATES_AND_DISTRICTS[cState] || [], (val) => setCCity(val), true, true, 'blue')}
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        Address <span className="text-rose-500">*</span>
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={cAddress}
-                        onChange={(e) => setCAddress(e.target.value)}
-                        placeholder="Enter outlet or business complete address"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all resize-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Section 2: Requirement Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <div className="flex items-center justify-between border-b pb-2">
-                      <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs">
-                        {editingCommercialPosId ? 'Edit Position Details' : 'Requirement Details'}
-                      </h4>
-                      {editingCommercialPosId && (
-                        <span className="text-xs font-bold text-blue-700">
-                          Updating Position
-                        </span>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        Outlet / Restaurant Name <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={cOutlet}
-                        onChange={(e) => setCOutlet(e.target.value)}
-                        placeholder="e.g. Royal Spice Restaurant / The Grand Cafe"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('Service Category', cCategory, commercialServiceCategories, (val) => setCCategory(val), true, false, 'blue')}
-                      {renderDropdownTrigger('Job Title / Position', cTitle, commercialPositionsByCategory[cCategory] || [], (val) => setCTitle(val), true, true, 'blue')}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Number of Staff <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={50}
-                          value={cStaffCount}
-                          onChange={(e) => setCStaffCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-
-                      <div>
-                        {renderDropdownTrigger(
-                          'Salary Range',
-                          cSalaryCustom ? 'Custom Range' : cSalary,
-                          commercialSalariesList,
-                          (val) => {
-                            if (val === 'Custom Range') {
-                              setCSalaryCustom(true);
-                            } else {
-                              setCSalaryCustom(false);
-                              setCSalary(val);
-                            }
-                          },
-                          true,
-                          false,
-                          'blue'
-                        )}
-                        {cSalaryCustom && (
-                          <input
-                            type="text"
-                            value={cSalaryCustomVal}
-                            onChange={(e) => setCSalaryCustomVal(e.target.value)}
-                            placeholder="Enter custom salary"
-                            className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 font-semibold text-xs placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 bg-white shadow-2xs"
-                          />
-                        )}
-                      </div>
-
-                      <div>
-                        {renderDropdownTrigger(
-                          'Experience Range',
-                          cExpCustom ? 'Custom' : cExp,
-                          commercialExpOptionsList,
-                          (val) => {
-                            if (val === 'Custom') {
-                              setCExpCustom(true);
-                            } else {
-                              setCExpCustom(false);
-                              setCExp(val);
-                            }
-                          },
-                          true,
-                          false,
-                          'blue'
-                        )}
-                        {cExpCustom && (
-                          <input
-                            type="text"
-                            value={cExpCustomVal}
-                            onChange={(e) => setCExpCustomVal(e.target.value)}
-                            placeholder="Enter custom experience"
-                            className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 font-semibold text-xs placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 bg-white shadow-2xs"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Section 3: More About Requirement */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
-                      More About Requirement
-                    </h4>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('Joining Type', cJoining, joiningTypeOptions, (val) => setCJoining(val), true, false, 'blue')}
-                      {renderDropdownTrigger('Leave in a Month', cLeave, leaveOptionsList, (val) => setCLeave(val), true, false, 'blue')}
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        Additional Notes
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={cNotes}
-                        onChange={(e) => setCNotes(e.target.value)}
-                        placeholder="Add any specific requirements, skills, or other details..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all resize-none"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t">
-                      <div>
-                        <span className="text-sm font-bold text-slate-800">Mark as Urgent</span>
-                        <p className="text-[11.5px] text-slate-500">Urgent tag prioritizes staff shortlisting.</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={cIsUrgent}
-                        onChange={(e) => setCIsUrgent(e.target.checked)}
-                        className="w-5 h-5 text-blue-600 rounded cursor-pointer"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Commercial Bottom Actions Matching lines 2921-2995 in post_job_screen.dart */}
-                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-md pt-3.5 pb-3 px-4 sm:px-6 -mx-4 sm:-mx-6 border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] z-20 space-y-2.5">
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={openCommercialPreview}
-                        className="py-3 rounded-xl border-2 border-blue-700 bg-white hover:bg-blue-50/50 text-blue-700 font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-                      >
-                        <Eye className="w-4 h-4" />
-                        <span>View</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleAddMoreCommercial}
-                        className="py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4 stroke-[3]" />
-                        <span>Add More</span>
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={handleSubmitBooking}
-                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-700 to-blue-800 hover:from-blue-800 hover:to-blue-900 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Processing Job...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Post Job (₹299 Processing Fee)</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
-                      )}
-                    </button>
-                  </div>
+              {/* COMPACT HERO HEADER (NO BIG DARK GRADIENT BANNER!) */}
+              <div className="text-center pt-1 pb-1">
+                <div className="w-11 h-11 rounded-[15px] bg-gradient-to-br from-[#e9efff] to-[#dce7ff] flex items-center justify-center text-2xl mx-auto mb-1.5 shadow-2xs">
+                  {stepHeadings[currentStep].icon}
                 </div>
-              )}
+                <h2 className="text-[18px] sm:text-[20px] font-extrabold text-[#172554] leading-tight">
+                  {stepHeadings[currentStep].title}
+                </h2>
+                <p className="text-[12.5px] text-[#778198] mt-0.5">
+                  {stepHeadings[currentStep].subtitle}
+                </p>
+              </div>
 
-              {/* ========================================================= */}
-              {/* TAB 2: DOMESTIC COOK / STAFF HIRING FORM                  */}
-              {/* ========================================================= */}
-              {activeTab === 'homecook' && (
-                <div className="space-y-4 max-w-3xl mx-auto animate-in fade-in duration-150">
-                  {/* Header Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white flex items-center gap-3.5 shadow-md">
-                    <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                      <HomeIcon className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-base sm:text-lg font-black tracking-tight">Domestic Cook / Staff Hiring</h3>
-                      <p className="text-xs sm:text-[12.5px] text-white/80 mt-0.5">
-                        Hire verified home cooks, housemaids &amp; domestic staff for your home
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* SAVED DOMESTIC POSITIONS (MATCHING _buildSavedCard IN APP) */}
-                  {domesticSavedPositions.length > 0 && (
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-slate-700 uppercase tracking-wider">
-                          Saved Staff Requirements ({domesticSavedPositions.length})
-                        </span>
-                      </div>
-                      {domesticSavedPositions.map((pos) => (
-                        <div
-                          key={pos.id}
-                          className="p-3.5 rounded-xl border border-teal-300 bg-teal-50/70 shadow-2xs flex items-start gap-3 transition-all"
-                        >
-                          <div className="w-7 h-7 rounded-lg bg-teal-700 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                            {pos.posNumber}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm font-extrabold text-teal-950 truncate">
-                                {pos.cookPreference.split('@')[0]}
-                              </span>
-                              <span className="text-[10.5px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                                <Check className="w-3 h-3 text-teal-600" /> Saved
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-600 mt-0.5">
-                              Duration: <span className="font-semibold text-slate-800">{pos.serviceDuration}</span> • Family: {pos.familyMembers} • {pos.foodPreference}
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-0.5">
-                              Gender: {pos.genderPreference} • Joining: {pos.joining} • Leave: {pos.leave}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleEditDomestic(pos)}
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-teal-700 cursor-pointer shadow-2xs"
-                              title="Edit position"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteDomestic(pos.id)}
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-rose-600 cursor-pointer shadow-2xs"
-                              title="Delete position"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Editing Active Domestic Banner */}
-                  {editingDomesticPosId && (
-                    <div className="p-3 bg-teal-50 border border-teal-300 rounded-xl flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Pencil className="w-4 h-4 text-teal-700" />
-                        <span className="text-xs font-bold text-teal-900">
-                          Editing Domestic Position #{domesticSavedPositions.find(p => p.id === editingDomesticPosId)?.posNumber || ''}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={clearDomesticRequirementFields}
-                        className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
-                      >
-                        Cancel Edit
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Section 1: Personal Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
-                      Personal Details
-                    </h4>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={dName}
-                          onChange={(e) => setDName(e.target.value)}
-                          placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-
-                      {/* Phone + OTP verification */}
-                      <PhoneOtpVerificationInput
-                        phone={dPhone}
-                        setPhone={setDPhone}
-                        isVerified={dPhoneVerified}
-                        setIsVerified={setDPhoneVerified}
-                        themeColor="teal"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('State', dState, ALL_INDIAN_STATES, (val) => setDState(val), true, true, 'teal')}
-                      {renderDropdownTrigger('City', dCity, INDIA_STATES_AND_DISTRICTS[dState] || [], (val) => setDCity(val), true, true, 'teal')}
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        Address <span className="text-rose-500">*</span>
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={dAddress}
-                        onChange={(e) => setDAddress(e.target.value)}
-                        placeholder="Enter your complete home address"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all resize-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Section 2: Requirement Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <div className="flex items-center justify-between border-b pb-2">
-                      <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs">
-                        {editingDomesticPosId ? 'Edit Domestic Requirement' : 'Requirement Details'}
-                      </h4>
-                      {editingDomesticPosId && (
-                        <span className="text-xs font-bold text-teal-700">Updating Requirement</span>
-                      )}
-                    </div>
-
-                    <div>
-                      {renderDropdownTrigger('Cook Preference', dCookPreference, domesticCookPreferencesList, (val) => setDCookPreference(val), true, false, 'teal')}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('Gender Preference', dGenderPreference, domesticGenderPreferencesList, (val) => setDGenderPreference(val), true, false, 'teal')}
-                      {renderDropdownTrigger('No. of Family Members', dFamilyMembers, domesticFamilyMembersList, (val) => setDFamilyMembers(val), true, false, 'teal')}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('Food Preference', dFoodPreference, domesticFoodPreferencesList, (val) => setDFoodPreference(val), true, false, 'teal')}
-                      {renderDropdownTrigger('Select Service Duration', dServiceDuration, domesticServiceDurationsList, (val) => setDServiceDuration(val), true, false, 'teal')}
-                    </div>
-
-                    {/* Blue Info Notice Box matching post_job_screen.dart */}
-                    <div className="p-3 bg-blue-50/80 rounded-xl border border-blue-200/60 text-blue-900 text-xs font-medium flex items-center gap-2.5">
-                      <Info className="w-4 h-4 text-blue-700 shrink-0" />
-                      <span>We Provide Full time Domestic Cook service i.e. 10 hours/24 hours in a day,</span>
-                    </div>
-                  </div>
-
-                  {/* Section 3: More About Requirement */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2">
-                      More About Requirement
-                    </h4>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('Joining Type', dJoining, joiningTypeOptions, (val) => setDJoining(val), true, false, 'teal')}
-                      {renderDropdownTrigger('Leave in a Month', dLeave, leaveOptionsList, (val) => setDLeave(val), true, false, 'teal')}
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        Additional Notes
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={dNotes}
-                        onChange={(e) => setDNotes(e.target.value)}
-                        placeholder="Add any specific requirements, skills, or other details..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all resize-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Domestic Bottom Actions Matching lines 2921-2995 in post_job_screen.dart */}
-                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-md pt-3.5 pb-3 px-4 sm:px-6 -mx-4 sm:-mx-6 border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] z-20 space-y-2.5">
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={openDomesticPreview}
-                        className="py-3 rounded-xl border-2 border-teal-700 bg-white hover:bg-teal-50/50 text-teal-700 font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-                      >
-                        <Eye className="w-4 h-4" />
-                        <span>View</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleAddMoreDomestic}
-                        className="py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4 stroke-[3]" />
-                        <span>Add More</span>
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={handleSubmitBooking}
-                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-800 hover:to-teal-900 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
+              {/* 4-STEP PROGRESS BAR */}
+              <div className="flex justify-between items-start px-1 sm:px-4 pb-2">
+                {stepLabels.map((st, idx) => {
+                  const isActive = currentStep === st.num;
+                  const isDone = currentStep > st.num;
+                  return (
+                    <div
+                      key={st.num}
+                      onClick={() => {
+                        if (isDone) {
+                          setCurrentStep(st.num as 1 | 2 | 3 | 4);
+                          scrollToTop();
+                        }
+                      }}
+                      className={`flex-1 text-center relative ${isDone ? 'cursor-pointer' : ''}`}
                     >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Processing Job...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Post Job (₹299 Processing Fee)</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
+                      {/* Connecting Line */}
+                      {idx < stepLabels.length - 1 && (
+                        <div
+                          className={`absolute h-[3px] top-[16px] left-[calc(50%+18px)] w-[calc(100%-36px)] transition-colors duration-200 ${
+                            isDone ? 'bg-[#16a36a]' : 'bg-[#e0e5ee]'
+                          }`}
+                        />
                       )}
-                    </button>
-                  </div>
-                </div>
-              )}
 
-              {/* ========================================================= */}
-              {/* TAB 3: DAILY BASIS STAFF HIRING FORM                      */}
-              {/* ========================================================= */}
-              {activeTab === 'daily' && (
-                <div className="space-y-4 max-w-3xl mx-auto animate-in fade-in duration-150">
-                  {/* Header Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-700 to-indigo-900 text-white flex items-center gap-3.5 shadow-md">
-                    <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                      <Users className="w-6 h-6 text-white" />
+                      {/* Circle */}
+                      <div
+                        className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full mx-auto mb-1.5 flex items-center justify-center text-xs sm:text-sm font-extrabold border-2 relative z-10 transition-all ${
+                          isDone
+                            ? 'bg-[#16a36a] border-[#16a36a] text-white'
+                            : isActive
+                            ? `${tabTheme.accentBg} ${tabTheme.accentBorder} text-white shadow-xs`
+                            : 'bg-white border-[#dce1ea] text-[#929bad]'
+                        }`}
+                      >
+                        {isDone ? '✓' : st.num}
+                      </div>
+
+                      {/* Label */}
+                      <div
+                        className={`text-[10px] sm:text-[11px] font-bold leading-tight whitespace-pre-line ${
+                          isDone
+                            ? 'text-[#16a36a]'
+                            : isActive
+                            ? tabTheme.accentText
+                            : 'text-[#929bad]'
+                        }`}
+                      >
+                        {st.label}
+                      </div>
                     </div>
+                  );
+                })}
+              </div>
+
+              {/* ===================================================== */}
+              {/* STEP 1: PERSONAL DETAILS (ALL 4 TABS)                 */}
+              {/* ===================================================== */}
+              {currentStep === 1 && (
+                <section className="bg-white border border-[#e5eaf2] rounded-[20px] p-4 sm:p-5 shadow-[0_8px_30px_rgba(28,48,95,0.06)] space-y-4 animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between border-b border-[#e5eaf2] pb-3">
+                    <h3 className="text-[16px] sm:text-[17px] font-extrabold text-[#172554]">Personal Details</h3>
+                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${tabTheme.tagBg}`}>
+                      STEP 01 / 04
+                    </span>
+                  </div>
+
+                  {/* Daily Basis Hiring Purpose Toggle */}
+                  {activeTab === 'daily' && (
                     <div>
-                      <h3 className="text-base sm:text-lg font-black tracking-tight">Daily Basis Staff Hiring</h3>
-                      <p className="text-xs sm:text-[12.5px] text-white/80 mt-0.5">
-                        Book qualified staff &amp; cooks on a daily/short-term requirement basis
-                      </p>
+                      <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                        Hiring Purpose <span className="text-[#e52d35]">*</span>
+                      </label>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setDailyHiringPurpose('Commercial Outlet')}
+                          className={`py-2.5 rounded-[11px] font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
+                            dailyHiringPurpose === 'Commercial Outlet'
+                              ? 'bg-[#4338CA] text-white border-[#4338CA] shadow-2xs'
+                              : 'bg-[#f5f7fc] text-[#283653] border-[#dfe4ed] hover:bg-slate-100'
+                          }`}
+                        >
+                          🏢 Commercial Outlet
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDailyHiringPurpose('Domestic Home')}
+                          className={`py-2.5 rounded-[11px] font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
+                            dailyHiringPurpose === 'Domestic Home'
+                              ? 'bg-[#16a36a] text-white border-[#16a36a] shadow-2xs'
+                              : 'bg-[#f5f7fc] text-[#283653] border-[#dfe4ed] hover:bg-slate-100'
+                          }`}
+                        >
+                          🏠 Domestic / Home
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Hiring Purpose Toggle */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-2">
-                    <label className="block text-[13px] font-bold text-slate-900 mb-1">
-                      Hiring Purpose <span className="text-rose-500">*</span>
+                  {/* Full Name */}
+                  <div>
+                    <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                      Full Name <span className="text-[#e52d35]">*</span>
                     </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setDailyHiringPurpose('Commercial Outlet')}
-                        className={`py-3 rounded-xl font-bold text-sm border transition-all cursor-pointer ${
-                          dailyHiringPurpose === 'Commercial Outlet'
-                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        Commercial
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDailyHiringPurpose('Domestic Home')}
-                        className={`py-3 rounded-xl font-bold text-sm border transition-all cursor-pointer ${
-                          dailyHiringPurpose === 'Domestic Home'
-                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        Domestic / Home
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Contact & Location Details */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2 flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-indigo-600" />
-                      Contact &amp; Location Details
-                    </h4>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Full Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={dailyName}
-                          onChange={(e) => setDailyName(e.target.value)}
-                          placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-
-                      {/* Phone + OTP verification */}
-                      <PhoneOtpVerificationInput
-                        phone={dailyPhone}
-                        setPhone={setDailyPhone}
-                        isVerified={dailyPhoneVerified}
-                        setIsVerified={setDailyPhoneVerified}
-                        themeColor="indigo"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('State', dailyState, ALL_INDIAN_STATES, (val) => setDailyState(val), true, true, 'indigo')}
-                      {renderDropdownTrigger('City', dailyCity, INDIA_STATES_AND_DISTRICTS[dailyState] || [], (val) => setDailyCity(val), true, true, 'indigo')}
-                    </div>
-
-                    {dailyHiringPurpose === 'Commercial Outlet' && (
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Outlet / Business Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={dailyOutlet}
-                          onChange={(e) => setDailyOutlet(e.target.value)}
-                          placeholder="e.g. Royal Cafe / Grand Restaurant"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-                    )}
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        {dailyHiringPurpose === 'Commercial Outlet' ? 'Outlet Complete Address *' : 'Home Complete Address *'}
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={dailyAddress}
-                        onChange={(e) => setDailyAddress(e.target.value)}
-                        placeholder="Enter complete address"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all resize-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Section 2: Staff Requirements */}
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-[14px] font-black text-slate-900 tracking-tight">
-                        2. Staff Requirements
-                      </h4>
-                      <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
-                        {dailyStaffList.length} Staff Type(s) Added
-                      </span>
-                    </div>
-
-                    {dailyStaffList.map((item, idx) => {
-                      const matchedRole = dailyRolesList.find(r => r.role === item.role);
-                      return (
-                        <div 
-                          key={item.id}
-                          className="bg-white rounded-2xl p-4 sm:p-5 border border-indigo-200 shadow-2xs space-y-3 relative"
-                        >
-                          <div className="flex items-center justify-between border-b pb-2">
-                            <span className="text-sm font-black text-indigo-900">
-                              Staff #{idx + 1}: {item.role}
-                            </span>
-                            {dailyStaffList.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => removeDailyStaffCard(item.id)}
-                                className="p-1 rounded-lg hover:bg-rose-50 text-rose-500 hover:text-rose-700 transition-colors cursor-pointer"
-                                title="Remove staff"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Role Selection */}
-                          <div>
-                            {renderDropdownTrigger('Staff Role', item.role, dailyRolesList.map(r => r.role), (val) => updateDailyStaffCard(item.id, { role: val }), true, true, 'indigo')}
-                          </div>
-
-                          {/* Role description note */}
-                          {matchedRole?.description && (
-                            <div className="p-2.5 bg-blue-50/70 border border-blue-200/50 rounded-xl text-blue-900 text-xs font-medium flex items-center gap-2">
-                              <Info className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                              <span>{matchedRole.description}</span>
-                            </div>
-                          )}
-
-                          {/* Day Rate & Total Badge */}
-                          <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100 flex items-center justify-between text-xs font-bold text-indigo-950">
-                            <span>Day Rate: ₹{item.ratePerDay}/day</span>
-                            <span className="text-sm font-extrabold text-indigo-700">
-                              Total: ₹{item.ratePerDay * item.count * item.days}
-                            </span>
-                          </div>
-
-                          {/* Number of Staff [-/+] Counter */}
-                          <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/40">
-                            <span className="text-xs font-bold text-slate-700">Number of Staff *:</span>
-                            <div className="flex items-center gap-3">
-                              <button
-                                type="button"
-                                onClick={() => updateDailyStaffCard(item.id, { count: Math.max(1, item.count - 1) })}
-                                className="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center font-bold text-slate-700 cursor-pointer"
-                              >
-                                -
-                              </button>
-                              <span className="text-sm font-extrabold text-slate-900 min-w-[20px] text-center">{item.count}</span>
-                              <button
-                                type="button"
-                                onClick={() => updateDailyStaffCard(item.id, { count: item.count + 1 })}
-                                className="w-7 h-7 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold cursor-pointer"
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Start Date & End Date */}
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-                                Start Date <span className="text-rose-500">*</span>
-                              </label>
-                              <input
-                                type="date"
-                                value={item.startDate}
-                                min={todayStr}
-                                onChange={(e) => updateDailyStaffCard(item.id, { startDate: e.target.value })}
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-indigo-600 bg-slate-50/50"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-                                End Date <span className="text-rose-500">*</span>
-                              </label>
-                              <input
-                                type="date"
-                                value={item.endDate}
-                                min={item.startDate}
-                                onChange={(e) => updateDailyStaffCard(item.id, { endDate: e.target.value })}
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-indigo-600 bg-slate-50/50"
-                              />
-                            </div>
-                          </div>
-                          <div className="text-right text-xs font-bold text-indigo-700">
-                            Total: {item.days} {item.days > 1 ? 'Days' : 'Day'}
-                          </div>
-
-                          {/* Start Time & End Time */}
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-                                Start Time <span className="text-rose-500">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                value={item.startTime}
-                                onChange={(e) => updateDailyStaffCard(item.id, { startTime: e.target.value })}
-                                placeholder="e.g. 10:00 AM"
-                                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 shadow-2xs"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-                                End Time <span className="text-rose-500">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                value={item.endTime}
-                                onChange={(e) => updateDailyStaffCard(item.id, { endTime: e.target.value })}
-                                placeholder="e.g. 06:00 PM"
-                                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 shadow-2xs"
-                              />
-                            </div>
-                          </div>
-
-                          {/* 8 Hours Duty Limit Badge */}
-                          <div className="p-2.5 bg-rose-50 border border-rose-200/80 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
-                            <AlertCircle className="w-4 h-4 shrink-0" />
-                            <span>Maximum duty limit is 8 hours (Overtime: ₹5/min)</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {/* Add More Staff button */}
-                    <button
-                      type="button"
-                      onClick={addDailyStaffCard}
-                      className="w-full py-2.5 rounded-xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>+ Add More Staff</span>
-                    </button>
-                  </div>
-
-                  {/* Section 3: Menu / Work Instructions */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-2">
-                    <h4 className="text-[14px] font-black text-slate-800 tracking-tight">
-                      3. Menu / Work Instructions
-                    </h4>
-                    <textarea
-                      rows={2}
-                      value={dailyNotes}
-                      onChange={(e) => setDailyNotes(e.target.value)}
-                      placeholder="Enter dishes to prepare or duties / instructions..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-600 focus:outline-none bg-slate-50/50 hover:bg-white resize-none"
+                    <input
+                      type="text"
+                      value={
+                        activeTab === 'commercial' ? cName
+                        : activeTab === 'homecook' ? dName
+                        : activeTab === 'daily' ? dailyName
+                        : partyName
+                      }
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (activeTab === 'commercial') setCName(v);
+                        else if (activeTab === 'homecook') setDName(v);
+                        else if (activeTab === 'daily') setDailyName(v);
+                        else setPartyName(v);
+                      }}
+                      placeholder="Enter your full name"
+                      className="w-full h-[46px] px-3.5 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-[#315bea] focus:outline-none focus:ring-3 focus:ring-[#315bea]/10"
                     />
                   </div>
 
-                  {/* Section 4: Apply Coupon / Promo Code */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-3">
-                    <h4 className="text-[14px] font-black text-slate-800 tracking-tight">
-                      4. Apply Coupon / Promo Code
-                    </h4>
-                    {dailyAppliedCoupon ? (
-                      <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs font-bold text-emerald-800">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="w-4 h-4 text-emerald-600" />
-                          <span>Coupon "{dailyAppliedCoupon}" Applied! (Saved ₹{dailyDiscountAmount})</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleRemoveDailyCoupon}
-                          className="text-rose-600 hover:text-rose-800 text-xs font-bold underline cursor-pointer"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={dailyCouponInput}
-                          onChange={(e) => setDailyCouponInput(e.target.value)}
-                          placeholder="Enter Promo Code"
-                          className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase tracking-wider focus:outline-none focus:border-indigo-600 bg-slate-50/50"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleApplyDailyCoupon(dailyCouponInput)}
-                          className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors cursor-pointer"
-                        >
-                          Apply
-                        </button>
-                      </div>
+                  {/* Mobile Number + OTP */}
+                  <PhoneOtpVerificationInput
+                    phone={
+                      activeTab === 'commercial' ? cPhone
+                      : activeTab === 'homecook' ? dPhone
+                      : activeTab === 'daily' ? dailyPhone
+                      : partyPhone
+                    }
+                    setPhone={(v) => {
+                      if (activeTab === 'commercial') setCPhone(v);
+                      else if (activeTab === 'homecook') setDPhone(v);
+                      else if (activeTab === 'daily') setDailyPhone(v);
+                      else setPartyPhone(v);
+                    }}
+                    isVerified={
+                      activeTab === 'commercial' ? cPhoneVerified
+                      : activeTab === 'homecook' ? dPhoneVerified
+                      : activeTab === 'daily' ? dailyPhoneVerified
+                      : partyPhoneVerified
+                    }
+                    setIsVerified={(v) => {
+                      if (activeTab === 'commercial') setCPhoneVerified(v);
+                      else if (activeTab === 'homecook') setDPhoneVerified(v);
+                      else if (activeTab === 'daily') setDailyPhoneVerified(v);
+                      else setPartyPhoneVerified(v);
+                    }}
+                    themeColor={tabTheme.colorKey}
+                  />
+
+                  {/* Outlet / Restaurant Name (Commercial & Daily Commercial) */}
+                  {(activeTab === 'commercial' || (activeTab === 'daily' && dailyHiringPurpose === 'Commercial Outlet')) && (
+                    <div>
+                      <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                        Outlet / Restaurant Name <span className="text-[#e52d35]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={activeTab === 'commercial' ? cOutlet : dailyOutlet}
+                        onChange={(e) => activeTab === 'commercial' ? setCOutlet(e.target.value) : setDailyOutlet(e.target.value)}
+                        placeholder="Enter outlet / restaurant name"
+                        className="w-full h-[46px] px-3.5 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-[#315bea] focus:outline-none focus:ring-3 focus:ring-[#315bea]/10"
+                      />
+                    </div>
+                  )}
+
+                  {/* State & City */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {renderDropdownTrigger(
+                      'State',
+                      activeTab === 'commercial' ? cState : activeTab === 'homecook' ? dState : activeTab === 'daily' ? dailyState : partyState,
+                      ALL_INDIAN_STATES,
+                      (val) => {
+                        if (activeTab === 'commercial') setCState(val);
+                        else if (activeTab === 'homecook') setDState(val);
+                        else if (activeTab === 'daily') setDailyState(val);
+                        else setPartyState(val);
+                      },
+                      true,
+                      true,
+                      tabTheme.colorKey
                     )}
-                    {/* Offer Chips */}
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleApplyDailyCoupon('FIRST50')}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-[11px] hover:bg-indigo-100 cursor-pointer"
-                      >
-                        FIRST50 (Flat ₹500 OFF)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleApplyDailyCoupon('ZOMO20')}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-[11px] hover:bg-indigo-100 cursor-pointer"
-                      >
-                        ZOMO20 (20% OFF)
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Financial Summary */}
-                  <div className="bg-indigo-50/70 rounded-2xl p-4 sm:p-5 border border-indigo-200 space-y-2 text-xs font-medium text-slate-700">
-                    <h4 className="text-sm font-black text-indigo-950 mb-2">Financial Summary</h4>
-                    <div className="flex justify-between">
-                      <span>Staff Charges Total:</span>
-                      <span className="font-bold text-slate-900">₹{dailyStaffTotal}</span>
-                    </div>
-                    {dailyDiscountAmount > 0 && (
-                      <div className="flex justify-between text-emerald-700 font-bold">
-                        <span>Coupon Discount:</span>
-                        <span>-₹{dailyDiscountAmount}</span>
-                      </div>
+                    {renderDropdownTrigger(
+                      'City',
+                      activeTab === 'commercial' ? cCity : activeTab === 'homecook' ? dCity : activeTab === 'daily' ? dailyCity : partyCity,
+                      INDIA_STATES_AND_DISTRICTS[
+                        activeTab === 'commercial' ? cState : activeTab === 'homecook' ? dState : activeTab === 'daily' ? dailyState : partyState
+                      ] || [],
+                      (val) => {
+                        if (activeTab === 'commercial') setCCity(val);
+                        else if (activeTab === 'homecook') setDCity(val);
+                        else if (activeTab === 'daily') setDailyCity(val);
+                        else setPartyCity(val);
+                      },
+                      true,
+                      true,
+                      tabTheme.colorKey
                     )}
-                    <div className="flex justify-between">
-                      <span>GST (18%):</span>
-                      <span className="font-bold text-slate-900">₹{dailyGst}</span>
-                    </div>
-                    <div className="pt-2 border-t border-indigo-200/80 flex justify-between text-sm font-black text-slate-900">
-                      <span>Total Amount:</span>
-                      <span className="text-base text-indigo-900">₹{dailyTotalAmount}</span>
-                    </div>
-                    <div className="p-2.5 bg-indigo-100/80 rounded-xl flex justify-between text-xs font-black text-indigo-950 mt-1">
-                      <span>Advance Payable (25%):</span>
-                      <span className="text-sm font-extrabold text-indigo-800">₹{dailyAdvancePayable}</span>
-                    </div>
                   </div>
 
-                  {/* Daily Basis Bottom Actions */}
-                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-md pt-3.5 pb-3 px-4 sm:px-6 -mx-4 sm:-mx-6 border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] z-20 space-y-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowDailySummaryModal(true)}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-[#1E1B4B] to-[#312E81] text-white font-bold text-xs sm:text-sm flex items-center justify-between px-4 shadow-sm hover:opacity-95 transition-all cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Award className="w-4 h-4 text-white" />
-                        <span>View Complete Staff Summary</span>
-                      </div>
-                      <span className="text-xs bg-white text-[#1E1B4B] font-extrabold px-2.5 py-0.5 rounded-md">
-                        Review Details ➔
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={handleSubmitBooking}
-                      className="w-full py-3.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Processing Booking...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Pay 25% Booking Amount (₹{dailyAdvancePayable})</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
-                      )}
-                    </button>
+                  {/* Complete Address */}
+                  <div>
+                    <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                      {activeTab === 'party' ? 'Venue / Location Address' : 'Complete Address'} <span className="text-[#e52d35]">*</span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={
+                        activeTab === 'commercial' ? cAddress
+                        : activeTab === 'homecook' ? dAddress
+                        : activeTab === 'daily' ? dailyAddress
+                        : partyAddress
+                      }
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (activeTab === 'commercial') setCAddress(v);
+                        else if (activeTab === 'homecook') setDAddress(v);
+                        else if (activeTab === 'daily') setDailyAddress(v);
+                        else setPartyAddress(v);
+                      }}
+                      placeholder={
+                        activeTab === 'commercial'
+                          ? 'Enter your complete business address'
+                          : activeTab === 'party'
+                          ? 'Enter complete party venue address / farmhouse / hall'
+                          : 'Enter your complete address'
+                      }
+                      className="w-full p-3 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-[#315bea] focus:outline-none focus:ring-3 focus:ring-[#315bea]/10 resize-y min-h-[84px]"
+                    />
                   </div>
-                </div>
+                </section>
               )}
 
-              {/* ========================================================= */}
-              {/* TAB 4: CHEF FOR PARTY BOOKING FORM                        */}
-              {/* ========================================================= */}
-              {activeTab === 'party' && (
-                <div className="space-y-4 max-w-3xl mx-auto animate-in fade-in duration-150">
-                  {/* Header Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-700 to-purple-900 text-white flex items-center gap-3.5 shadow-md">
-                    <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                      <Utensils className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-base sm:text-lg font-black tracking-tight">Chef for Party Booking</h3>
-                      <p className="text-xs sm:text-[12.5px] text-white/80 mt-0.5">
-                        Customized multi-day &amp; multi-meal party menus with expert chefs
-                      </p>
-                    </div>
+              {/* ===================================================== */}
+              {/* STEP 2: REQUIREMENT DETAILS                           */}
+              {/* ===================================================== */}
+              {currentStep === 2 && (
+                <section className="bg-white border border-[#e5eaf2] rounded-[20px] p-4 sm:p-5 shadow-[0_8px_30px_rgba(28,48,95,0.06)] space-y-4 animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between border-b border-[#e5eaf2] pb-3">
+                    <h3 className="text-[16px] sm:text-[17px] font-extrabold text-[#172554]">
+                      {activeTab === 'party' ? 'Event Days & Meal Schedule' : 'Requirement Details'}
+                    </h3>
+                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${tabTheme.tagBg}`}>
+                      STEP 02 / 04
+                    </span>
                   </div>
 
-                  {/* 1. Contact & Venue Location */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-4.5">
-                    <h4 className="text-[14px] font-black text-slate-800 uppercase tracking-wider text-xs border-b pb-2 flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-purple-600" />
-                      1. Contact &amp; Venue Location
-                    </h4>
+                  {/* TAB 1: COMMERCIAL STAFF CARDS */}
+                  {activeTab === 'commercial' && (
+                    <div className="space-y-4">
+                      {commercialStaffList.map((staff, idx) => (
+                        <div key={staff.id} className="bg-[#fbfcff] border border-[#e1e7f2] rounded-[15px] p-3.5 sm:p-4 space-y-3.5">
+                          <div className="flex items-center justify-between gap-2 bg-[#111827] text-white px-3 py-2 rounded-[9px]">
+                            <span className="text-xs font-extrabold truncate">👨‍🍳 Staff Requirement {idx + 1}</span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="bg-[#374151] text-white px-2 py-1 rounded-[7px] text-[9.5px] font-bold">
+                                STAFF {idx + 1}
+                              </span>
+                              {commercialStaffList.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeCommercialStaffCard(staff.id)}
+                                  className="w-7 h-7 rounded-[7px] bg-[#fff0f0] text-[#dc3030] font-extrabold text-lg flex items-center justify-center hover:bg-rose-100 cursor-pointer"
+                                  title="Remove Staff"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </div>
+                          </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                          Your Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={partyName}
-                          onChange={(e) => setPartyName(e.target.value)}
-                          placeholder="Enter your name"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all"
-                        />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            {renderDropdownTrigger(
+                              'Service Category',
+                              staff.category,
+                              commercialServiceCategories,
+                              (val) => updateCommercialStaffCard(staff.id, { category: val }),
+                              true,
+                              false,
+                              'blue'
+                            )}
+                            {renderDropdownTrigger(
+                              'Job Title / Position',
+                              staff.title,
+                              commercialPositionsByCategory[staff.category] || [],
+                              (val) => updateCommercialStaffCard(staff.id, { title: val }),
+                              true,
+                              true,
+                              'blue'
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            {/* Quantity Stepper (- / +) */}
+                            <div>
+                              <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                                Number of Staff <span className="text-[#e52d35]">*</span>
+                              </label>
+                              <div className="flex items-center h-[46px] border border-[#dfe4ed] rounded-[11px] overflow-hidden bg-white">
+                                <button
+                                  type="button"
+                                  onClick={() => updateCommercialStaffCard(staff.id, { openings: Math.max(1, staff.openings - 1) })}
+                                  className="w-12 h-full bg-[#edf2ff] text-[#315bea] text-xl font-extrabold hover:bg-blue-100 transition-colors cursor-pointer"
+                                >
+                                  −
+                                </button>
+                                <div className="flex-1 text-center font-extrabold text-[#172554] text-base">
+                                  {staff.openings}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => updateCommercialStaffCard(staff.id, { openings: Math.min(50, staff.openings + 1) })}
+                                  className="w-12 h-full bg-[#edf2ff] text-[#315bea] text-xl font-extrabold hover:bg-blue-100 transition-colors cursor-pointer"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Experience */}
+                            <div>
+                              {renderDropdownTrigger(
+                                'Experience Range',
+                                staff.isExpCustom ? 'Custom' : staff.experience,
+                                commercialExpOptionsList,
+                                (val) => {
+                                  if (val === 'Custom') {
+                                    updateCommercialStaffCard(staff.id, { isExpCustom: true });
+                                  } else {
+                                    updateCommercialStaffCard(staff.id, { isExpCustom: false, experience: val });
+                                  }
+                                },
+                                true,
+                                false,
+                                'blue'
+                              )}
+                              {staff.isExpCustom && (
+                                <input
+                                  type="text"
+                                  value={staff.expCustomVal}
+                                  onChange={(e) => updateCommercialStaffCard(staff.id, { expCustomVal: e.target.value })}
+                                  placeholder="Enter custom experience"
+                                  className="mt-2 w-full h-[40px] px-3 rounded-[10px] border border-[#dfe4ed] text-xs font-semibold text-[#1d2942] bg-white focus:border-[#315bea] focus:outline-none"
+                                />
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Salary Range */}
+                          <div>
+                            {renderDropdownTrigger(
+                              'Salary Range',
+                              staff.isSalaryCustom ? 'Custom Range' : staff.salary,
+                              commercialSalariesList,
+                              (val) => {
+                                if (val === 'Custom Range') {
+                                  updateCommercialStaffCard(staff.id, { isSalaryCustom: true });
+                                } else {
+                                  updateCommercialStaffCard(staff.id, { isSalaryCustom: false, salary: val });
+                                }
+                              },
+                              true,
+                              false,
+                              'blue'
+                            )}
+                            {staff.isSalaryCustom && (
+                              <input
+                                type="text"
+                                value={staff.salaryCustomVal}
+                                onChange={(e) => updateCommercialStaffCard(staff.id, { salaryCustomVal: e.target.value })}
+                                placeholder="Enter custom salary range"
+                                className="mt-2 w-full h-[40px] px-3 rounded-[10px] border border-[#dfe4ed] text-xs font-semibold text-[#1d2942] bg-white focus:border-[#315bea] focus:outline-none"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      ))}
+
+                      <button
+                        type="button"
+                        onClick={addCommercialStaffCard}
+                        className="w-full py-3 rounded-[11px] border border-dashed border-[#9baff3] bg-[#f5f7ff] hover:bg-[#edf2ff] text-[#315bea] font-extrabold text-sm transition-colors cursor-pointer"
+                      >
+                        ＋ Add Another Staff Requirement
+                      </button>
+                    </div>
+                  )}
+
+                  {/* TAB 2: DOMESTIC STAFF CARDS */}
+                  {activeTab === 'homecook' && (
+                    <div className="space-y-4">
+                      {domesticStaffList.map((staff, idx) => (
+                        <div key={staff.id} className="bg-[#fbfcff] border border-[#e1e7f2] rounded-[15px] p-3.5 sm:p-4 space-y-3.5">
+                          <div className="flex items-center justify-between gap-2 bg-[#111827] text-white px-3 py-2 rounded-[9px]">
+                            <span className="text-xs font-extrabold truncate">🏠 Domestic Staff {idx + 1}</span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="bg-[#374151] text-white px-2 py-1 rounded-[7px] text-[9.5px] font-bold">
+                                STAFF {idx + 1}
+                              </span>
+                              {domesticStaffList.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeDomesticStaffCard(staff.id)}
+                                  className="w-7 h-7 rounded-[7px] bg-[#fff0f0] text-[#dc3030] font-extrabold text-lg flex items-center justify-center hover:bg-rose-100 cursor-pointer"
+                                  title="Remove Staff"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <div>
+                            {renderDropdownTrigger(
+                              'Cook Preference',
+                              staff.cookPreference,
+                              domesticCookPreferencesList,
+                              (val) => updateDomesticStaffCard(staff.id, { cookPreference: val }),
+                              true,
+                              false,
+                              'teal'
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            {renderDropdownTrigger(
+                              'Gender Preference',
+                              staff.genderPreference,
+                              domesticGenderPreferencesList,
+                              (val) => updateDomesticStaffCard(staff.id, { genderPreference: val }),
+                              true,
+                              false,
+                              'teal'
+                            )}
+                            {renderDropdownTrigger(
+                              'No. of Family Members',
+                              staff.familyMembers,
+                              domesticFamilyMembersList,
+                              (val) => updateDomesticStaffCard(staff.id, { familyMembers: val }),
+                              true,
+                              false,
+                              'teal'
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            {renderDropdownTrigger(
+                              'Food Preference',
+                              staff.foodPreference,
+                              domesticFoodPreferencesList,
+                              (val) => updateDomesticStaffCard(staff.id, { foodPreference: val }),
+                              true,
+                              false,
+                              'teal'
+                            )}
+                            {renderDropdownTrigger(
+                              'Select Service Duration',
+                              staff.serviceDuration,
+                              domesticServiceDurationsList,
+                              (val) => updateDomesticStaffCard(staff.id, { serviceDuration: val }),
+                              true,
+                              false,
+                              'teal'
+                            )}
+                          </div>
+                        </div>
+                      ))}
+
+                      <div className="p-3 bg-blue-50/80 rounded-xl border border-blue-200/70 text-blue-900 text-xs font-medium flex items-center gap-2">
+                        <Info className="w-4 h-4 text-blue-700 shrink-0" />
+                        <span>We provide full-time Domestic Cook service (10 hours / 24 hours live-in).</span>
                       </div>
 
-                      {/* Phone + OTP verification */}
-                      <PhoneOtpVerificationInput
-                        phone={partyPhone}
-                        setPhone={setPartyPhone}
-                        isVerified={partyPhoneVerified}
-                        setIsVerified={setPartyPhoneVerified}
-                        themeColor="purple"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {renderDropdownTrigger('State', partyState, ALL_INDIAN_STATES, (val) => setPartyState(val), true, true, 'purple')}
-                      {renderDropdownTrigger('City', partyCity, INDIA_STATES_AND_DISTRICTS[partyState] || [], (val) => setPartyCity(val), true, true, 'purple')}
-                    </div>
-
-                    <div>
-                      <label className="block text-[12px] font-bold text-slate-700 mb-1">
-                        Venue / Location Address <span className="text-rose-500">*</span>
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={partyAddress}
-                        onChange={(e) => setPartyAddress(e.target.value)}
-                        placeholder="Enter complete party venue address / farmhouse / hall"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-sm placeholder:text-slate-400 placeholder:font-normal shadow-2xs focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all resize-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* 2. Event Days & Meal Schedule */}
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-[14px] font-black text-slate-900 tracking-tight">
-                        2. Event Days &amp; Meal Schedule
-                      </h4>
-                      <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">
-                        {partyDaysList.length} Day(s) Scheduled
-                      </span>
-                    </div>
-
-                    {partyDaysList.map((dayItem, dIdx) => (
-                      <div 
-                        key={dayItem.id}
-                        className="bg-white rounded-2xl p-4 sm:p-5 border border-purple-200 shadow-2xs space-y-4"
+                      <button
+                        type="button"
+                        onClick={addDomesticStaffCard}
+                        className="w-full py-3 rounded-[11px] border border-dashed border-teal-400 bg-teal-50/50 hover:bg-teal-50 text-[#0F766E] font-extrabold text-sm transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center justify-between border-b pb-2">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-full bg-purple-700 text-white font-black text-xs flex items-center justify-center">
-                              {dIdx + 1}
-                            </span>
-                            <span className="text-sm font-black text-purple-950">
-                              Event Day {dIdx + 1}
-                            </span>
-                          </div>
-                          {partyDaysList.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removePartyDay(dayItem.id)}
-                              className="text-rose-500 hover:text-rose-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete Day</span>
-                            </button>
-                          )}
-                        </div>
+                        ＋ Add Another Staff Requirement
+                      </button>
+                    </div>
+                  )}
 
-                        {/* Occasion & Event Date Row */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            {renderDropdownTrigger('Occasion', dayItem.occasion, partyOccasionsList, (val) => {
-                              setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, occasion: val } : d));
-                            }, true, true, 'purple')}
-                          </div>
-
-                          <div>
-                            <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-                              Event Date <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                              type="date"
-                              value={dayItem.date}
-                              min={todayStr}
-                              onChange={(e) => {
-                                setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, date: e.target.value } : d));
-                              }}
-                              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 shadow-2xs"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Meals List for this Day */}
-                        <div className="space-y-3 pt-2">
-                          <span className="text-xs font-black text-slate-800 uppercase tracking-wider block">
-                            Meals for Day {dIdx + 1}
-                          </span>
-
-                          {dayItem.meals.map((meal, mIdx) => (
-                            <div 
-                              key={meal.id}
-                              className="p-3.5 bg-purple-50/40 rounded-xl border border-purple-100 space-y-3"
-                            >
-                              <div className="flex items-center justify-between border-b border-purple-100 pb-1.5">
-                                <span className="text-xs font-extrabold text-purple-900">
-                                  Meal #{mIdx + 1}: {meal.mealType}
+                  {/* TAB 3: DAILY BASIS STAFF CARDS */}
+                  {activeTab === 'daily' && (
+                    <div className="space-y-4">
+                      {dailyStaffList.map((item, idx) => {
+                        const matchedRole = dailyRolesList.find(r => r.role === item.role);
+                        return (
+                          <div key={item.id} className="bg-[#fbfcff] border border-[#e1e7f2] rounded-[15px] p-3.5 sm:p-4 space-y-3.5">
+                            <div className="flex items-center justify-between gap-2 bg-[#111827] text-white px-3 py-2 rounded-[9px]">
+                              <span className="text-xs font-extrabold truncate">👨‍🍳 Daily Staff {idx + 1}</span>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="bg-[#374151] text-white px-2 py-1 rounded-[7px] text-[9.5px] font-bold">
+                                  ₹{item.ratePerDay}/DAY
                                 </span>
-                                {dayItem.meals.length > 1 && (
+                                {dailyStaffList.length > 1 && (
                                   <button
                                     type="button"
-                                    onClick={() => removePartyMeal(dayItem.id, meal.id)}
-                                    className="text-rose-500 hover:text-rose-700 text-xs font-bold cursor-pointer"
+                                    onClick={() => removeDailyStaffCard(item.id)}
+                                    className="w-7 h-7 rounded-[7px] bg-[#fff0f0] text-[#dc3030] font-extrabold text-lg flex items-center justify-center hover:bg-rose-100 cursor-pointer"
                                   >
-                                    ✕ Remove Meal
+                                    ×
                                   </button>
                                 )}
                               </div>
+                            </div>
 
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                <div>
-                                  {renderDropdownTrigger('Meal Type', meal.mealType, partyMealTypesList, (val) => updatePartyMeal(dayItem.id, meal.id, { mealType: val }), false, false, 'purple')}
-                                </div>
+                            {renderDropdownTrigger(
+                              'Staff Role',
+                              item.role,
+                              dailyRolesList.map(r => r.role),
+                              (val) => updateDailyStaffCard(item.id, { role: val }),
+                              true,
+                              true,
+                              'indigo'
+                            )}
 
-                                <div>
-                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Serving Time</label>
-                                  <input
-                                    type="text"
-                                    value={meal.servingTime}
-                                    onChange={(e) => updatePartyMeal(dayItem.id, meal.id, { servingTime: e.target.value })}
-                                    placeholder="e.g. 08:00 PM"
-                                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
-                                  />
-                                </div>
+                            {matchedRole?.description && (
+                              <div className="p-2.5 bg-indigo-50/70 border border-indigo-200/60 rounded-xl text-indigo-950 text-xs font-medium flex items-center gap-2">
+                                <Info className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                                <span>{matchedRole.description}</span>
+                              </div>
+                            )}
 
-                                <div>
-                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Guests</label>
-                                  <input
-                                    type="number"
-                                    min={5}
-                                    max={500}
-                                    value={meal.guests}
-                                    onChange={(e) => updatePartyMeal(dayItem.id, meal.id, { guests: Math.max(5, parseInt(e.target.value, 10) || 20) })}
-                                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white font-bold"
-                                  />
-                                </div>
-
-                                <div>
-                                  {renderDropdownTrigger('Food Pref', meal.foodPreference, partyFoodPreferencesList, (val) => updatePartyMeal(dayItem.id, meal.id, { foodPreference: val }), false, false, 'purple')}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                              <div>
+                                <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                                  Number of Staff <span className="text-[#e52d35]">*</span>
+                                </label>
+                                <div className="flex items-center h-[46px] border border-[#dfe4ed] rounded-[11px] overflow-hidden bg-white">
+                                  <button
+                                    type="button"
+                                    onClick={() => updateDailyStaffCard(item.id, { count: Math.max(1, item.count - 1) })}
+                                    className="w-12 h-full bg-indigo-50 text-indigo-700 text-xl font-extrabold hover:bg-indigo-100 cursor-pointer"
+                                  >
+                                    −
+                                  </button>
+                                  <div className="flex-1 text-center font-extrabold text-[#172554] text-base">
+                                    {item.count}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateDailyStaffCard(item.id, { count: Math.min(20, item.count + 1) })}
+                                    className="w-12 h-full bg-indigo-50 text-indigo-700 text-xl font-extrabold hover:bg-indigo-100 cursor-pointer"
+                                  >
+                                    +
+                                  </button>
                                 </div>
                               </div>
 
-                              {/* Menu Choice: Now vs Later */}
-                              <div className="space-y-2 pt-1">
-                                <div className="flex items-center gap-3 text-xs font-bold">
-                                  <label className="flex items-center gap-1.5 cursor-pointer">
-                                    <input
-                                      type="radio"
-                                      name={`menu-choice-${meal.id}`}
-                                      checked={meal.menuChoice === 'now'}
-                                      onChange={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'now' })}
-                                      className="text-purple-600"
-                                    />
-                                    <span>Select Menu Now</span>
-                                  </label>
-                                  <label className="flex items-center gap-1.5 cursor-pointer">
-                                    <input
-                                      type="radio"
-                                      name={`menu-choice-${meal.id}`}
-                                      checked={meal.menuChoice === 'later'}
-                                      onChange={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'later' })}
-                                      className="text-purple-600"
-                                    />
-                                    <span>Select Later / On Call</span>
-                                  </label>
-                                </div>
-
-                                {meal.menuChoice === 'now' && (
-                                  <div className="space-y-2">
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {meal.selectedDishes.map(dish => (
-                                        <span 
-                                          key={dish}
-                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-purple-200 text-purple-900 shadow-2xs"
-                                        >
-                                          <span>{dish}</span>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              updatePartyMeal(dayItem.id, meal.id, {
-                                                selectedDishes: meal.selectedDishes.filter(d => d !== dish)
-                                              });
-                                            }}
-                                            className="text-slate-400 hover:text-rose-500 font-black ml-0.5"
-                                          >
-                                            ✕
-                                          </button>
-                                        </span>
-                                      ))}
-                                    </div>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => openDishCatalog(dayItem.id, meal.id, meal.selectedDishes)}
-                                      className="px-3.5 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                                    >
-                                      <Plus className="w-3.5 h-3.5" />
-                                      <span>{meal.selectedDishes.length > 0 ? 'Edit / Add Dishes' : 'Choose Dishes from Catalog'}</span>
-                                    </button>
-                                  </div>
-                                )}
+                              <div className="p-3 bg-indigo-50/60 rounded-[11px] border border-indigo-100 flex flex-col justify-center">
+                                <span className="text-[11px] font-bold text-indigo-600 uppercase">Subtotal ({item.days} day{item.days > 1 ? 's' : ''})</span>
+                                <span className="text-lg font-extrabold text-indigo-950">₹{item.ratePerDay * item.count * item.days}</span>
                               </div>
                             </div>
-                          ))}
 
-                          <button
-                            type="button"
-                            onClick={() => addPartyMealToDay(dayItem.id)}
-                            className="text-xs font-bold text-purple-700 hover:text-purple-900 underline flex items-center gap-1 cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>+ Add More Meal to Day {dIdx + 1}</span>
-                          </button>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-[12px] font-bold text-[#283653] mb-1">Start Date</label>
+                                <input
+                                  type="date"
+                                  value={item.startDate}
+                                  min={todayStr}
+                                  onChange={(e) => updateDailyStaffCard(item.id, { startDate: e.target.value })}
+                                  className="w-full h-[42px] px-2.5 rounded-[10px] border border-[#dfe4ed] text-xs font-semibold text-[#1d2942] bg-white focus:border-indigo-600 focus:outline-none"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[12px] font-bold text-[#283653] mb-1">End Date</label>
+                                <input
+                                  type="date"
+                                  value={item.endDate}
+                                  min={item.startDate}
+                                  onChange={(e) => updateDailyStaffCard(item.id, { endDate: e.target.value })}
+                                  className="w-full h-[42px] px-2.5 rounded-[10px] border border-[#dfe4ed] text-xs font-semibold text-[#1d2942] bg-white focus:border-indigo-600 focus:outline-none"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-[12px] font-bold text-[#283653] mb-1">Start Time</label>
+                                <input
+                                  type="text"
+                                  value={item.startTime}
+                                  onChange={(e) => updateDailyStaffCard(item.id, { startTime: e.target.value })}
+                                  placeholder="e.g. 10:00 AM"
+                                  className="w-full h-[42px] px-3 rounded-[10px] border border-[#dfe4ed] text-xs font-semibold text-[#1d2942] bg-white focus:border-indigo-600 focus:outline-none"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[12px] font-bold text-[#283653] mb-1">End Time</label>
+                                <input
+                                  type="text"
+                                  value={item.endTime}
+                                  onChange={(e) => updateDailyStaffCard(item.id, { endTime: e.target.value })}
+                                  placeholder="e.g. 06:00 PM"
+                                  className="w-full h-[42px] px-3 rounded-[10px] border border-[#dfe4ed] text-xs font-semibold text-[#1d2942] bg-white focus:border-indigo-600 focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={addDailyStaffCard}
+                        className="w-full py-3 rounded-[11px] border border-dashed border-indigo-400 bg-indigo-50/50 hover:bg-indigo-50 text-indigo-700 font-extrabold text-sm transition-colors cursor-pointer"
+                      >
+                        ＋ Add Another Staff Requirement
+                      </button>
+                    </div>
+                  )}
+
+                  {/* TAB 4: CHEF FOR PARTY EVENT DAYS & MEALS */}
+                  {activeTab === 'party' && (
+                    <div className="space-y-4">
+                      {partyDaysList.map((dayItem, dIdx) => (
+                        <div key={dayItem.id} className="bg-[#fbfcff] border border-[#e1e7f2] rounded-[15px] p-3.5 sm:p-4 space-y-3.5">
+                          <div className="flex items-center justify-between gap-2 bg-[#111827] text-white px-3 py-2 rounded-[9px]">
+                            <span className="text-xs font-extrabold truncate">🎉 Event Day {dIdx + 1}</span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="bg-[#374151] text-white px-2 py-1 rounded-[7px] text-[9.5px] font-bold">
+                                DAY {dIdx + 1}
+                              </span>
+                              {partyDaysList.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removePartyDay(dayItem.id)}
+                                  className="w-7 h-7 rounded-[7px] bg-[#fff0f0] text-[#dc3030] font-extrabold text-lg flex items-center justify-center hover:bg-rose-100 cursor-pointer"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {renderDropdownTrigger(
+                              'Occasion',
+                              dayItem.occasion,
+                              partyOccasionsList,
+                              (val) => setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, occasion: val } : d)),
+                              true,
+                              true,
+                              'purple'
+                            )}
+                            <div>
+                              <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                                Event Date <span className="text-[#e52d35]">*</span>
+                              </label>
+                              <input
+                                type="date"
+                                value={dayItem.date}
+                                min={todayStr}
+                                onChange={(e) => setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, date: e.target.value } : d))}
+                                className="w-full h-[46px] px-3 rounded-[11px] border border-[#dfe4ed] text-sm font-semibold text-[#1d2942] bg-white focus:border-purple-600 focus:outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Meals */}
+                          <div className="space-y-3">
+                            {dayItem.meals.map((meal, mIdx) => (
+                              <div key={meal.id} className="p-3 bg-white rounded-xl border border-purple-200/80 space-y-3">
+                                <div className="flex items-center justify-between border-b border-purple-100 pb-1.5">
+                                  <span className="text-xs font-extrabold text-purple-900">
+                                    🍽️ Meal #{mIdx + 1}: {meal.mealType}
+                                  </span>
+                                  {dayItem.meals.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => removePartyMeal(dayItem.id, meal.id)}
+                                      className="text-rose-500 hover:text-rose-700 text-xs font-bold cursor-pointer"
+                                    >
+                                      ✕ Remove
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {renderDropdownTrigger(
+                                    'Meal Type',
+                                    meal.mealType,
+                                    partyMealTypesList,
+                                    (val) => updatePartyMeal(dayItem.id, meal.id, { mealType: val }),
+                                    false,
+                                    false,
+                                    'purple'
+                                  )}
+                                  {renderDropdownTrigger(
+                                    'Food Preference',
+                                    meal.foodPreference,
+                                    partyFoodPreferencesList,
+                                    (val) => updatePartyMeal(dayItem.id, meal.id, { foodPreference: val }),
+                                    false,
+                                    false,
+                                    'purple'
+                                  )}
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                  <div>
+                                    <label className="block text-[12px] font-bold text-[#283653] mb-1">Serving Time</label>
+                                    <input
+                                      type="text"
+                                      value={meal.servingTime}
+                                      onChange={(e) => updatePartyMeal(dayItem.id, meal.id, { servingTime: e.target.value })}
+                                      placeholder="e.g. 08:00 PM"
+                                      className="w-full h-[42px] px-3 rounded-[10px] border border-[#dfe4ed] text-xs font-semibold text-[#1d2942] bg-white focus:border-purple-600 focus:outline-none"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[12px] font-bold text-[#283653] mb-1">Guests</label>
+                                    <div className="flex items-center h-[42px] border border-[#dfe4ed] rounded-[10px] overflow-hidden bg-white">
+                                      <button
+                                        type="button"
+                                        onClick={() => updatePartyMeal(dayItem.id, meal.id, { guests: Math.max(5, meal.guests - 5) })}
+                                        className="w-9 h-full bg-purple-50 text-purple-700 font-extrabold hover:bg-purple-100 cursor-pointer"
+                                      >
+                                        −
+                                      </button>
+                                      <div className="flex-1 text-center font-extrabold text-[#172554] text-xs">
+                                        {meal.guests}
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => updatePartyMeal(dayItem.id, meal.id, { guests: Math.min(500, meal.guests + 5) })}
+                                        className="w-9 h-full bg-purple-50 text-purple-700 font-extrabold hover:bg-purple-100 cursor-pointer"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                  <div className="flex items-center gap-4 text-xs font-bold text-[#283653]">
+                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                      <input
+                                        type="radio"
+                                        checked={meal.menuChoice === 'now'}
+                                        onChange={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'now' })}
+                                        className="accent-purple-700"
+                                      />
+                                      <span>Choose Dishes Now</span>
+                                    </label>
+                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                      <input
+                                        type="radio"
+                                        checked={meal.menuChoice === 'later'}
+                                        onChange={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'later' })}
+                                        className="accent-purple-700"
+                                      />
+                                      <span>Decide Later</span>
+                                    </label>
+                                  </div>
+
+                                  {meal.menuChoice === 'now' && (
+                                    <div className="space-y-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => openDishCatalog(dayItem.id, meal.id, meal.selectedDishes)}
+                                        className="w-full py-2 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                                      >
+                                        <Utensils className="w-3.5 h-3.5" />
+                                        <span>Select Dishes ({meal.selectedDishes.length} Selected)</span>
+                                      </button>
+                                      {meal.selectedDishes.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {meal.selectedDishes.map(dish => (
+                                            <span
+                                              key={dish}
+                                              className="px-2 py-0.5 bg-purple-50 border border-purple-200 rounded-md text-[11px] font-bold text-purple-900 flex items-center gap-1"
+                                            >
+                                              {dish}
+                                              <button
+                                                type="button"
+                                                onClick={() => updatePartyMeal(dayItem.id, meal.id, {
+                                                  selectedDishes: meal.selectedDishes.filter(d => d !== dish)
+                                                })}
+                                                className="text-rose-500 hover:text-rose-700 ml-0.5"
+                                              >
+                                                ×
+                                              </button>
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+
+                            <button
+                              type="button"
+                              onClick={() => addPartyMealToDay(dayItem.id)}
+                              className="w-full py-2 rounded-lg border border-dashed border-purple-300 bg-purple-50/40 hover:bg-purple-50 text-purple-700 font-bold text-xs cursor-pointer"
+                            >
+                              + Add Another Meal to Day {dIdx + 1}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
 
-                    <button
-                      type="button"
-                      onClick={addPartyDay}
-                      className="w-full py-2.5 rounded-xl border-2 border-dashed border-purple-300 hover:border-purple-500 bg-purple-50/40 hover:bg-purple-50 text-purple-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>+ Add Event Day</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={addPartyDay}
+                        className="w-full py-3 rounded-[11px] border border-dashed border-purple-400 bg-purple-50/50 hover:bg-purple-50 text-purple-700 font-extrabold text-sm transition-colors cursor-pointer"
+                      >
+                        ＋ Add Another Event Day
+                      </button>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* ===================================================== */}
+              {/* STEP 3: ADDITIONAL DETAILS / ADD-ONS                  */}
+              {/* ===================================================== */}
+              {currentStep === 3 && (
+                <section className="bg-white border border-[#e5eaf2] rounded-[20px] p-4 sm:p-5 shadow-[0_8px_30px_rgba(28,48,95,0.06)] space-y-4 animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between border-b border-[#e5eaf2] pb-3">
+                    <h3 className="text-[16px] sm:text-[17px] font-extrabold text-[#172554]">
+                      {activeTab === 'party' ? 'Add-ons & Coupon' : 'Additional Details'}
+                    </h3>
+                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${tabTheme.tagBg}`}>
+                      STEP 03 / 04
+                    </span>
                   </div>
 
-                  {/* 3. Add-Ons */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-3">
-                    <h4 className="text-[14px] font-black text-slate-800 tracking-tight">
-                      3. Add-Ons &amp; Kitchen Equipment
-                    </h4>
+                  {/* COMMERCIAL & DOMESTIC STEP 3 */}
+                  {(activeTab === 'commercial' || activeTab === 'homecook') && (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {renderDropdownTrigger(
+                          'Joining Type',
+                          activeTab === 'commercial' ? cJoining : dJoining,
+                          joiningTypeOptions,
+                          (val) => activeTab === 'commercial' ? setCJoining(val) : setDJoining(val),
+                          true,
+                          false,
+                          tabTheme.colorKey
+                        )}
+                        {renderDropdownTrigger(
+                          'Leave in a Month',
+                          activeTab === 'commercial' ? cLeave : dLeave,
+                          leaveOptionsList,
+                          (val) => activeTab === 'commercial' ? setCLeave(val) : setDLeave(val),
+                          true,
+                          false,
+                          tabTheme.colorKey
+                        )}
+                      </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold text-slate-800">
-                      <label className="p-3 rounded-xl border border-slate-200 bg-slate-50/40 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50">
-                        <input
-                          type="checkbox"
-                          checked={partyBurnerStove}
-                          onChange={(e) => setPartyBurnerStove(e.target.checked)}
-                          className="w-4 h-4 text-purple-600 rounded cursor-pointer"
-                        />
-                        <div className="flex-1">
-                          <div>Commercial Burner / Stove</div>
-                          <span className="text-[11px] text-slate-500 font-medium">₹350 per day</span>
-                        </div>
-                      </label>
-
-                      <label className="p-3 rounded-xl border border-slate-200 bg-slate-50/40 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50">
-                        <input
-                          type="checkbox"
-                          checked={partyCrockery}
-                          onChange={(e) => setPartyCrockery(e.target.checked)}
-                          className="w-4 h-4 text-purple-600 rounded cursor-pointer"
-                        />
-                        <div className="flex-1">
-                          <div>Crockery &amp; Cutlery Set</div>
-                          <span className="text-[11px] text-slate-500 font-medium">₹500 per day</span>
-                        </div>
-                      </label>
-
-                      <label className="p-3 rounded-xl border border-slate-200 bg-slate-50/40 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50">
-                        <input
-                          type="checkbox"
-                          checked={partyKitchenCleaner}
-                          onChange={(e) => setPartyKitchenCleaner(e.target.checked)}
-                          className="w-4 h-4 text-purple-600 rounded cursor-pointer"
-                        />
-                        <div className="flex-1">
-                          <div>Kitchen Cleaner / Helper</div>
-                          <span className="text-[11px] text-slate-500 font-medium">₹400 per day</span>
-                        </div>
-                      </label>
-
-                      <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/40 flex items-center justify-between">
-                        <label className="flex items-center gap-2.5 cursor-pointer">
+                      {activeTab === 'commercial' && (
+                        <label className="flex items-center justify-between p-3.5 bg-[#f5f7fc] rounded-[11px] border border-[#e5eaf2] cursor-pointer">
+                          <div>
+                            <span className="text-[13px] font-bold text-[#172554] block">Mark as Urgent</span>
+                            <span className="text-[11px] text-[#778198]">Urgent tag prioritizes staff shortlisting.</span>
+                          </div>
                           <input
                             type="checkbox"
-                            checked={partyWaiterStaff}
-                            onChange={(e) => setPartyWaiterStaff(e.target.checked)}
-                            className="w-4 h-4 text-purple-600 rounded cursor-pointer"
+                            checked={cIsUrgent}
+                            onChange={(e) => setCIsUrgent(e.target.checked)}
+                            className="w-5 h-5 accent-[#315bea] rounded cursor-pointer"
                           />
-                          <div>
-                            <div>Serving Waiter Staff</div>
-                            <span className="text-[11px] text-slate-500 font-medium">₹600 / waiter</span>
-                          </div>
                         </label>
-                        {partyWaiterStaff && (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setPartyWaiterCount(Math.max(1, partyWaiterCount - 1))}
-                              className="w-6 h-6 rounded bg-white border border-slate-300 font-bold text-xs cursor-pointer"
-                            >
-                              -
+                      )}
+
+                      <div>
+                        <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                          Additional Instructions
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={activeTab === 'commercial' ? cNotes : dNotes}
+                          onChange={(e) => activeTab === 'commercial' ? setCNotes(e.target.value) : setDNotes(e.target.value)}
+                          placeholder="Any specific requirements, skills, or other details..."
+                          className="w-full p-3 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-[#315bea] focus:outline-none focus:ring-3 focus:ring-[#315bea]/10 resize-y min-h-[85px]"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {/* DAILY BASIS STEP 3 */}
+                  {activeTab === 'daily' && (
+                    <>
+                      <div>
+                        <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                          Menu / Work Instructions
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={dailyNotes}
+                          onChange={(e) => setDailyNotes(e.target.value)}
+                          placeholder="Enter dishes to prepare or duties / instructions..."
+                          className="w-full p-3 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-indigo-600 focus:outline-none resize-y min-h-[85px]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                          Apply Promo / Coupon Code
+                        </label>
+                        {dailyAppliedCoupon ? (
+                          <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-[11px]">
+                            <div className="flex items-center gap-2">
+                              <Tag className="w-4 h-4 text-emerald-600" />
+                              <span className="text-xs font-extrabold text-emerald-900">
+                                {dailyAppliedCoupon} Applied (−₹{dailyDiscountAmount})
+                              </span>
+                            </div>
+                            <button type="button" onClick={handleRemoveDailyCoupon} className="text-xs font-bold text-rose-600 cursor-pointer">
+                              Remove
                             </button>
-                            <span className="font-extrabold text-xs">{partyWaiterCount}</span>
+                          </div>
+                        ) : (
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={dailyCouponInput}
+                              onChange={(e) => setDailyCouponInput(e.target.value)}
+                              placeholder="Enter code (e.g. FIRST50)"
+                              className="flex-1 h-[44px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-xs font-bold uppercase tracking-wider text-[#1d2942] bg-white focus:outline-none focus:border-indigo-600"
+                            />
                             <button
                               type="button"
-                              onClick={() => setPartyWaiterCount(partyWaiterCount + 1)}
-                              className="w-6 h-6 rounded bg-purple-100 text-purple-800 font-bold text-xs cursor-pointer"
+                              onClick={() => handleApplyDailyCoupon(dailyCouponInput)}
+                              className="px-4 h-[44px] rounded-[11px] bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs cursor-pointer"
                             >
-                              +
+                              Apply
                             </button>
                           </div>
                         )}
                       </div>
-                    </div>
-                  </div>
+                    </>
+                  )}
 
-                  {/* 4. Apply Coupon */}
-                  <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-3">
-                    <h4 className="text-[14px] font-black text-slate-800 tracking-tight">
-                      4. Apply Coupon / Promo Code
-                    </h4>
-                    {partyAppliedCoupon ? (
-                      <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs font-bold text-emerald-800">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="w-4 h-4 text-emerald-600" />
-                          <span>Coupon "{partyAppliedCoupon}" Applied! (Saved ₹{partyDiscountAmount})</span>
+                  {/* PARTY STEP 3 */}
+                  {activeTab === 'party' && (
+                    <>
+                      <div>
+                        <label className="block text-[13px] font-bold text-[#283653] mb-2">
+                          Optional Party Add-ons
+                        </label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyBurnerStove ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                            <input type="checkbox" checked={partyBurnerStove} onChange={(e) => setPartyBurnerStove(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                            <span>🔥 Burner &amp; Stove (+₹350)</span>
+                          </label>
+
+                          <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyCrockery ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                            <input type="checkbox" checked={partyCrockery} onChange={(e) => setPartyCrockery(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                            <span>🍽️ Crockery &amp; Serving (+₹500)</span>
+                          </label>
+
+                          <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyKitchenCleaner ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                            <input type="checkbox" checked={partyKitchenCleaner} onChange={(e) => setPartyKitchenCleaner(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                            <span>🧹 Kitchen Cleaner (+₹400)</span>
+                          </label>
+
+                          <div className={`p-3 rounded-[10px] border text-xs font-bold space-y-2 ${partyWaiterStaff ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                            <label className="flex items-center gap-2.5 cursor-pointer">
+                              <input type="checkbox" checked={partyWaiterStaff} onChange={(e) => setPartyWaiterStaff(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                              <span>🤵 Waiter Staff (₹600/each)</span>
+                            </label>
+                            {partyWaiterStaff && (
+                              <div className="flex items-center gap-2 pt-1">
+                                <span className="text-[11px] text-purple-800">Count:</span>
+                                <button type="button" onClick={() => setPartyWaiterCount(Math.max(1, partyWaiterCount - 1))} className="w-6 h-6 rounded bg-white border border-purple-300 font-bold">−</button>
+                                <span className="font-extrabold px-1">{partyWaiterCount}</span>
+                                <button type="button" onClick={() => setPartyWaiterCount(Math.min(15, partyWaiterCount + 1))} className="w-6 h-6 rounded bg-white border border-purple-300 font-bold">+</button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={handleRemovePartyCoupon}
-                          className="text-rose-600 hover:text-rose-800 text-xs font-bold underline cursor-pointer"
-                        >
-                          Remove
-                        </button>
                       </div>
-                    ) : (
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={partyCouponInput}
-                          onChange={(e) => setPartyCouponInput(e.target.value)}
-                          placeholder="Enter Promo Code"
-                          className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase tracking-wider focus:outline-none focus:border-purple-600 bg-slate-50/50"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleApplyPartyCoupon(partyCouponInput)}
-                          className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition-colors cursor-pointer"
-                        >
-                          Apply
-                        </button>
+
+                      <div>
+                        <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                          Apply Party Coupon Code
+                        </label>
+                        {partyAppliedCoupon ? (
+                          <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-[11px]">
+                            <div className="flex items-center gap-2">
+                              <Tag className="w-4 h-4 text-emerald-600" />
+                              <span className="text-xs font-extrabold text-emerald-900">
+                                {partyAppliedCoupon} Applied (−₹{partyDiscountAmount})
+                              </span>
+                            </div>
+                            <button type="button" onClick={handleRemovePartyCoupon} className="text-xs font-bold text-rose-600 cursor-pointer">
+                              Remove
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={partyCouponInput}
+                              onChange={(e) => setPartyCouponInput(e.target.value)}
+                              placeholder="Enter code (PARTY10 or FESTIVE500)"
+                              className="flex-1 h-[44px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-xs font-bold uppercase tracking-wider text-[#1d2942] bg-white focus:outline-none focus:border-purple-600"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleApplyPartyCoupon(partyCouponInput)}
+                              className="px-4 h-[44px] rounded-[11px] bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs cursor-pointer"
+                            >
+                              Apply
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleApplyPartyCoupon('PARTY10')}
-                        className="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 font-bold text-[11px] hover:bg-purple-100 cursor-pointer"
-                      >
-                        PARTY10 (10% OFF)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleApplyPartyCoupon('FESTIVE500')}
-                        className="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 font-bold text-[11px] hover:bg-purple-100 cursor-pointer"
-                      >
-                        FESTIVE500 (Flat ₹500 OFF)
-                      </button>
-                    </div>
+                    </>
+                  )}
+                </section>
+              )}
+
+              {/* ===================================================== */}
+              {/* STEP 4: REVIEW & POST                                 */}
+              {/* ===================================================== */}
+              {currentStep === 4 && (
+                <section className="bg-white border border-[#e5eaf2] rounded-[20px] p-4 sm:p-5 shadow-[0_8px_30px_rgba(28,48,95,0.06)] space-y-4 animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between border-b border-[#e5eaf2] pb-3">
+                    <h3 className="text-[16px] sm:text-[17px] font-extrabold text-[#172554]">Review &amp; Post</h3>
+                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${tabTheme.tagBg}`}>
+                      STEP 04 / 04
+                    </span>
                   </div>
 
-                  {/* 5. Financial Summary */}
-                  <div className="bg-purple-50/70 rounded-2xl p-4 sm:p-5 border border-purple-200 space-y-2 text-xs font-medium text-slate-700">
-                    <h4 className="text-sm font-black text-purple-950 mb-2">Financial Summary</h4>
-                    <div className="flex justify-between">
-                      <span>Guests Cooking Charges ({totalPartyGuests} guests @ ₹{perGuestCookingRate}):</span>
-                      <span className="font-bold text-slate-900">₹{partyGuestCookingCharge}</span>
-                    </div>
-                    {partyDishesCookingCharge > 0 && (
-                      <div className="flex justify-between">
-                        <span>Extra Dishes Cooking Charges:</span>
-                        <span className="font-bold text-slate-900">₹{partyDishesCookingCharge}</span>
-                      </div>
+                  {/* Personal Details Summary */}
+                  <SummaryGroup title="👤 Personal Details">
+                    <SummaryRow
+                      label="Name"
+                      value={
+                        activeTab === 'commercial' ? cName
+                        : activeTab === 'homecook' ? dName
+                        : activeTab === 'daily' ? dailyName
+                        : partyName
+                      }
+                    />
+                    <SummaryRow
+                      label="Mobile"
+                      value={`+91 ${
+                        activeTab === 'commercial' ? cPhone
+                        : activeTab === 'homecook' ? dPhone
+                        : activeTab === 'daily' ? dailyPhone
+                        : partyPhone
+                      }`}
+                    />
+                    {(activeTab === 'commercial' || (activeTab === 'daily' && dailyHiringPurpose === 'Commercial Outlet')) && (
+                      <SummaryRow label="Outlet Name" value={activeTab === 'commercial' ? cOutlet : dailyOutlet} />
                     )}
-                    {partyAddOnsCharge > 0 && (
-                      <div className="flex justify-between">
-                        <span>Add-Ons &amp; Kitchen Helpers:</span>
-                        <span className="font-bold text-slate-900">₹{partyAddOnsCharge}</span>
-                      </div>
-                    )}
-                    {partyDiscountAmount > 0 && (
-                      <div className="flex justify-between text-emerald-700 font-bold">
-                        <span>Coupon Discount:</span>
-                        <span>-₹{partyDiscountAmount}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span>GST (18%):</span>
-                      <span className="font-bold text-slate-900">₹{partyGst}</span>
-                    </div>
-                    <div className="pt-2 border-t border-purple-200/80 flex justify-between text-sm font-black text-slate-900">
-                      <span>Total Amount:</span>
-                      <span className="text-base text-purple-900">₹{partyTotalAmount}</span>
-                    </div>
-                    <div className="p-2.5 bg-purple-100/80 rounded-xl flex justify-between text-xs font-black text-purple-950 mt-1">
-                      <span>Advance Payable (25%):</span>
-                      <span className="text-sm font-extrabold text-purple-800">₹{partyAdvancePayable}</span>
-                    </div>
-                  </div>
+                    <SummaryRow
+                      label="Location"
+                      value={`${
+                        activeTab === 'commercial' ? cCity : activeTab === 'homecook' ? dCity : activeTab === 'daily' ? dailyCity : partyCity
+                      }, ${
+                        activeTab === 'commercial' ? cState : activeTab === 'homecook' ? dState : activeTab === 'daily' ? dailyState : partyState
+                      }`}
+                    />
+                    <SummaryRow
+                      label="Address"
+                      value={
+                        activeTab === 'commercial' ? cAddress
+                        : activeTab === 'homecook' ? dAddress
+                        : activeTab === 'daily' ? dailyAddress
+                        : partyAddress
+                      }
+                    />
+                  </SummaryGroup>
 
-                  {/* Party Submit Button */}
-                  <div className="pt-2 sticky bottom-0 bg-[#F5F6FC] py-3 z-10">
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={handleSubmitBooking}
-                      className="w-full py-3.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Processing Booking...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Pay 25% Booking Amount (₹{partyAdvancePayable})</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
+                  {/* Commercial Staff Summaries */}
+                  {activeTab === 'commercial' && (
+                    <>
+                      {commercialStaffList.map((s, idx) => (
+                        <SummaryGroup key={s.id} title={`👨‍🍳 Staff Requirement ${idx + 1}`}>
+                          <SummaryRow label="Category" value={s.category} />
+                          <SummaryRow label="Position" value={s.title} />
+                          <SummaryRow label="Number of Staff" value={String(s.openings)} />
+                          <SummaryRow label="Experience" value={s.isExpCustom ? (s.expCustomVal || s.experience) : s.experience} />
+                          <SummaryRow label="Salary" value={s.isSalaryCustom ? (s.salaryCustomVal || s.salary) : s.salary} />
+                        </SummaryGroup>
+                      ))}
+                      <SummaryGroup title="📋 Additional Details">
+                        <SummaryRow label="Joining Type" value={cJoining} />
+                        <SummaryRow label="Leave Policy" value={cLeave} />
+                        <SummaryRow label="Urgent" value={cIsUrgent ? 'Yes (Priority)' : 'No'} />
+                        <SummaryRow label="Instructions" value={cNotes || 'None'} />
+                      </SummaryGroup>
+                    </>
+                  )}
+
+                  {/* Domestic Staff Summaries */}
+                  {activeTab === 'homecook' && (
+                    <>
+                      {domesticStaffList.map((s, idx) => (
+                        <SummaryGroup key={s.id} title={`🏠 Domestic Staff ${idx + 1}`}>
+                          <SummaryRow label="Cook Preference" value={s.cookPreference} />
+                          <SummaryRow label="Gender Preference" value={s.genderPreference} />
+                          <SummaryRow label="Family Members" value={s.familyMembers} />
+                          <SummaryRow label="Food Preference" value={s.foodPreference} />
+                          <SummaryRow label="Service Duration" value={s.serviceDuration} />
+                        </SummaryGroup>
+                      ))}
+                      <SummaryGroup title="📋 Additional Details">
+                        <SummaryRow label="Joining Type" value={dJoining} />
+                        <SummaryRow label="Leave Policy" value={dLeave} />
+                        <SummaryRow label="Instructions" value={dNotes || 'None'} />
+                      </SummaryGroup>
+                    </>
+                  )}
+
+                  {/* Daily Basis Summary */}
+                  {activeTab === 'daily' && (
+                    <>
+                      {dailyStaffList.map((s, idx) => (
+                        <SummaryGroup key={s.id} title={`👨‍🍳 Daily Staff ${idx + 1}`}>
+                          <SummaryRow label="Role" value={s.role} />
+                          <SummaryRow label="Staff Count" value={`${s.count} Staff × ${s.days} Day(s)`} />
+                          <SummaryRow label="Dates" value={`${s.startDate} to ${s.endDate}`} />
+                          <SummaryRow label="Timing" value={`${s.startTime} – ${s.endTime}`} />
+                          <SummaryRow label="Charges" value={`₹${s.ratePerDay * s.count * s.days}`} />
+                        </SummaryGroup>
+                      ))}
+                    </>
+                  )}
+
+                  {/* Party Summary */}
+                  {activeTab === 'party' && (
+                    <>
+                      {partyDaysList.map((d, idx) => (
+                        <SummaryGroup key={d.id} title={`🎉 Event Day ${idx + 1} (${d.occasion})`}>
+                          <SummaryRow label="Event Date" value={d.date} />
+                          <SummaryRow
+                            label="Meals"
+                            value={d.meals.map(m => `${m.mealType} (${m.guests} Guests, ${m.foodPreference})`).join(' • ')}
+                          />
+                        </SummaryGroup>
+                      ))}
+                    </>
+                  )}
+
+                  {/* FEE BOX */}
+                  {(activeTab === 'commercial' || activeTab === 'homecook') ? (
+                    <div className="p-4 bg-[#f1f5ff] rounded-[14px] border border-[#dfe7ff] space-y-2">
+                      <div className="font-extrabold text-[#172554] text-sm">Hiring Registration Fee</div>
+                      <div className="flex justify-between text-xs text-[#283653]">
+                        <span>Registration Fee</span>
+                        <strong>₹299</strong>
+                      </div>
+                      <div className="flex justify-between text-xs text-[#283653]">
+                        <span>GST</span>
+                        <strong>Included</strong>
+                      </div>
+                      <hr className="border-[#dbe3f5]" />
+                      <div className="flex justify-between items-center text-[18px] font-extrabold text-[#315bea]">
+                        <span>Total Payable</span>
+                        <span>₹299</span>
+                      </div>
+                      <p className="text-[11px] text-[#778198]">One-time, non-adjustable registration fee.</p>
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-[#f1f5ff] rounded-[14px] border border-[#dfe7ff] space-y-2">
+                      <div className="font-extrabold text-[#172554] text-sm">Booking Payment Summary</div>
+                      <div className="flex justify-between text-xs text-[#283653]">
+                        <span>{activeTab === 'daily' ? 'Staff Charges' : 'Cooking & Add-ons'}</span>
+                        <strong>₹{activeTab === 'daily' ? dailyStaffTotal : partySubtotal}</strong>
+                      </div>
+                      {(activeTab === 'daily' ? dailyDiscountAmount : partyDiscountAmount) > 0 && (
+                        <div className="flex justify-between text-xs text-[#16a36a] font-bold">
+                          <span>Discount</span>
+                          <span>−₹{activeTab === 'daily' ? dailyDiscountAmount : partyDiscountAmount}</span>
+                        </div>
                       )}
-                    </button>
-                  </div>
-                </div>
+                      <div className="flex justify-between text-xs text-[#283653]">
+                        <span>GST (18%)</span>
+                        <strong>₹{activeTab === 'daily' ? dailyGst : partyGst}</strong>
+                      </div>
+                      <div className="flex justify-between text-sm font-extrabold text-[#172554] pt-1 border-t border-[#dbe3f5]">
+                        <span>Total Amount</span>
+                        <span>₹{activeTab === 'daily' ? dailyTotalAmount : partyTotalAmount}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-[17px] font-extrabold text-[#315bea] pt-1">
+                        <span>Advance Payable (25%)</span>
+                        <span>₹{activeTab === 'daily' ? dailyAdvancePayable : partyAdvancePayable}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Consent Checkbox */}
+                  <label className="flex items-start gap-2.5 text-xs text-[#283653] leading-relaxed cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(e) => setTermsAccepted(e.target.checked)}
+                      className="w-4 h-4 mt-0.5 accent-[#315bea] shrink-0 cursor-pointer"
+                    />
+                    <span>
+                      I confirm that the information provided is correct and agree to ZomoCook&apos;s terms, conditions and registration fee policy.
+                    </span>
+                  </label>
+                </section>
               )}
             </>
           )}
         </div>
+
+        {/* STICKY BOTTOM NAVIGATION (MATCHING .bottom-nav) */}
+        {!bookingSuccess && (
+          <div className="px-4 py-3 bg-white/95 backdrop-blur-md border-t border-[#e5eaf2] flex items-center justify-end gap-2.5 shrink-0">
+            {currentStep > 1 && (
+              <button
+                type="button"
+                onClick={handlePrevStep}
+                className="px-4 py-2.5 rounded-[11px] bg-white border border-[#e5eaf2] text-[#53617a] font-bold text-sm hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-1"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleNextStep}
+              className={`min-w-[140px] px-5 py-2.5 rounded-[11px] ${tabTheme.accentGrad} text-white font-bold text-sm shadow-[0_5px_13px_rgba(49,91,234,0.22)] hover:opacity-95 transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5`}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Processing...</span>
+                </>
+              ) : currentStep < 4 ? (
+                <>
+                  <span>Continue</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              ) : (
+                <>
+                  <span>
+                    {activeTab === 'commercial' || activeTab === 'homecook'
+                      ? 'Submit & Pay ₹299'
+                      : `Pay 25% (₹${activeTab === 'daily' ? dailyAdvancePayable : partyAdvancePayable})`}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
-
-      {/* ========================================================= */}
-      {/* PREVIEW MODAL (MATCHING _showJobPreviewModal IN APP)      */}
-      {/* ========================================================= */}
-      {showPreviewModal && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-blue-700" />
-                <h3 className="font-extrabold text-slate-900 text-base">{previewTitle}</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPreviewModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-600 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 divide-y divide-slate-100 text-xs">
-              {previewDetails.map((item, idx) => (
-                <div key={idx} className="py-2.5 flex justify-between gap-4">
-                  <span className="font-bold text-slate-500 shrink-0">{item.label}</span>
-                  <span className="font-extrabold text-slate-900 text-right break-words">{item.value}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowPreviewModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer"
-              >
-                Back to Edit
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleSubmitBooking}
-                className="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
-              >
-                {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                <span>Confirm &amp; Post Job (₹299)</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* DAILY STAFF SUMMARY MODAL                                 */}
-      {/* ========================================================= */}
-      {showDailySummaryModal && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-indigo-50">
-              <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-indigo-700" />
-                <h3 className="font-extrabold text-indigo-950 text-base">Complete Daily Staff Summary</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDailySummaryModal(false)}
-                className="w-7 h-7 rounded-full bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center text-indigo-800 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 text-xs">
-              <div className="p-3 bg-slate-50 rounded-xl border space-y-1">
-                <div className="flex justify-between font-bold text-slate-600">
-                  <span>Hiring Purpose:</span>
-                  <span className="text-slate-900">{dailyHiringPurpose}</span>
-                </div>
-                <div className="flex justify-between font-bold text-slate-600">
-                  <span>Contact:</span>
-                  <span className="text-slate-900">{dailyName} ({dailyPhone})</span>
-                </div>
-                <div className="flex justify-between font-bold text-slate-600">
-                  <span>Location:</span>
-                  <span className="text-slate-900 text-right">{dailyCity}, {dailyState}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="font-extrabold text-slate-800 block text-xs uppercase tracking-wider">
-                  Configured Staff ({dailyStaffList.length})
-                </span>
-                {dailyStaffList.map((s, idx) => (
-                  <div key={s.id} className="p-3 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-1">
-                    <div className="flex justify-between font-extrabold text-indigo-950">
-                      <span>#{idx + 1} {s.role}</span>
-                      <span>₹{s.ratePerDay * s.count * s.days}</span>
-                    </div>
-                    <div className="text-[11px] text-slate-600 flex justify-between">
-                      <span>Count: {s.count} • Days: {s.days}</span>
-                      <span>Timing: {s.startTime} - {s.endTime}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="p-3.5 bg-indigo-50 rounded-xl border border-indigo-200 font-bold space-y-1 text-slate-800">
-                <div className="flex justify-between">
-                  <span>Staff Total:</span>
-                  <span>₹{dailyStaffTotal}</span>
-                </div>
-                {dailyDiscountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>Discount:</span>
-                    <span>-₹{dailyDiscountAmount}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span>GST (18%):</span>
-                  <span>₹{dailyGst}</span>
-                </div>
-                <div className="pt-2 border-t border-indigo-200 flex justify-between text-sm font-black text-indigo-950">
-                  <span>Total Amount:</span>
-                  <span>₹{dailyTotalAmount}</span>
-                </div>
-                <div className="flex justify-between text-indigo-800 text-xs pt-1 font-black">
-                  <span>Advance 25%:</span>
-                  <span>₹{dailyAdvancePayable}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowDailySummaryModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleSubmitBooking}
-                className="px-5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
-              >
-                {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                <span>Pay 25% Advance (₹{dailyAdvancePayable})</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================= */}
       {/* PARTY DISH CATALOG SELECTION MODAL                        */}
@@ -3379,7 +2852,6 @@ export default function HotelStaffHiringModal({
               </button>
             </div>
 
-            {/* Filter & Search Bar */}
             <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 space-y-2.5">
               <div className="flex gap-2">
                 <div className="relative flex-1">
@@ -3389,62 +2861,26 @@ export default function HotelStaffHiringModal({
                     value={catalogSearch}
                     onChange={(e) => setCatalogSearch(e.target.value)}
                     placeholder="Search dishes (e.g. Paneer, Biryani, Naan)..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-purple-600 bg-white"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-purple-600 bg-white"
                   />
                 </div>
                 <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setCatalogFoodTypeFilter('all')}
-                    className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${catalogFoodTypeFilter === 'all' ? 'bg-purple-600 text-white' : 'text-slate-600'}`}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCatalogFoodTypeFilter('veg')}
-                    className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${catalogFoodTypeFilter === 'veg' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
-                  >
-                    Veg
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCatalogFoodTypeFilter('nonveg')}
-                    className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${catalogFoodTypeFilter === 'nonveg' ? 'bg-rose-600 text-white' : 'text-slate-600'}`}
-                  >
-                    Non-Veg
-                  </button>
+                  <button type="button" onClick={() => setCatalogFoodTypeFilter('all')} className={`px-2.5 py-1 rounded-lg cursor-pointer ${catalogFoodTypeFilter === 'all' ? 'bg-purple-600 text-white' : 'text-slate-600'}`}>All</button>
+                  <button type="button" onClick={() => setCatalogFoodTypeFilter('veg')} className={`px-2.5 py-1 rounded-lg cursor-pointer ${catalogFoodTypeFilter === 'veg' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>Veg</button>
+                  <button type="button" onClick={() => setCatalogFoodTypeFilter('nonveg')} className={`px-2.5 py-1 rounded-lg cursor-pointer ${catalogFoodTypeFilter === 'nonveg' ? 'bg-rose-600 text-white' : 'text-slate-600'}`}>Non-Veg</button>
                 </div>
               </div>
 
-              {/* Cuisine Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setCatalogCuisineFilter('all')}
-                  className={`px-3 py-1 rounded-lg whitespace-nowrap cursor-pointer ${
-                    catalogCuisineFilter === 'all' ? 'bg-purple-700 text-white' : 'bg-white border text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  All Cuisines
-                </button>
+                <button type="button" onClick={() => setCatalogCuisineFilter('all')} className={`px-3 py-1 rounded-lg whitespace-nowrap cursor-pointer ${catalogCuisineFilter === 'all' ? 'bg-purple-700 text-white' : 'bg-white border text-slate-700'}`}>All Cuisines</button>
                 {primaryCuisineList.map(c => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setCatalogCuisineFilter(c.id)}
-                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap cursor-pointer flex items-center gap-1 ${
-                      catalogCuisineFilter === c.id ? 'bg-purple-700 text-white' : 'bg-white border text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span>{c.icon}</span>
-                    <span>{c.name}</span>
+                  <button key={c.id} type="button" onClick={() => setCatalogCuisineFilter(c.id)} className={`px-2.5 py-1 rounded-lg whitespace-nowrap cursor-pointer flex items-center gap-1 ${catalogCuisineFilter === c.id ? 'bg-purple-700 text-white' : 'bg-white border text-slate-700'}`}>
+                    <span>{c.icon}</span><span>{c.name}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Dishes Grid */}
             <div className="flex-1 overflow-y-auto p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {filteredCatalogDishes.map(item => {
                 const isSelected = tempSelectedDishes.includes(item.name);
@@ -3457,17 +2893,11 @@ export default function HotelStaffHiringModal({
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-11 h-11 rounded-lg object-cover shrink-0"
-                      />
+                      <img src={item.image} alt={item.name} className="w-11 h-11 rounded-lg object-cover shrink-0" />
                       <div className="min-w-0">
                         <span className="text-xs font-extrabold text-slate-900 block truncate">{item.name}</span>
                         <div className="flex items-center gap-1.5 text-[10.5px] text-slate-500 font-medium mt-0.5">
-                          <span>{item.cuisine}</span>
-                          <span>•</span>
-                          <span>{item.category}</span>
+                          <span>{item.cuisine}</span><span>•</span><span>{item.category}</span>
                         </div>
                       </div>
                     </div>
@@ -3484,26 +2914,12 @@ export default function HotelStaffHiringModal({
               })}
             </div>
 
-            {/* Catalog Footer */}
             <div className="p-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700">
-                {tempSelectedDishes.length} Dish(es) Selected
-              </span>
+              <span className="text-xs font-bold text-slate-700">{tempSelectedDishes.length} Dish(es) Selected</span>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCatalogModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={saveCatalogDishes}
-                  className="px-5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Done Selecting</span>
+                <button type="button" onClick={() => setShowCatalogModal(false)} className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs cursor-pointer">Cancel</button>
+                <button type="button" onClick={saveCatalogDishes} className="px-5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+                  <Check className="w-4 h-4" /><span>Done Selecting</span>
                 </button>
               </div>
             </div>
@@ -3512,35 +2928,32 @@ export default function HotelStaffHiringModal({
       )}
 
       {/* ========================================================= */}
-      {/* CUSTOM APP SELECTION BOTTOM SHEET / MODAL (FLUTTER PARITY)*/}
+      {/* CUSTOM APP SELECTION BOTTOM SHEET / MODAL                 */}
       {/* ========================================================= */}
       {activeSelectionSheet && (
-        <div 
+        <div
           className="fixed inset-0 z-[10005] bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
           onClick={() => setActiveSelectionSheet(null)}
         >
-          <div 
+          <div
             className="w-full sm:max-w-md bg-[#F8FAFC] rounded-t-[28px] sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in slide-in-from-bottom sm:slide-in-from-bottom-3 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Handle bar on mobile */}
             <div className="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1 sm:hidden shrink-0" />
 
-            {/* Header */}
-            <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 shadow-2xs">
+            <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight">
                 {activeSelectionSheet.title}
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveSelectionSheet(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer transition-colors"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Search input (if searchable or > 6 options) */}
             {(activeSelectionSheet.searchable || activeSelectionSheet.options.length > 6) && (
               <div className="p-3 bg-white border-b border-slate-100 shrink-0">
                 <div className="relative">
@@ -3566,7 +2979,6 @@ export default function HotelStaffHiringModal({
               </div>
             )}
 
-            {/* Options List */}
             <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2">
               {activeSelectionSheet.options
                 .filter((opt: string) => !sheetSearchQuery.trim() || opt.toLowerCase().includes(sheetSearchQuery.trim().toLowerCase()))
@@ -3579,14 +2991,12 @@ export default function HotelStaffHiringModal({
                     indigo: 'border-indigo-600 bg-indigo-50/80 text-indigo-950 ring-1 ring-indigo-600/30',
                     purple: 'border-purple-600 bg-purple-50/80 text-purple-950 ring-1 ring-purple-600/30'
                   }[theme];
-
                   const activeRadioClass = {
                     blue: 'border-blue-600 bg-blue-600',
                     teal: 'border-teal-600 bg-teal-600',
                     indigo: 'border-indigo-600 bg-indigo-600',
                     purple: 'border-purple-600 bg-purple-600'
                   }[theme];
-
                   const activeIconColor = {
                     blue: 'text-blue-600',
                     teal: 'text-teal-600',
@@ -3608,19 +3018,14 @@ export default function HotelStaffHiringModal({
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        {/* Radio circle matching _SelectionBottomSheet */}
                         <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
                           isSelected ? `${activeRadioClass} border-transparent` : 'border-slate-300 bg-white'
                         }`}>
                           {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                         </div>
-                        <span className={`text-sm truncate ${isSelected ? 'font-bold' : 'font-medium'}`}>
-                          {opt}
-                        </span>
+                        <span className={`text-sm truncate ${isSelected ? 'font-bold' : 'font-medium'}`}>{opt}</span>
                       </div>
-                      {isSelected && (
-                        <CheckCircle className={`w-4 h-4 ${activeIconColor} shrink-0`} />
-                      )}
+                      {isSelected && <CheckCircle className={`w-4 h-4 ${activeIconColor} shrink-0`} />}
                     </div>
                   );
                 })}
