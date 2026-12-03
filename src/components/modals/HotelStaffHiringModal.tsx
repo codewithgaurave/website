@@ -1575,11 +1575,23 @@ export default function HotelStaffHiringModal({
     </div>
   );
 
-  const SummaryGroup = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  const SummaryGroup = ({ title, onEdit, children }: { title: string; onEdit?: () => void; children: React.ReactNode }) => (
     <div className="mb-4">
-      <h4 className="text-[13.5px] font-extrabold text-white bg-[#111827] px-3.5 py-2.5 rounded-[9px] mb-2">
-        {title}
-      </h4>
+      <div className="flex items-center justify-between gap-2 bg-[#111827] px-3.5 py-2.5 rounded-[9px] mb-2">
+        <h4 className="text-[13.5px] font-extrabold text-white truncate">
+          {title}
+        </h4>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+          >
+            <span>✎</span>
+            <span>Edit</span>
+          </button>
+        )}
+      </div>
       <div className="px-1">{children}</div>
     </div>
   );
@@ -2691,7 +2703,7 @@ export default function HotelStaffHiringModal({
                   </div>
 
                   {/* Personal Details Summary */}
-                  <SummaryGroup title="👤 Personal Details">
+                  <SummaryGroup title="👤 Personal Details" onEdit={() => { setCurrentStep(1); scrollToTop(); }}>
                     <SummaryRow
                       label="Name"
                       value={
@@ -2736,7 +2748,11 @@ export default function HotelStaffHiringModal({
                   {activeTab === 'commercial' && (
                     <>
                       {commercialStaffList.map((s, idx) => (
-                        <SummaryGroup key={s.id} title={`👨‍🍳 Staff Requirement ${idx + 1}`}>
+                        <SummaryGroup
+                          key={s.id}
+                          title={`👨‍🍳 Staff Requirement ${idx + 1}`}
+                          onEdit={() => { setCurrentStep(2); scrollToTop(); }}
+                        >
                           <SummaryRow label="Category" value={s.category} />
                           <SummaryRow label="Position" value={s.title} />
                           <SummaryRow label="Number of Staff" value={String(s.openings)} />
@@ -2744,7 +2760,7 @@ export default function HotelStaffHiringModal({
                           <SummaryRow label="Salary" value={s.isSalaryCustom ? (s.salaryCustomVal || s.salary) : s.salary} />
                         </SummaryGroup>
                       ))}
-                      <SummaryGroup title="📋 Additional Details">
+                      <SummaryGroup title="📋 Additional Details" onEdit={() => { setCurrentStep(3); scrollToTop(); }}>
                         <SummaryRow label="Joining Type" value={cJoining} />
                         <SummaryRow label="Leave Policy" value={cLeave} />
                         <SummaryRow label="Urgent" value={cIsUrgent ? 'Yes (Priority)' : 'No'} />
@@ -2757,7 +2773,11 @@ export default function HotelStaffHiringModal({
                   {activeTab === 'homecook' && (
                     <>
                       {domesticStaffList.map((s, idx) => (
-                        <SummaryGroup key={s.id} title={`🏠 Domestic Staff ${idx + 1}`}>
+                        <SummaryGroup
+                          key={s.id}
+                          title={`🏠 Domestic Staff ${idx + 1}`}
+                          onEdit={() => { setCurrentStep(2); scrollToTop(); }}
+                        >
                           <SummaryRow label="Cook Preference" value={s.cookPreference} />
                           <SummaryRow label="Gender Preference" value={s.genderPreference} />
                           <SummaryRow label="Family Members" value={s.familyMembers} />
@@ -2765,7 +2785,7 @@ export default function HotelStaffHiringModal({
                           <SummaryRow label="Service Duration" value={s.serviceDuration} />
                         </SummaryGroup>
                       ))}
-                      <SummaryGroup title="📋 Additional Details">
+                      <SummaryGroup title="📋 Additional Details" onEdit={() => { setCurrentStep(3); scrollToTop(); }}>
                         <SummaryRow label="Joining Type" value={dJoining} />
                         <SummaryRow label="Leave Policy" value={dLeave} />
                         <SummaryRow label="Instructions" value={dNotes || 'None'} />
@@ -2777,7 +2797,11 @@ export default function HotelStaffHiringModal({
                   {activeTab === 'daily' && (
                     <>
                       {dailyStaffList.map((s, idx) => (
-                        <SummaryGroup key={s.id} title={`👨‍🍳 Daily Staff ${idx + 1}`}>
+                        <SummaryGroup
+                          key={s.id}
+                          title={`👨‍🍳 Daily Staff ${idx + 1}`}
+                          onEdit={() => { setCurrentStep(2); scrollToTop(); }}
+                        >
                           <SummaryRow label="Role" value={s.role} />
                           <SummaryRow label="Staff Count" value={`${s.count} Staff × ${s.days} Day(s)`} />
                           <SummaryRow label="Dates" value={`${s.startDate} to ${s.endDate}`} />
@@ -2785,6 +2809,10 @@ export default function HotelStaffHiringModal({
                           <SummaryRow label="Charges" value={`₹${s.ratePerDay * s.count * s.days}`} />
                         </SummaryGroup>
                       ))}
+                      <SummaryGroup title="📋 Instructions & Coupon" onEdit={() => { setCurrentStep(3); scrollToTop(); }}>
+                        <SummaryRow label="Work Instructions" value={dailyNotes || 'None'} />
+                        <SummaryRow label="Applied Coupon" value={dailyAppliedCoupon ? `${dailyAppliedCoupon} (−₹${dailyDiscountAmount})` : 'None'} />
+                      </SummaryGroup>
                     </>
                   )}
 
@@ -2792,14 +2820,78 @@ export default function HotelStaffHiringModal({
                   {activeTab === 'party' && (
                     <>
                       {partyDaysList.map((d, idx) => (
-                        <SummaryGroup key={d.id} title={`🎉 Event Day ${idx + 1} (${d.occasion})`}>
+                        <SummaryGroup
+                          key={d.id}
+                          title={`🎉 Event Day ${idx + 1} (${d.occasion})`}
+                          onEdit={() => { setCurrentStep(2); scrollToTop(); }}
+                        >
                           <SummaryRow label="Event Date" value={d.date} />
-                          <SummaryRow
-                            label="Meals"
-                            value={d.meals.map(m => `${m.mealType} (${m.guests} Guests, ${m.foodPreference})`).join(' • ')}
-                          />
+                          <div className="space-y-2.5 pt-2">
+                            {d.meals.map((m, mIdx) => (
+                              <div key={m.id} className="p-3 rounded-xl bg-[#f8f9fd] border border-[#e5eaf2] space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-extrabold text-[#172554]">
+                                    🍽️ Meal #{mIdx + 1}: {m.mealType} ({m.servingTime})
+                                  </span>
+                                  <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 shrink-0">
+                                    {m.guests} Guests • {m.foodPreference}
+                                  </span>
+                                </div>
+
+                                <div className="pt-1 border-t border-[#e5eaf2]/80">
+                                  <div className="flex items-center justify-between mb-1.5">
+                                    <span className="text-[11px] font-bold text-[#7b8491] uppercase tracking-wide">
+                                      Selected Menu ({m.menuChoice === 'now' ? m.selectedDishes.length : 0} Dishes)
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => openDishCatalog(d.id, m.id, m.selectedDishes)}
+                                      className="text-[11px] font-bold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-md border border-purple-200 transition-colors cursor-pointer"
+                                    >
+                                      ✎ Edit Menu
+                                    </button>
+                                  </div>
+
+                                  {m.menuChoice === 'now' && m.selectedDishes.length > 0 ? (
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {m.selectedDishes.map(dish => (
+                                        <span
+                                          key={dish}
+                                          className="px-2 py-0.5 bg-white border border-purple-200 rounded-md text-[11px] font-bold text-purple-950"
+                                        >
+                                          {dish}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-xs font-semibold text-[#778198] italic">
+                                      Decide Later (No dishes selected yet)
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </SummaryGroup>
                       ))}
+
+                      <SummaryGroup title="✨ Add-ons & Coupon" onEdit={() => { setCurrentStep(3); scrollToTop(); }}>
+                        <SummaryRow
+                          label="Selected Add-ons"
+                          value={
+                            [
+                              partyBurnerStove && 'Burner & Stove (₹350)',
+                              partyCrockery && 'Crockery & Serving (₹500)',
+                              partyKitchenCleaner && 'Kitchen Cleaner (₹400)',
+                              partyWaiterStaff && `Waiter Staff × ${partyWaiterCount} (₹${partyWaiterCount * 600})`
+                            ].filter(Boolean).join(', ') || 'None'
+                          }
+                        />
+                        <SummaryRow
+                          label="Applied Coupon"
+                          value={partyAppliedCoupon ? `${partyAppliedCoupon} (−₹${partyDiscountAmount})` : 'None'}
+                        />
+                      </SummaryGroup>
                     </>
                   )}
 
