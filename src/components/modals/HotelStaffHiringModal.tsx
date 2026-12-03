@@ -1193,10 +1193,16 @@ export default function HotelStaffHiringModal({
               themeColor
             });
           }}
-          className="w-full h-[46px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-sm bg-white hover:border-slate-400 flex items-center justify-between text-left transition-colors cursor-pointer group focus:outline-none focus:border-[#315bea] focus:ring-3 focus:ring-[#315bea]/10"
+          className="w-full min-h-[46px] px-3.5 py-2 rounded-[11px] border border-[#dfe4ed] text-sm bg-white hover:border-slate-400 flex items-center justify-between text-left transition-colors cursor-pointer group focus:outline-none focus:border-[#315bea] focus:ring-3 focus:ring-[#315bea]/10"
         >
-          <span className={value ? "text-[#1d2942] font-semibold truncate" : "text-[#a1a9b7] font-normal truncate"}>
-            {value || `Select ${label.replace(/\*/g, '').trim()}`}
+          <span className={value ? "text-[#1d2942] font-semibold leading-snug" : "text-[#a1a9b7] font-normal leading-snug"}>
+            {label === 'Cook Preference' && value
+              ? (() => {
+                  const title = value.split('(')[0].trim();
+                  const sal = value.match(/@[^)]+/);
+                  return sal ? `${title} (${sal[0].replace('@', '').trim()})` : title;
+                })()
+              : (value || `Select ${label.replace(/\*/g, '').trim()}`)}
           </span>
           <ChevronDown className="w-4 h-4 text-[#778198] group-hover:text-[#1d2942] shrink-0 ml-2" />
         </button>
@@ -3109,7 +3115,9 @@ export default function HotelStaffHiringModal({
           onClick={() => setActiveSelectionSheet(null)}
         >
           <div
-            className="w-full sm:max-w-md bg-[#F8FAFC] rounded-t-[28px] sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in slide-in-from-bottom sm:slide-in-from-bottom-3 duration-200"
+            className={`w-full ${
+              activeSelectionSheet.title === 'Select Cook Preference' ? 'sm:max-w-lg' : 'sm:max-w-md'
+            } bg-[#F8FAFC] rounded-t-[28px] sm:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in slide-in-from-bottom sm:slide-in-from-bottom-3 duration-200`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1 sm:hidden shrink-0" />
@@ -3152,7 +3160,7 @@ export default function HotelStaffHiringModal({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">
               {activeSelectionSheet.options
                 .filter((opt: string) => !sheetSearchQuery.trim() || opt.toLowerCase().includes(sheetSearchQuery.trim().toLowerCase()))
                 .map((opt: string) => {
@@ -3177,6 +3185,90 @@ export default function HotelStaffHiringModal({
                     purple: 'text-purple-600'
                   }[theme];
 
+                  // Rich Visual Card UI for Cook Preference
+                  if (activeSelectionSheet.title === 'Select Cook Preference') {
+                    const lower = opt.toLowerCase();
+                    let title = opt.split('(')[0].trim();
+                    let desc = opt;
+                    let imgSrc = '/cdp.png';
+                    let tags = ['👨‍🍳 Home Cook'];
+
+                    if (lower.includes('basic')) {
+                      title = 'Basic Cook';
+                      desc = 'Ideal for everyday home cooking and regular family meals.';
+                      imgSrc = '/chef-occasion-female.jpg';
+                      tags = ['🍽️ Daily Meals', '🏠 Home-style', '👨‍🍳 Basic Prep'];
+                    } else if (lower.includes('standard')) {
+                      title = 'Standard Cook';
+                      desc = 'Experienced cook for multicuisine household needs with varied menu options.';
+                      imgSrc = '/chef-occasion.jpg';
+                      tags = ['🍽️ North Indian', '🥣 South Indian', '🍜 Chinese', '🔥 Tandoor'];
+                    } else if (lower.includes('premium')) {
+                      title = 'Premium Chef';
+                      desc = 'Professional chef for refined multicuisine cooking, specialty dishes and curated menus.';
+                      imgSrc = '/executive-chef.png';
+                      tags = ['👨‍🍳 Multicuisine', '🍽️ Continental', '⭐ Specialty Cuisine', '📋 Menu Planning'];
+                    }
+
+                    const salaryMatch = opt.match(/@[^)]+/);
+                    const salaryText = salaryMatch ? salaryMatch[0].replace('@', '').trim() : '';
+
+                    return (
+                      <div
+                        key={opt}
+                        onClick={() => {
+                          activeSelectionSheet.onSelect(opt);
+                          setActiveSelectionSheet(null);
+                        }}
+                        className={`p-3 rounded-2xl border bg-white flex items-start gap-3 cursor-pointer transition-all ${
+                          isSelected
+                            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 bg-teal-50/20 shadow-sm'
+                            : 'border-[#e5eaf2] hover:border-slate-300 shadow-2xs'
+                        }`}
+                      >
+                        <img
+                          src={imgSrc}
+                          alt={title}
+                          className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-100"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h4 className={`text-[15px] font-extrabold leading-tight ${isSelected ? 'text-[#0F766E]' : 'text-[#172554]'}`}>
+                                {title}
+                              </h4>
+                              {salaryText && (
+                                <span className="inline-block text-[10.5px] font-bold text-[#0F766E] bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded mt-0.5">
+                                  ₹{salaryText}
+                                </span>
+                              )}
+                            </div>
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${
+                              isSelected ? 'border-[#0F766E] bg-[#0F766E]' : 'border-slate-300 bg-white'
+                            }`}>
+                              {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                            </div>
+                          </div>
+
+                          <p className="text-[11.5px] text-[#53617a] leading-snug mt-1">
+                            {desc}
+                          </p>
+
+                          <div className="flex flex-wrap gap-1.5 mt-2">
+                            {tags.map(tag => (
+                              <span
+                                key={tag}
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#edf7f5] text-[#0F766E] border border-teal-200/60"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={opt}
@@ -3196,7 +3288,7 @@ export default function HotelStaffHiringModal({
                         }`}>
                           {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                         </div>
-                        <span className={`text-sm truncate ${isSelected ? 'font-bold' : 'font-medium'}`}>{opt}</span>
+                        <span className={`text-sm leading-snug ${isSelected ? 'font-bold' : 'font-medium'}`}>{opt}</span>
                       </div>
                       {isSelected && <CheckCircle className={`w-4 h-4 ${activeIconColor} shrink-0`} />}
                     </div>
