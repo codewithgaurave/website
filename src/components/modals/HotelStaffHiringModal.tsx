@@ -111,7 +111,7 @@ const domesticFamilyMembersList = [
   '10+ Members'
 ];
 
-const domesticFoodPreferencesList = ['Pure Veg', 'Veg + Non Veg'];
+const domesticFoodPreferencesList = ['Pure Veg', 'Non Veg', 'Veg + Non Veg'];
 
 const domesticServiceDurationsList = [
   '10 Hours – ( Morning to Evening)',
@@ -584,8 +584,8 @@ export default function HotelStaffHiringModal({
         fetchCategory('experiences'),
         fetchCategory('joining-types'),
         fetchCategory('leaves'),
-        fetchCategory('cooking-preferences'),
-        fetchCategory('food-preferences'),
+        Promise.resolve([]),
+        Promise.resolve([]),
         fetchCategory('service-durations'),
         fetchCategory('gender-preferences'),
         fetchCategory('family-members'),
@@ -3236,7 +3236,7 @@ export default function HotelStaffHiringModal({
                     } else if (lower.includes('premium')) {
                       title = 'Premium Chef';
                       desc = 'Professional chef for refined multicuisine cooking, specialty dishes and curated menus.';
-                      imgSrc = '/executive-chef.png';
+                      imgSrc = 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=300';
                       tags = ['👨‍🍳 Multicuisine', '🍽️ Continental', '⭐ Specialty Cuisine', '📋 Menu Planning'];
                       priceLabel = 'Above ₹25,000';
                     } else {
