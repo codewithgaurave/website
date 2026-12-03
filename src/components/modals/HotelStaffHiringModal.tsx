@@ -435,28 +435,28 @@ function PhoneOtpVerificationInput({
       )}
 
       {otpSent && !isVerified && (
-        <div className="p-3 bg-[#f5f7ff] rounded-xl border border-[#dfe7ff] space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
-          <div className="flex items-center justify-between text-xs">
+        <div className="p-3 bg-[#f5f7ff] rounded-xl border border-[#dfe7ff] space-y-2 animate-in fade-in slide-in-from-top-1 duration-150 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
             <span className="font-bold text-[#172554] flex items-center gap-1">
-              <KeyRound className="w-3.5 h-3.5 text-[#315bea]" />
+              <KeyRound className="w-3.5 h-3.5 text-[#315bea] shrink-0" />
               Enter OTP Code:
             </span>
             {resendTimer > 0 ? (
-              <span className="text-[11px] text-[#778198] font-medium">
+              <span className="text-[11px] text-[#778198] font-medium shrink-0">
                 Resend in {resendTimer}s
               </span>
             ) : (
               <button
                 type="button"
                 onClick={handleSendOtp}
-                className="text-[11px] font-bold text-[#315bea] hover:underline cursor-pointer"
+                className="text-[11px] font-bold text-[#315bea] hover:underline cursor-pointer shrink-0"
               >
                 Resend OTP
               </button>
             )}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 w-full">
             <input
               type="text"
               inputMode="numeric"
@@ -464,13 +464,13 @@ function PhoneOtpVerificationInput({
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
               placeholder="Enter OTP"
-              className="flex-1 h-[40px] px-3 rounded-lg border border-[#dfe4ed] text-sm font-mono font-bold tracking-widest text-center text-[#1d2942] focus:outline-none focus:border-[#315bea] bg-white"
+              className="flex-1 min-w-0 w-full h-[40px] px-3 rounded-lg border border-[#dfe4ed] text-sm font-mono font-bold tracking-widest text-center text-[#1d2942] focus:outline-none focus:border-[#315bea] bg-white"
             />
             <button
               type="button"
               disabled={isVerifyingOtp || otpCode.length < 4}
               onClick={handleVerifyOtp}
-              className="px-4 h-[40px] rounded-lg bg-[#16a36a] hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 h-[40px] shrink-0 rounded-lg bg-[#16a36a] hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
             >
               {isVerifyingOtp ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>Verify</span>
@@ -527,6 +527,150 @@ export default function HotelStaffHiringModal({
       document.body.appendChild(script);
     }
   }, []);
+
+  // ==========================================
+  // DYNAMIC MASTER DATA FROM ADMIN PANEL (/api/masters/:category)
+  // ==========================================
+  const [dynServiceCategories, setDynServiceCategories] = useState<string[]>(commercialServiceCategories);
+  const [dynPositionsByCategory, setDynPositionsByCategory] = useState<Record<string, string[]>>(commercialPositionsByCategory);
+  const [dynSalariesList, setDynSalariesList] = useState<string[]>(commercialSalariesList);
+  const [dynExpOptionsList, setDynExpOptionsList] = useState<string[]>(commercialExpOptionsList);
+  const [dynJoiningOptions, setDynJoiningOptions] = useState<string[]>(joiningTypeOptions);
+  const [dynLeaveOptions, setDynLeaveOptions] = useState<string[]>(leaveOptionsList);
+  const [dynCookPreferences, setDynCookPreferences] = useState<string[]>(domesticCookPreferencesList);
+  const [dynGenderPreferences, setDynGenderPreferences] = useState<string[]>(domesticGenderPreferencesList);
+  const [dynFamilyMembers, setDynFamilyMembers] = useState<string[]>(domesticFamilyMembersList);
+  const [dynFoodPreferences, setDynFoodPreferences] = useState<string[]>(domesticFoodPreferencesList);
+  const [dynServiceDurations, setDynServiceDurations] = useState<string[]>(domesticServiceDurationsList);
+  const [dynPartyOccasions, setDynPartyOccasions] = useState<string[]>(partyOccasionsList);
+  const [dynPartyMealTypes, setDynPartyMealTypes] = useState<string[]>(partyMealTypesList);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+
+    const fetchCategory = async (cat: string): Promise<any[]> => {
+      try {
+        const res = await fetch(`${API_BASE}/api/masters/${cat}`);
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.data)) {
+          return json.data.filter((item: any) => !item.status || item.status === 'active');
+        }
+      } catch (e) {
+        console.warn(`[MasterFetch] Failed for ${cat}:`, e);
+      }
+      return [];
+    };
+
+    const loadAllMasterData = async () => {
+      const [
+        rawCats,
+        rawPositions,
+        rawSalaries,
+        rawExps,
+        rawJoining,
+        rawLeaves,
+        rawCookPrefs,
+        rawFoodPrefs,
+        rawDurations,
+        rawGenders,
+        rawFamily,
+        rawEvents,
+        rawMeals
+      ] = await Promise.all([
+        fetchCategory('job-categories'),
+        fetchCategory('job-positions'),
+        fetchCategory('salaries'),
+        fetchCategory('experiences'),
+        fetchCategory('joining-types'),
+        fetchCategory('leaves'),
+        fetchCategory('cooking-preferences'),
+        fetchCategory('food-preferences'),
+        fetchCategory('service-durations'),
+        fetchCategory('gender-preferences'),
+        fetchCategory('family-members'),
+        fetchCategory('events'),
+        fetchCategory('meal-types')
+      ]);
+
+      if (cancelled) return;
+
+      const toNames = (arr: any[]): string[] =>
+        Array.from(new Set(arr.map((x: any) => String(x?.name || '').trim()).filter(Boolean)));
+
+      if (rawCats.length > 0) {
+        const catNames = toNames(rawCats);
+        if (catNames.length > 0) setDynServiceCategories(catNames);
+      }
+
+      if (rawPositions.length > 0) {
+        const grouped: Record<string, string[]> = {};
+        for (const p of rawPositions) {
+          const pName = String(p?.name || '').trim();
+          if (!pName) continue;
+          let parentName = '';
+          if (p.parentId && typeof p.parentId === 'object') {
+            parentName = String(p.parentId.name || '').trim();
+          } else if (typeof p.parentId === 'string' && rawCats.length > 0) {
+            const foundCat = rawCats.find((c: any) => String(c._id) === p.parentId);
+            parentName = String(foundCat?.name || '').trim();
+          }
+          if (parentName) {
+            if (!grouped[parentName]) grouped[parentName] = [];
+            if (!grouped[parentName].includes(pName)) grouped[parentName].push(pName);
+          }
+        }
+        if (Object.keys(grouped).length > 0) {
+          setDynPositionsByCategory(prev => ({ ...prev, ...grouped }));
+        }
+      }
+
+      const salNames = toNames(rawSalaries);
+      if (salNames.length > 0) {
+        if (!salNames.includes('Custom Range')) salNames.push('Custom Range');
+        setDynSalariesList(salNames);
+      }
+
+      const expNames = toNames(rawExps);
+      if (expNames.length > 0) {
+        if (!expNames.includes('Custom')) expNames.push('Custom');
+        setDynExpOptionsList(expNames);
+      }
+
+      const joinNames = toNames(rawJoining);
+      if (joinNames.length > 0) {
+        if (!joinNames.includes('Custom')) joinNames.push('Custom');
+        setDynJoiningOptions(joinNames);
+      }
+
+      const leaveNames = toNames(rawLeaves);
+      if (leaveNames.length > 0) setDynLeaveOptions(leaveNames);
+
+      const cookNames = toNames(rawCookPrefs);
+      if (cookNames.length > 0) setDynCookPreferences(cookNames);
+
+      const foodNames = toNames(rawFoodPrefs);
+      if (foodNames.length > 0) setDynFoodPreferences(foodNames);
+
+      const durNames = toNames(rawDurations);
+      if (durNames.length > 0) setDynServiceDurations(durNames);
+
+      const genderNames = toNames(rawGenders);
+      if (genderNames.length > 0) setDynGenderPreferences(genderNames);
+
+      const famNames = toNames(rawFamily);
+      if (famNames.length > 0) setDynFamilyMembers(famNames);
+
+      const eventNames = toNames(rawEvents);
+      if (eventNames.length > 0) setDynPartyOccasions(eventNames);
+
+      const mealNames = toNames(rawMeals);
+      if (mealNames.length > 0) setDynPartyMealTypes(mealNames);
+    };
+
+    loadAllMasterData();
+    return () => { cancelled = true; };
+  }, [isOpen, API_BASE]);
 
   const scrollToTop = () => {
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -632,7 +776,7 @@ export default function HotelStaffHiringModal({
       if (item.id !== id) return item;
       const next = { ...item, ...updates };
       if (updates.category) {
-        const list = commercialPositionsByCategory[updates.category] || [];
+        const list = dynPositionsByCategory[updates.category] || [];
         if (list.length > 0 && !list.includes(next.title)) {
           next.title = list[0];
         }
@@ -1787,7 +1931,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Service Category',
                               staff.category,
-                              commercialServiceCategories,
+                              dynServiceCategories,
                               (val) => updateCommercialStaffCard(staff.id, { category: val }),
                               true,
                               false,
@@ -1796,7 +1940,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Job Title / Position',
                               staff.title,
-                              commercialPositionsByCategory[staff.category] || [],
+                              dynPositionsByCategory[staff.category] || [],
                               (val) => updateCommercialStaffCard(staff.id, { title: val }),
                               true,
                               true,
@@ -1836,7 +1980,7 @@ export default function HotelStaffHiringModal({
                               {renderDropdownTrigger(
                                 'Experience Range',
                                 staff.isExpCustom ? 'Custom' : staff.experience,
-                                commercialExpOptionsList,
+                                dynExpOptionsList,
                                 (val) => {
                                   if (val === 'Custom') {
                                     updateCommercialStaffCard(staff.id, { isExpCustom: true });
@@ -1865,7 +2009,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Salary Range',
                               staff.isSalaryCustom ? 'Custom Range' : staff.salary,
-                              commercialSalariesList,
+                              dynSalariesList,
                               (val) => {
                                 if (val === 'Custom Range') {
                                   updateCommercialStaffCard(staff.id, { isSalaryCustom: true });
@@ -1928,7 +2072,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Cook Preference',
                               staff.cookPreference,
-                              domesticCookPreferencesList,
+                              dynCookPreferences,
                               (val) => updateDomesticStaffCard(staff.id, { cookPreference: val }),
                               true,
                               false,
@@ -1940,7 +2084,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Gender Preference',
                               staff.genderPreference,
-                              domesticGenderPreferencesList,
+                              dynGenderPreferences,
                               (val) => updateDomesticStaffCard(staff.id, { genderPreference: val }),
                               true,
                               false,
@@ -1949,7 +2093,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'No. of Family Members',
                               staff.familyMembers,
-                              domesticFamilyMembersList,
+                              dynFamilyMembers,
                               (val) => updateDomesticStaffCard(staff.id, { familyMembers: val }),
                               true,
                               false,
@@ -1961,7 +2105,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Food Preference',
                               staff.foodPreference,
-                              domesticFoodPreferencesList,
+                              dynFoodPreferences,
                               (val) => updateDomesticStaffCard(staff.id, { foodPreference: val }),
                               true,
                               false,
@@ -1970,7 +2114,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Select Service Duration',
                               staff.serviceDuration,
-                              domesticServiceDurationsList,
+                              dynServiceDurations,
                               (val) => updateDomesticStaffCard(staff.id, { serviceDuration: val }),
                               true,
                               false,
@@ -2155,7 +2299,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Occasion',
                               dayItem.occasion,
-                              partyOccasionsList,
+                              dynPartyOccasions,
                               (val) => setPartyDaysList(partyDaysList.map(d => d.id === dayItem.id ? { ...d, occasion: val } : d)),
                               true,
                               true,
@@ -2198,7 +2342,7 @@ export default function HotelStaffHiringModal({
                                   {renderDropdownTrigger(
                                     'Meal Type',
                                     meal.mealType,
-                                    partyMealTypesList,
+                                    dynPartyMealTypes,
                                     (val) => updatePartyMeal(dayItem.id, meal.id, { mealType: val }),
                                     false,
                                     false,
@@ -2353,7 +2497,7 @@ export default function HotelStaffHiringModal({
                         {renderDropdownTrigger(
                           'Joining Type',
                           activeTab === 'commercial' ? cJoining : dJoining,
-                          joiningTypeOptions,
+                          dynJoiningOptions,
                           (val) => activeTab === 'commercial' ? setCJoining(val) : setDJoining(val),
                           true,
                           false,
@@ -2362,7 +2506,7 @@ export default function HotelStaffHiringModal({
                         {renderDropdownTrigger(
                           'Leave in a Month',
                           activeTab === 'commercial' ? cLeave : dLeave,
-                          leaveOptionsList,
+                          dynLeaveOptions,
                           (val) => activeTab === 'commercial' ? setCLeave(val) : setDLeave(val),
                           true,
                           false,

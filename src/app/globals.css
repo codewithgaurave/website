@@ -70,11 +70,8 @@ div[class*="cf-modal"],
 }
 
 .swal2-icon {
-  width: 3.5rem !important;
-  height: 3.5rem !important;
-  margin: 0.25rem auto 0.75rem !important;
-  border-width: 3px !important;
-  transform: scale(0.9);
+  margin: 0.25rem auto 0.5rem !important;
+  transform: scale(0.78);
 }
 
 .swal2-title {
