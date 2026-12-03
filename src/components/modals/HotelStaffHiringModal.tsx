@@ -1198,9 +1198,11 @@ export default function HotelStaffHiringModal({
           <span className={value ? "text-[#1d2942] font-semibold leading-snug" : "text-[#a1a9b7] font-normal leading-snug"}>
             {label === 'Cook Preference' && value
               ? (() => {
-                  const title = value.split('(')[0].trim();
-                  const sal = value.match(/@[^)]+/);
-                  return sal ? `${title} (${sal[0].replace('@', '').trim()})` : title;
+                  const lower = value.toLowerCase();
+                  if (lower.includes('basic')) return '👨‍🍳 Basic Cook (₹15,000 – ₹18,000)';
+                  if (lower.includes('standard')) return '👨‍🍳 Standard Cook (₹18,000 – ₹25,000)';
+                  if (lower.includes('premium')) return '👨‍🍳 Premium Chef (Above ₹25,000)';
+                  return `👨‍🍳 ${value.split('(')[0].trim()}`;
                 })()
               : (value || `Select ${label.replace(/\*/g, '').trim()}`)}
           </span>
@@ -3192,37 +3194,41 @@ export default function HotelStaffHiringModal({
                     let desc = opt;
                     let imgSrc = '/cdp.png';
                     let tags = ['👨‍🍳 Home Cook'];
+                    let priceLabel = '';
 
                     if (lower.includes('basic')) {
                       title = 'Basic Cook';
                       desc = 'Ideal for everyday home cooking and regular family meals.';
                       imgSrc = '/chef-occasion-female.jpg';
                       tags = ['🍽️ Daily Meals', '🏠 Home-style', '👨‍🍳 Basic Prep'];
+                      priceLabel = '₹15,000 – ₹18,000';
                     } else if (lower.includes('standard')) {
                       title = 'Standard Cook';
                       desc = 'Experienced cook for multicuisine household needs with varied menu options.';
                       imgSrc = '/chef-occasion.jpg';
                       tags = ['🍽️ North Indian', '🥣 South Indian', '🍜 Chinese', '🔥 Tandoor'];
+                      priceLabel = '₹18,000 – ₹25,000';
                     } else if (lower.includes('premium')) {
                       title = 'Premium Chef';
                       desc = 'Professional chef for refined multicuisine cooking, specialty dishes and curated menus.';
                       imgSrc = '/executive-chef.png';
                       tags = ['👨‍🍳 Multicuisine', '🍽️ Continental', '⭐ Specialty Cuisine', '📋 Menu Planning'];
+                      priceLabel = 'Above ₹25,000';
+                    } else {
+                      const salaryMatch = opt.match(/@[^)]+/);
+                      priceLabel = salaryMatch ? `₹${salaryMatch[0].replace('@', '').trim()}` : '';
                     }
-
-                    const salaryMatch = opt.match(/@[^)]+/);
-                    const salaryText = salaryMatch ? salaryMatch[0].replace('@', '').trim() : '';
 
                     return (
                       <div
                         key={opt}
                         onClick={() => {
                           activeSelectionSheet.onSelect(opt);
-                          setActiveSelectionSheet(null);
+                          setActiveSelectionSheet({ ...activeSelectionSheet, selected: opt });
                         }}
                         className={`p-3 rounded-2xl border bg-white flex items-start gap-3 cursor-pointer transition-all ${
                           isSelected
-                            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 bg-teal-50/20 shadow-sm'
+                            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 bg-teal-50/15 shadow-sm'
                             : 'border-[#e5eaf2] hover:border-slate-300 shadow-2xs'
                         }`}
                       >
@@ -3233,26 +3239,33 @@ export default function HotelStaffHiringModal({
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <div>
+                            <div className="min-w-0">
                               <h4 className={`text-[15px] font-extrabold leading-tight ${isSelected ? 'text-[#0F766E]' : 'text-[#172554]'}`}>
                                 {title}
                               </h4>
-                              {salaryText && (
-                                <span className="inline-block text-[10.5px] font-bold text-[#0F766E] bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded mt-0.5">
-                                  ₹{salaryText}
-                                </span>
-                              )}
+                              <p className="text-[11.5px] text-[#53617a] leading-snug mt-1">
+                                {desc}
+                              </p>
                             </div>
-                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${
-                              isSelected ? 'border-[#0F766E] bg-[#0F766E]' : 'border-slate-300 bg-white'
-                            }`}>
-                              {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              {priceLabel && (
+                                <div className="px-2 py-1 rounded-xl bg-[#edf7f5] border border-teal-200/70 text-center">
+                                  <div className="text-[10.5px] font-extrabold text-[#0F766E] whitespace-nowrap leading-tight">
+                                    {priceLabel}
+                                  </div>
+                                  <div className="text-[9.5px] font-bold text-[#0F766E]/80 leading-tight">
+                                    / Month
+                                  </div>
+                                </div>
+                              )}
+                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                isSelected ? 'border-[#0F766E] bg-[#0F766E]' : 'border-slate-300 bg-white'
+                              }`}>
+                                {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                              </div>
                             </div>
                           </div>
-
-                          <p className="text-[11.5px] text-[#53617a] leading-snug mt-1">
-                            {desc}
-                          </p>
 
                           <div className="flex flex-wrap gap-1.5 mt-2">
                             {tags.map(tag => (
@@ -3295,6 +3308,19 @@ export default function HotelStaffHiringModal({
                   );
                 })}
             </div>
+
+            {activeSelectionSheet.title === 'Select Cook Preference' && (
+              <div className="p-3.5 bg-white border-t border-slate-200 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveSelectionSheet(null)}
+                  className="w-full py-3 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                >
+                  <Check className="w-4 h-4 stroke-[3]" />
+                  <span>Apply Selection</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
