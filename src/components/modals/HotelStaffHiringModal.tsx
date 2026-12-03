@@ -1451,85 +1451,22 @@ export default function HotelStaffHiringModal({
         className="relative w-full max-w-[780px] bg-[#f5f7fc] sm:rounded-2xl shadow-2xl overflow-hidden my-auto flex flex-col h-full sm:h-auto sm:max-h-[94vh] border border-[#e5eaf2]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* TOP HEADER BAR */}
-        <div className="px-4 sm:px-5 py-3 bg-white border-b border-[#e5eaf2] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className={`w-8 h-8 rounded-xl ${tabTheme.accentGrad} flex items-center justify-center text-white font-black text-xs shadow-xs`}>
-              ZC
-            </div>
-            <div>
-              <div className="text-[15px] sm:text-[16px] font-extrabold text-[#172554] leading-tight">
-                Post a Job / Requirement
-              </div>
-              <p className="text-[11px] text-[#778198] font-medium">
-                ZomoCook Staff Hiring Portal
-              </p>
-            </div>
-          </div>
+        {/* COMPACT TOP BAR (SERVICE BADGE + CLOSE BUTTON) */}
+        <div className="px-4 pt-3 pb-1 flex items-center justify-between shrink-0 bg-[#f5f7fc]">
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-white text-xs font-extrabold shadow-xs ${tabTheme.accentGrad}`}>
+            {activeTab === 'commercial' && '👨‍🍳 Commercial Hiring'}
+            {activeTab === 'homecook' && '🏠 Domestic Hiring'}
+            {activeTab === 'daily' && '📅 Daily Basis Staff'}
+            {activeTab === 'party' && '🍽️ Chef for Party'}
+          </span>
           <button
             type="button"
             onClick={() => setShowExitConfirm(true)}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white border border-[#e5eaf2] hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
-
-        {/* 4 SERVICE TABS (COMPACT 2x2 ON PHONE, 4-COL ON SM+) */}
-        <div className="px-3 sm:px-4 py-2.5 bg-white border-b border-[#e5eaf2] shrink-0">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => { setActiveTab('commercial'); setCurrentStep(1); setBookingSuccess(false); }}
-              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                activeTab === 'commercial'
-                  ? 'bg-[#315bea] text-white border-[#315bea] shadow-xs'
-                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
-              }`}
-            >
-              <Building2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Commercial</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { setActiveTab('homecook'); setCurrentStep(1); setBookingSuccess(false); }}
-              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                activeTab === 'homecook'
-                  ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
-                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
-              }`}
-            >
-              <HomeIcon className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Domestic</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { setActiveTab('daily'); setCurrentStep(1); setBookingSuccess(false); }}
-              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                activeTab === 'daily'
-                  ? 'bg-[#4338CA] text-white border-[#4338CA] shadow-xs'
-                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Daily Basis</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { setActiveTab('party'); setCurrentStep(1); setBookingSuccess(false); }}
-              className={`py-2 px-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                activeTab === 'party'
-                  ? 'bg-[#7E22CE] text-white border-[#7E22CE] shadow-xs'
-                  : 'bg-[#f5f7fc] hover:bg-slate-100 text-[#283653] border-[#e5eaf2]'
-              }`}
-            >
-              <Utensils className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Chef for Party</span>
-            </button>
-          </div>
         </div>
 
         {/* SCROLLABLE BODY */}
