@@ -187,6 +187,30 @@ const partyOccasionsList = [
 const partyMealTypesList = ['Breakfast', 'Lunch', 'High Tea', 'Dinner', 'Snacks'];
 const partyFoodPreferencesList = ['Pure Veg', 'Veg + Non Veg', 'Jain'];
 
+const partyDishCategoriesMeta = [
+  { key: 'Main Course', icon: '🍽️', bg: 'bg-amber-50' },
+  { key: 'Starter', icon: '🍢', bg: 'bg-rose-50' },
+  { key: 'Bread', icon: '🥐', bg: 'bg-orange-50' },
+  { key: 'Rice', icon: '🍚', bg: 'bg-emerald-50' },
+  { key: 'Dessert', icon: '🍨', bg: 'bg-pink-50' },
+  { key: 'Snacks', icon: '🥟', bg: 'bg-yellow-50' },
+  { key: 'Drinks', icon: '🍹', bg: 'bg-cyan-50' },
+  { key: 'Breakfast', icon: '🍳', bg: 'bg-lime-50' },
+  { key: 'Sides', icon: '🥗', bg: 'bg-teal-50' }
+];
+
+const defaultPartyCategoryCounts = (): Record<string, number> => ({
+  'Main Course': 3,
+  Starter: 2,
+  Bread: 2,
+  Rice: 1,
+  Dessert: 1,
+  Snacks: 0,
+  Drinks: 0,
+  Breakfast: 0,
+  Sides: 0
+});
+
 export interface PartyMealItem {
   id: string;
   mealType: string;
@@ -195,6 +219,7 @@ export interface PartyMealItem {
   foodPreference: string;
   menuChoice: 'now' | 'later';
   selectedDishes: string[];
+  categoryDishCounts: Record<string, number>;
   notes: string;
 }
 
@@ -977,6 +1002,7 @@ export default function HotelStaffHiringModal({
           foodPreference: 'Veg + Non Veg',
           menuChoice: 'now',
           selectedDishes: ['Paneer Butter Masala', 'Butter Naan', 'Dal Makhani', 'Jeera Rice', 'Gulab Jamun'],
+          categoryDishCounts: defaultPartyCategoryCounts(),
           notes: ''
         }
       ]
@@ -1001,7 +1027,10 @@ export default function HotelStaffHiringModal({
   partyDaysList.forEach(day => {
     day.meals.forEach(meal => {
       totalPartyGuests += meal.guests;
-      totalPartyDishes += meal.selectedDishes.length;
+      const mealDishCount = meal.menuChoice === 'now'
+        ? meal.selectedDishes.length
+        : Object.values(meal.categoryDishCounts || {}).reduce((sum, cnt) => sum + cnt, 0);
+      totalPartyDishes += mealDishCount;
     });
   });
   if (totalPartyGuests === 0) totalPartyGuests = 25;
@@ -1063,6 +1092,7 @@ export default function HotelStaffHiringModal({
             foodPreference: 'Veg + Non Veg',
             menuChoice: 'later',
             selectedDishes: [],
+            categoryDishCounts: defaultPartyCategoryCounts(),
             notes: ''
           }
         ]
@@ -1090,6 +1120,7 @@ export default function HotelStaffHiringModal({
               foodPreference: 'Pure Veg',
               menuChoice: 'later',
               selectedDishes: [],
+              categoryDishCounts: defaultPartyCategoryCounts(),
               notes: ''
             }
           ]
@@ -1466,15 +1497,22 @@ export default function HotelStaffHiringModal({
           eventDates: partyDaysList.map(d => ({
             occasion: d.occasion,
             date: d.date,
-            meals: d.meals.map(m => ({
-              mealType: m.mealType,
-              servingTime: m.servingTime,
-              guests: m.guests,
-              foodPreference: m.foodPreference,
-              menuChoice: m.menuChoice,
-              selectedDishes: m.selectedDishes,
-              notes: m.notes
-            }))
+            meals: d.meals.map(m => {
+              const plannedCount = m.menuChoice === 'now'
+                ? m.selectedDishes.length
+                : Object.values(m.categoryDishCounts || {}).reduce((sum, cnt) => sum + cnt, 0);
+              return {
+                mealType: m.mealType,
+                servingTime: m.servingTime,
+                guests: m.guests,
+                foodPreference: m.foodPreference,
+                menuChoice: m.menuChoice,
+                selectedDishes: m.selectedDishes,
+                categoryDishCounts: m.categoryDishCounts,
+                totalDishesCount: plannedCount,
+                notes: m.notes
+              };
+            })
           })),
           partyRequirement: {
             guestCount: totalPartyGuests,
@@ -2423,34 +2461,63 @@ export default function HotelStaffHiringModal({
                                   </div>
                                 </div>
 
-                                <div className="space-y-2">
-                                  <div className="flex items-center gap-4 text-xs font-bold text-[#283653]">
-                                    <label className="flex items-center gap-1.5 cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        checked={meal.menuChoice === 'now'}
-                                        onChange={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'now' })}
-                                        className="accent-purple-700"
-                                      />
-                                      <span>Choose Dishes Now</span>
-                                    </label>
-                                    <label className="flex items-center gap-1.5 cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        checked={meal.menuChoice === 'later'}
-                                        onChange={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'later' })}
-                                        className="accent-purple-700"
-                                      />
-                                      <span>Decide Later</span>
-                                    </label>
+                                <div className="space-y-2.5 pt-1">
+                                  <div className="grid grid-cols-2 gap-2.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'now' })}
+                                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2 ${
+                                        meal.menuChoice === 'now'
+                                          ? 'border-[#315bea] bg-[#f5f7ff] ring-1 ring-[#315bea]/30'
+                                          : 'border-[#dfe4ed] bg-white hover:bg-slate-50'
+                                      }`}
+                                    >
+                                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                                        meal.menuChoice === 'now' ? 'border-[#315bea]' : 'border-slate-300'
+                                      }`}>
+                                        {meal.menuChoice === 'now' && <div className="w-2 h-2 rounded-full bg-[#315bea]" />}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <div className={`text-xs font-extrabold leading-tight ${meal.menuChoice === 'now' ? 'text-[#1e3a8a]' : 'text-[#172554]'}`}>
+                                          I choose menu now
+                                        </div>
+                                        <div className="text-[10.5px] text-[#778198] leading-snug mt-0.5">
+                                          Customize cuisines &amp; dishes
+                                        </div>
+                                      </div>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => updatePartyMeal(dayItem.id, meal.id, { menuChoice: 'later' })}
+                                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2 ${
+                                        meal.menuChoice === 'later'
+                                          ? 'border-[#315bea] bg-[#f5f7ff] ring-1 ring-[#315bea]/30'
+                                          : 'border-[#dfe4ed] bg-white hover:bg-slate-50'
+                                      }`}
+                                    >
+                                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                                        meal.menuChoice === 'later' ? 'border-[#315bea]' : 'border-slate-300'
+                                      }`}>
+                                        {meal.menuChoice === 'later' && <div className="w-2 h-2 rounded-full bg-[#315bea]" />}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <div className={`text-xs font-extrabold leading-tight ${meal.menuChoice === 'later' ? 'text-[#1e3a8a]' : 'text-[#172554]'}`}>
+                                          I choose menu later
+                                        </div>
+                                        <div className="text-[10.5px] text-[#778198] leading-snug mt-0.5">
+                                          Decide later with chef
+                                        </div>
+                                      </div>
+                                    </button>
                                   </div>
 
-                                  {meal.menuChoice === 'now' && (
+                                  {meal.menuChoice === 'now' ? (
                                     <div className="space-y-2">
                                       <button
                                         type="button"
                                         onClick={() => openDishCatalog(dayItem.id, meal.id, meal.selectedDishes)}
-                                        className="w-full py-2 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                                        className="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                                       >
                                         <Utensils className="w-3.5 h-3.5" />
                                         <span>Select Dishes ({meal.selectedDishes.length} Selected)</span>
@@ -2476,6 +2543,89 @@ export default function HotelStaffHiringModal({
                                           ))}
                                         </div>
                                       )}
+                                    </div>
+                                  ) : (
+                                    <div className="p-3 rounded-2xl border border-[#dbeafe] bg-[#f8fbff] space-y-2.5">
+                                      <div className="flex items-start gap-2.5">
+                                        <div className="w-8 h-8 rounded-full bg-[#e0ecff] text-[#1d4ed8] flex items-center justify-center shrink-0 text-sm">
+                                          🍴
+                                        </div>
+                                        <div>
+                                          <h5 className="text-[13px] font-extrabold text-[#0f172a] leading-tight">
+                                            Select Number of Dishes per Category
+                                          </h5>
+                                          <p className="text-[10.5px] text-[#64748b] leading-snug mt-0.5">
+                                            Choose quantity for each category. Exact dishes will be finalized with chef.
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      {/* Total Planned Dishes Pill */}
+                                      <div className="px-3 py-2 rounded-xl bg-[#eff6ff] border border-[#dbeafe] flex items-center justify-between">
+                                        <span className="text-xs font-bold text-[#1e40af]">Total Planned Dishes:</span>
+                                        <span className="px-2.5 py-0.5 rounded-full bg-[#1d4ed8] text-white text-[11px] font-extrabold">
+                                          {Object.values(meal.categoryDishCounts || {}).reduce((s, c) => s + c, 0)} Dishes
+                                        </span>
+                                      </div>
+
+                                      {/* Category Rows */}
+                                      <div className="space-y-2">
+                                        {partyDishCategoriesMeta.map((cat) => {
+                                          const count = (meal.categoryDishCounts || {})[cat.key] ?? 0;
+                                          return (
+                                            <div
+                                              key={cat.key}
+                                              className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-all ${
+                                                count > 0
+                                                  ? 'bg-white border-[#93c5fd] shadow-2xs'
+                                                  : 'bg-[#f1f5f9] border-[#e2e8f0]'
+                                              }`}
+                                            >
+                                              <div className="flex items-center gap-2.5 min-w-0">
+                                                <div className={`w-8 h-8 rounded-lg ${cat.bg} flex items-center justify-center text-sm shrink-0`}>
+                                                  {cat.icon}
+                                                </div>
+                                                <div className="min-w-0">
+                                                  <div className={`text-xs font-extrabold leading-tight ${count > 0 ? 'text-[#0f172a]' : 'text-[#475569]'}`}>
+                                                    {cat.key}
+                                                  </div>
+                                                  <div className={`text-[10.5px] leading-tight mt-0.5 ${count > 0 ? 'text-[#2563eb] font-semibold' : 'text-[#94a3b8]'}`}>
+                                                    {count > 0 ? `${count} ${count === 1 ? 'dish' : 'dishes'} selected` : '0 dishes'}
+                                                  </div>
+                                                </div>
+                                              </div>
+
+                                              <div className="flex items-center h-[32px] border border-[#dfe4ed] rounded-lg overflow-hidden bg-white shrink-0">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    const nextCounts = { ...(meal.categoryDishCounts || defaultPartyCategoryCounts()) };
+                                                    nextCounts[cat.key] = Math.max(0, count - 1);
+                                                    updatePartyMeal(dayItem.id, meal.id, { categoryDishCounts: nextCounts });
+                                                  }}
+                                                  className="w-7 h-full bg-slate-50 hover:bg-slate-100 text-[#1d2942] font-extrabold text-sm cursor-pointer"
+                                                >
+                                                  −
+                                                </button>
+                                                <span className="w-7 text-center text-xs font-extrabold text-[#1d4ed8]">
+                                                  {count}
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    const nextCounts = { ...(meal.categoryDishCounts || defaultPartyCategoryCounts()) };
+                                                    nextCounts[cat.key] = Math.min(30, count + 1);
+                                                    updatePartyMeal(dayItem.id, meal.id, { categoryDishCounts: nextCounts });
+                                                  }}
+                                                  className="w-7 h-full bg-slate-50 hover:bg-slate-100 text-[#1d2942] font-extrabold text-sm cursor-pointer"
+                                                >
+                                                  +
+                                                </button>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
                                     </div>
                                   )}
                                 </div>
@@ -2858,32 +3008,56 @@ export default function HotelStaffHiringModal({
                                 <div className="pt-1 border-t border-[#e5eaf2]/80">
                                   <div className="flex items-center justify-between mb-1.5">
                                     <span className="text-[11px] font-bold text-[#7b8491] uppercase tracking-wide">
-                                      Selected Menu ({m.menuChoice === 'now' ? m.selectedDishes.length : 0} Dishes)
+                                      {m.menuChoice === 'now'
+                                        ? `Selected Menu (${m.selectedDishes.length} Dishes)`
+                                        : `Planned Menu (${Object.values(m.categoryDishCounts || {}).reduce((s, c) => s + c, 0)} Dishes — Decide Later)`}
                                     </span>
                                     <button
                                       type="button"
-                                      onClick={() => openDishCatalog(d.id, m.id, m.selectedDishes)}
+                                      onClick={() => {
+                                        if (m.menuChoice === 'now') {
+                                          openDishCatalog(d.id, m.id, m.selectedDishes);
+                                        } else {
+                                          setCurrentStep(2);
+                                          scrollToTop();
+                                        }
+                                      }}
                                       className="text-[11px] font-bold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-md border border-purple-200 transition-colors cursor-pointer"
                                     >
                                       ✎ Edit Menu
                                     </button>
                                   </div>
 
-                                  {m.menuChoice === 'now' && m.selectedDishes.length > 0 ? (
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {m.selectedDishes.map(dish => (
-                                        <span
-                                          key={dish}
-                                          className="px-2 py-0.5 bg-white border border-purple-200 rounded-md text-[11px] font-bold text-purple-950"
-                                        >
-                                          {dish}
-                                        </span>
-                                      ))}
-                                    </div>
+                                  {m.menuChoice === 'now' ? (
+                                    m.selectedDishes.length > 0 ? (
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {m.selectedDishes.map(dish => (
+                                          <span
+                                            key={dish}
+                                            className="px-2 py-0.5 bg-white border border-purple-200 rounded-md text-[11px] font-bold text-purple-950"
+                                          >
+                                            {dish}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <p className="text-xs font-semibold text-[#778198] italic">
+                                        No dishes selected yet
+                                      </p>
+                                    )
                                   ) : (
-                                    <p className="text-xs font-semibold text-[#778198] italic">
-                                      Decide Later (No dishes selected yet)
-                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {Object.entries(m.categoryDishCounts || {})
+                                        .filter(([, cnt]) => cnt > 0)
+                                        .map(([catName, cnt]) => (
+                                          <span
+                                            key={catName}
+                                            className="px-2 py-0.5 bg-blue-50 border border-blue-200 rounded-md text-[11px] font-bold text-blue-900"
+                                          >
+                                            {cnt} {catName}
+                                          </span>
+                                        ))}
+                                    </div>
                                   )}
                                 </div>
                               </div>
