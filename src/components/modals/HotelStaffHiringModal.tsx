@@ -105,11 +105,10 @@ const domesticCookPreferencesList = [
 const domesticGenderPreferencesList = ['Anyone', 'Male', 'Female'];
 
 const domesticFamilyMembersList = [
-  '1 – 2 Members',
-  '3 – 4 Members',
-  '5 – 6 Members',
-  '7 – 8 Members',
-  '8+ Members'
+  '1–2 Members',
+  '3–5 Members',
+  '6–10 Members',
+  '10+ Members'
 ];
 
 const domesticFoodPreferencesList = ['Pure Veg', 'Veg + Non Veg'];
@@ -553,8 +552,9 @@ export default function HotelStaffHiringModal({
       try {
         const res = await fetch(`${API_BASE}/api/masters/${cat}`);
         const json = await res.json();
-        if (json?.success && Array.isArray(json.data)) {
-          return json.data.filter((item: any) => !item.status || item.status === 'active');
+        const list = Array.isArray(json?.masters) ? json.masters : (Array.isArray(json?.data) ? json.data : []);
+        if (json?.success && list.length > 0) {
+          return list.filter((item: any) => !item.status || item.status === 'active');
         }
       } catch (e) {
         console.warn(`[MasterFetch] Failed for ${cat}:`, e);
@@ -658,8 +658,17 @@ export default function HotelStaffHiringModal({
       const genderNames = toNames(rawGenders);
       if (genderNames.length > 0) setDynGenderPreferences(genderNames);
 
-      const famNames = toNames(rawFamily);
-      if (famNames.length > 0) setDynFamilyMembers(famNames);
+      const famNames = toNames(rawFamily).sort((a, b) => {
+        const na = parseInt(a, 10) || 0;
+        const nb = parseInt(b, 10) || 0;
+        return na - nb;
+      });
+      if (famNames.length > 0) {
+        setDynFamilyMembers(famNames);
+        setDomesticStaffList(prev =>
+          prev.map(item => famNames.includes(item.familyMembers) ? item : { ...item, familyMembers: famNames[0] })
+        );
+      }
 
       const eventNames = toNames(rawEvents);
       if (eventNames.length > 0) setDynPartyOccasions(eventNames);
@@ -800,7 +809,7 @@ export default function HotelStaffHiringModal({
       id: 'dstaff-1',
       cookPreference: domesticCookPreferencesList[0],
       genderPreference: 'Anyone',
-      familyMembers: '1 – 2 Members',
+      familyMembers: '1–2 Members',
       foodPreference: 'Pure Veg',
       serviceDuration: domesticServiceDurationsList[0]
     }
@@ -822,7 +831,7 @@ export default function HotelStaffHiringModal({
         id: `dstaff-${Date.now()}`,
         cookPreference: domesticCookPreferencesList[0],
         genderPreference: 'Anyone',
-        familyMembers: '1 – 2 Members',
+        familyMembers: '1–2 Members',
         foodPreference: 'Pure Veg',
         serviceDuration: domesticServiceDurationsList[0]
       }
