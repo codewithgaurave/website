@@ -3127,7 +3127,14 @@ export default function HotelStaffHiringModal({
         >
           <div
             className={`w-full ${
-              activeSelectionSheet.title === 'Select Cook Preference' ? 'sm:max-w-lg' : 'sm:max-w-md'
+              [
+                'Select Cook Preference',
+                'Select Gender Preference',
+                'Select Food Preference',
+                'Select Select Service Duration'
+              ].includes(activeSelectionSheet.title)
+                ? 'sm:max-w-lg'
+                : 'sm:max-w-md'
             } bg-[#F8FAFC] rounded-t-[28px] sm:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in slide-in-from-bottom sm:slide-in-from-bottom-3 duration-200`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -3135,7 +3142,9 @@ export default function HotelStaffHiringModal({
 
             <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
               <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight">
-                {activeSelectionSheet.title}
+                {activeSelectionSheet.title === 'Select Select Service Duration'
+                  ? 'Select Service Timing'
+                  : activeSelectionSheet.title}
               </h3>
               <button
                 type="button"
@@ -3171,7 +3180,14 @@ export default function HotelStaffHiringModal({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">
+            <div
+              className={`flex-1 overflow-y-auto p-3 sm:p-4 ${
+                activeSelectionSheet.title === 'Select Gender Preference' ||
+                activeSelectionSheet.title === 'Select Food Preference'
+                  ? 'grid grid-cols-3 gap-2.5'
+                  : 'space-y-2.5'
+              }`}
+            >
               {activeSelectionSheet.options
                 .filter((opt: string) => !sheetSearchQuery.trim() || opt.toLowerCase().includes(sheetSearchQuery.trim().toLowerCase()))
                 .map((opt: string) => {
@@ -3291,6 +3307,210 @@ export default function HotelStaffHiringModal({
                     );
                   }
 
+                  // Rich Visual Card UI for Gender Preference (3-Col Grid)
+                  if (activeSelectionSheet.title === 'Select Gender Preference') {
+                    const lower = opt.toLowerCase();
+                    const subtitle =
+                      lower.includes('anyone') || lower.includes('any')
+                        ? 'No gender preference'
+                        : lower.includes('female')
+                        ? 'Require female staff'
+                        : 'Require male staff';
+
+                    return (
+                      <div
+                        key={opt}
+                        onClick={() => {
+                          activeSelectionSheet.onSelect(opt);
+                          setActiveSelectionSheet({ ...activeSelectionSheet, selected: opt });
+                        }}
+                        className={`relative p-2.5 sm:p-3 rounded-2xl border bg-white flex flex-col items-center text-center cursor-pointer transition-all ${
+                          isSelected
+                            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 bg-emerald-50/30 shadow-sm'
+                            : 'border-[#e5eaf2] hover:border-slate-300 shadow-2xs'
+                        }`}
+                      >
+                        <div className={`absolute top-2.5 right-2.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                          isSelected ? 'border-[#0F766E] bg-[#0F766E]' : 'border-slate-300 bg-white'
+                        }`}>
+                          {isSelected && <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white" />}
+                        </div>
+
+                        <div className="mt-3 mb-2">
+                          {lower.includes('anyone') || lower.includes('any') ? (
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-50 flex items-center justify-center overflow-hidden border border-emerald-100 relative">
+                              <img
+                                src="/chef-occasion.jpg"
+                                alt="Male Chef"
+                                className="w-10 h-14 sm:w-12 sm:h-16 object-cover rounded-full -mr-2 border-2 border-white"
+                              />
+                              <img
+                                src="/chef-occasion-female.jpg"
+                                alt="Female Chef"
+                                className="w-10 h-14 sm:w-12 sm:h-16 object-cover rounded-full -ml-2 border-2 border-white"
+                              />
+                            </div>
+                          ) : lower.includes('female') ? (
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-rose-50 overflow-hidden border border-rose-100">
+                              <img
+                                src="/chef-occasion-female.jpg"
+                                alt={opt}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-blue-50 overflow-hidden border border-blue-100">
+                              <img
+                                src="/chef-occasion.jpg"
+                                alt={opt}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <h4 className={`text-[13px] sm:text-[15px] font-extrabold leading-tight ${isSelected ? 'text-[#0F766E]' : 'text-[#172554]'}`}>
+                          {opt}
+                        </h4>
+                        <p className="text-[10.5px] sm:text-[11.5px] text-[#53617a] leading-snug mt-1">
+                          {subtitle}
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  // Rich Visual Card UI for Food Preference (3-Col Grid)
+                  if (activeSelectionSheet.title === 'Select Food Preference') {
+                    const lower = opt.toLowerCase();
+                    const isBoth = lower.includes('veg') && lower.includes('non');
+                    const isNonVegOnly = !isBoth && lower.includes('non');
+                    const isJain = lower.includes('jain');
+
+                    const subtitle = isBoth
+                      ? 'Both vegetarian and non-vegetarian food'
+                      : isNonVegOnly
+                      ? 'Only non-vegetarian food'
+                      : isJain
+                      ? 'Pure Jain food (no onion/garlic)'
+                      : 'Only vegetarian food';
+
+                    return (
+                      <div
+                        key={opt}
+                        onClick={() => {
+                          activeSelectionSheet.onSelect(opt);
+                          setActiveSelectionSheet({ ...activeSelectionSheet, selected: opt });
+                        }}
+                        className={`relative p-2.5 sm:p-3 rounded-2xl border bg-white flex flex-col items-center text-center cursor-pointer transition-all ${
+                          isSelected
+                            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 bg-emerald-50/30 shadow-sm'
+                            : 'border-[#e5eaf2] hover:border-slate-300 shadow-2xs'
+                        }`}
+                      >
+                        <div className={`absolute top-2.5 right-2.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                          isSelected ? 'border-[#0F766E] bg-[#0F766E]' : 'border-slate-300 bg-white'
+                        }`}>
+                          {isSelected && <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white" />}
+                        </div>
+
+                        <div className="mt-4 mb-2 w-16 h-12 sm:w-20 sm:h-14 rounded-full overflow-hidden border border-slate-200 shadow-2xs bg-slate-50">
+                          {isBoth ? (
+                            <div className="grid grid-cols-2 w-full h-full">
+                              <img
+                                src="https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=200"
+                                alt="Veg"
+                                className="w-full h-full object-cover border-r border-white"
+                              />
+                              <img
+                                src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=200"
+                                alt="Non Veg"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : isNonVegOnly ? (
+                            <img
+                              src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=240"
+                              alt={opt}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <img
+                              src="https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=240"
+                              alt={opt}
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                        </div>
+
+                        <div className="text-sm sm:text-base mb-0.5">
+                          {isBoth ? '🌱 + 🍗' : isNonVegOnly ? '🍗' : isJain ? '🙏' : '🌱'}
+                        </div>
+
+                        <h4 className={`text-[12.5px] sm:text-[14px] font-extrabold leading-tight ${isSelected ? 'text-[#0F766E]' : 'text-[#172554]'}`}>
+                          {opt}
+                        </h4>
+                        <p className="text-[10px] sm:text-[11px] text-[#53617a] leading-snug mt-1">
+                          {subtitle}
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  // Rich Visual Card UI for Service Timing / Duration
+                  if (activeSelectionSheet.title === 'Select Select Service Duration') {
+                    const lower = opt.toLowerCase();
+                    const is24 = lower.includes('24');
+                    const title = is24
+                      ? '24 Hours (Live-in)'
+                      : lower.includes('10')
+                      ? '10 Hours (Day Shift)'
+                      : opt;
+                    const subtitle = is24
+                      ? 'Full day service with accommodation'
+                      : lower.includes('10')
+                      ? 'Morning to Evening (e.g. 8 AM – 6 PM)'
+                      : opt;
+
+                    return (
+                      <div
+                        key={opt}
+                        onClick={() => {
+                          activeSelectionSheet.onSelect(opt);
+                          setActiveSelectionSheet({ ...activeSelectionSheet, selected: opt });
+                        }}
+                        className={`p-3.5 rounded-2xl border bg-white flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                          isSelected
+                            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 bg-emerald-50/20 shadow-sm'
+                            : 'border-[#e5eaf2] hover:border-slate-300 shadow-2xs'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 border ${
+                            is24
+                              ? 'bg-indigo-50 border-indigo-100'
+                              : 'bg-amber-50 border-amber-100'
+                          }`}>
+                            {is24 ? '🌙' : '☀️'}
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className={`text-[15px] font-extrabold leading-tight ${isSelected ? 'text-[#0F766E]' : 'text-[#172554]'}`}>
+                              {title}
+                            </h4>
+                            <p className="text-[12px] text-[#53617a] leading-snug mt-0.5">
+                              {subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                          isSelected ? 'border-[#0F766E] bg-[#0F766E]' : 'border-slate-300 bg-white'
+                        }`}>
+                          {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={opt}
@@ -3318,7 +3538,12 @@ export default function HotelStaffHiringModal({
                 })}
             </div>
 
-            {activeSelectionSheet.title === 'Select Cook Preference' && (
+            {[
+              'Select Cook Preference',
+              'Select Gender Preference',
+              'Select Food Preference',
+              'Select Select Service Duration'
+            ].includes(activeSelectionSheet.title) && (
               <div className="p-3.5 bg-white border-t border-slate-200 shrink-0">
                 <button
                   type="button"
