@@ -303,7 +303,7 @@ export default function Hero() {
         }
         .zc-copy {
           position: relative;
-          z-index: 3;
+          z-index: 30;
           padding: 10px 0;
         }
         .zc-eyebrow {
@@ -425,9 +425,9 @@ export default function Hero() {
           background: #fff;
           color: #17243a;
           border-radius: 11px;
-          box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
+          box-shadow: 0 18px 36px rgba(0, 0, 0, 0.32);
           padding: 7px;
-          z-index: 20;
+          z-index: 40;
           max-height: 280px;
           overflow: auto;
         }
@@ -702,7 +702,17 @@ export default function Hero() {
             width: 92%;
           }
           .zc-slider-dots {
-            bottom: 12%;
+            bottom: 20%;
+          }
+          .zc-suggestion {
+            font-size: 13px;
+            padding: 10px 11px;
+            gap: 8px;
+          }
+          .zc-suggestion small {
+            font-size: 9px;
+            white-space: nowrap;
+            flex-shrink: 0;
           }
           .zc-stat {
             min-width: 105px;
