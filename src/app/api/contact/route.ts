@@ -3,12 +3,30 @@ import connectToDatabase from '@/lib/mongoose';
 import Lead from '@/models/Lead';
 import nodemailer from 'nodemailer';
 
+const BACKEND_API_URL =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') || 'https://api.zomocook.in';
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, phone, email, sourceType, sourceUrl, city, address, message, details } = body;
+    const {
+      name,
+      phone,
+      email,
+      sourceType,
+      sourceUrl,
+      city,
+      stateCity,
+      address,
+      message,
+      notes,
+      queryCategory,
+      profession,
+      investmentLimit,
+      reason,
+      details
+    } = body;
 
-    // Basic Validation
     if (!name || !phone) {
       return NextResponse.json(
         { success: false, message: 'Name and Phone are required fields.' },
@@ -16,49 +34,69 @@ export async function POST(request: Request) {
       );
     }
 
-    const safeEmail = email || `${phone.replace(/\D/g, '')}@zomocook.in`;
+    const safeEmail = email || `${String(phone).replace(/\D/g, '')}@zomocook.in`;
+    const resolvedCity = city || stateCity || '';
 
-    // Connect to MongoDB
-    await connectToDatabase();
+    // Build structured message for Admin Panel -> Query History
+    const msgLines: string[] = [];
+    msgLines.push(`📌 Source: ${sourceType || 'General Contact'}`);
+    if (queryCategory) msgLines.push(`📂 Query Category: ${queryCategory}`);
+    if (profession) msgLines.push(`💼 Profession: ${profession}`);
+    if (investmentLimit) msgLines.push(`💰 Investment Limit: ${investmentLimit}`);
+    if (resolvedCity) msgLines.push(`📍 Location: ${resolvedCity}`);
+    if (address) msgLines.push(`🏠 Address: ${address}`);
+    if (reason) msgLines.push(`📝 Reason: ${reason}`);
+    if (notes) msgLines.push(`📝 Notes: ${notes}`);
+    if (message) msgLines.push(`💬 Message:\n${message}`);
+    if (sourceUrl) msgLines.push(`🔗 Page: ${sourceUrl}`);
 
-    // Create a new lead record
-    const newLead = await Lead.create({
-      name,
-      phone,
-      email: safeEmail,
-      sourceType: sourceType || 'General Contact',
-      sourceUrl: sourceUrl || 'Unknown',
-      city: city || '',
-      address: address || '',
-      message: message || '',
-      details: details || null,
-    });
+    const formattedMessage = msgLines.join('\n');
 
-    // Also sync with backend queries collection for Admin Panel Query History
+    let savedToBackend = false;
+
+    // 1. Primary: Send directly to ZomoCook Backend (/api/queries) so it appears in Admin Panel -> Query History
     try {
-      const mongoose = (await import('mongoose')).default;
-      if (mongoose.connection && mongoose.connection.db) {
-        let formattedMessage = `📌 Service: ${sourceType || 'General Entry'}\n📍 City: ${city || 'Not specified'}\n🏠 Address: ${address || 'Not specified'}`;
-        if (message) {
-          formattedMessage += `\n\n📝 Details:\n${message}`;
-        }
-
-        await mongoose.connection.db.collection('queries').insertOne({
-          name: name,
-          phone: phone,
+      const backendRes = await fetch(`${BACKEND_API_URL}/api/queries`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: String(name).trim(),
+          phone: String(phone).trim(),
           email: safeEmail,
           message: formattedMessage,
           category: 'Customer',
-          status: 'New',
-          createdAt: new Date(),
-          updatedAt: new Date()
-        });
+          status: 'New'
+        })
+      });
+      const backendJson = await backendRes.json();
+      if (backendRes.ok && backendJson?.success) {
+        savedToBackend = true;
+      } else {
+        console.error('Backend /api/queries response:', backendJson);
       }
-    } catch (syncErr) {
-      console.error('Error syncing with queries collection:', syncErr);
+    } catch (backendErr) {
+      console.error('Error sending to backend /api/queries:', backendErr);
     }
 
-    // Nodemailer Email Notification to Admin
+    // 2. Secondary: Local MongoDB Lead backup (non-blocking)
+    try {
+      await connectToDatabase();
+      await Lead.create({
+        name,
+        phone,
+        email: safeEmail,
+        sourceType: sourceType || 'General Contact',
+        sourceUrl: sourceUrl || 'Unknown',
+        city: resolvedCity,
+        address: address || '',
+        message: formattedMessage,
+        details: details || null
+      });
+    } catch (dbErr) {
+      console.warn('Local Lead backup skipped/failed:', dbErr);
+    }
+
+    // 3. Nodemailer Email Notification to Admin (non-blocking)
     try {
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -66,56 +104,53 @@ export async function POST(request: Request) {
         secure: true,
         auth: {
           user: process.env.SMTP_USER || 'zomocookhelp@gmail.com',
-          pass: process.env.SMTP_PASS || 'password', // Add credentials via .env in production
-        },
+          pass: process.env.SMTP_PASS || 'password'
+        }
       });
 
-      const mailOptions = {
+      await transporter.sendMail({
         from: process.env.SMTP_USER || '"Zomocook Leads" <zomocookhelp@gmail.com>',
         to: process.env.ADMIN_EMAIL || 'zomocookhelp@gmail.com',
-        subject: `New Lead: ${sourceType || 'General Entry'}`,
+        subject: `New Query: ${sourceType || queryCategory || 'General Entry'}`,
         html: `
           <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
-            <div style="max-w: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <div style="max-w: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden;">
               <div style="background-color: #024a9d; color: white; padding: 20px; text-align: center;">
-                <h2 style="margin: 0;">New Zomocook Lead</h2>
+                <h2 style="margin: 0;">New Zomocook Query / Lead</h2>
               </div>
-              <div style="padding: 30px;">
-                <p>Hello Admin,</p>
-                <p>A new lead has been submitted on the Zomocook platform. Below are the details:</p>
-                <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
-                  <tr><td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Name:</td><td style="padding: 10px; border-bottom: 1px solid #eee;">${name}</td></tr>
-                  <tr><td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Phone:</td><td style="padding: 10px; border-bottom: 1px solid #eee;">${phone}</td></tr>
-                  <tr><td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Email:</td><td style="padding: 10px; border-bottom: 1px solid #eee;">${email}</td></tr>
-                  <tr><td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">Source Type:</td><td style="padding: 10px; border-bottom: 1px solid #eee;">${sourceType || 'General Contact'}</td></tr>
-                  <tr><td style="padding: 10px; font-weight: bold;">Source URL:</td><td style="padding: 10px;">${sourceUrl || 'Unknown'}</td></tr>
-                </table>
-              </div>
-              <div style="background-color: #0f172a; color: white; text-align: center; padding: 15px; font-size: 12px;">
-                <p style="margin: 0;">Zomocook Automated Lead System</p>
+              <div style="padding: 24px;">
+                <p><strong>Name:</strong> ${name}</p>
+                <p><strong>Phone:</strong> ${phone}</p>
+                <p><strong>Email:</strong> ${safeEmail}</p>
+                <pre style="background:#f8fafc;padding:12px;border-radius:6px;white-space:pre-wrap;font-family:inherit;">${formattedMessage}</pre>
               </div>
             </div>
           </div>
-        `,
-      };
-
-      // Send the email via Nodemailer
-      await transporter.sendMail(mailOptions);
-      console.log('Admin notification email dispatched successfully.');
-
+        `
+      });
     } catch (emailError) {
-      console.error('Email dispatch failed, but lead was saved:', emailError);
+      console.error('Error sending email notification:', emailError);
+    }
+
+    if (!savedToBackend) {
+      return NextResponse.json(
+        { success: false, message: 'Could not save query to server. Please try again.' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json(
-      { success: true, message: 'Your requirement has been submitted successfully!', data: newLead },
+      {
+        success: true,
+        message: 'Query submitted and synced to Admin Panel successfully!'
+      },
       { status: 201 }
     );
-    
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('API Contact Error:', error);
+    const errMsg = error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json(
-      { success: false, message: 'Something went wrong. Please try again later.', error: error.message },
+      { success: false, message: errMsg },
       { status: 500 }
     );
   }
