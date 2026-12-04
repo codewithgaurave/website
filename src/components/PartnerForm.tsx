@@ -1,365 +1,570 @@
 "use client";
 import React, { useState } from 'react';
 import Swal from 'sweetalert2';
+import {
+  User,
+  Mail,
+  MapPin,
+  Briefcase,
+  Building2,
+  ChefHat,
+  Coins,
+  TrendingUp,
+  Layers,
+  Users,
+  Handshake,
+  Check,
+  CheckCircle2,
+  ArrowRight,
+  ArrowLeft,
+  Pencil,
+  FileText
+} from 'lucide-react';
+import OtpPhoneField from '@/components/forms/OtpPhoneField';
+
+const PARTNER_PROFESSIONS = [
+  { label: 'Business Owner', icon: Briefcase },
+  { label: 'Investor', icon: Coins },
+  { label: 'Agency Owner', icon: Building2 },
+  { label: 'HoReCa', icon: ChefHat },
+  { label: 'Individual', icon: User }
+];
+
+const INVESTMENT_LIMITS = [
+  '₹2–5 Lakh',
+  '₹5–10 Lakh',
+  '₹10–25 Lakh',
+  '₹50+ Lakh'
+];
 
 export default function PartnerForm() {
-  const [formData, setFormData] = useState({ 
-    name: '', phone: '', email: '', address: '',
-    occupation: '', company: '', ownedFranchise: '',
-    investmentAmount: '', acknowledgment: false 
-  });
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(1);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setFormData(prev => ({ ...prev, [e.target.name]: value }));
+  // Step 1
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [email, setEmail] = useState('');
+  const [stateCity, setStateCity] = useState('');
+
+  // Step 2
+  const [profession, setProfession] = useState('Investor');
+  const [investmentLimit, setInvestmentLimit] = useState('₹10–25 Lakh');
+  const [reason, setReason] = useState('');
+
+  // Step 3
+  const [agreed, setAgreed] = useState(false);
+
+  const reasonWordCount = reason.trim() ? reason.trim().split(/\s+/).length : 0;
+
+  const handleReasonChange = (val: string) => {
+    const words = val.trim() ? val.trim().split(/\s+/) : [];
+    if (words.length <= 250) {
+      setReason(val);
+    }
   };
 
-  const handleNext = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (step === 1 && (!formData.name || !formData.phone || !formData.email || !formData.address)) {
-      Swal.fire('Required', 'Please fill all fields first.', 'warning');
+  const handleNextFromStep1 = () => {
+    if (!name.trim() || !/^[6-9]\d{9}$/.test(phone.trim()) || !email.trim() || !stateCity.trim()) {
+      Swal.fire('Required', 'Please fill Full Name, Mobile Number, Email Address, and State / City.', 'warning');
       return;
     }
-    if (step === 2 && (!formData.occupation || !formData.company || !formData.ownedFranchise)) {
-      Swal.fire('Required', 'Please fill experience details.', 'warning');
+    if (!phoneVerified) {
+      Swal.fire('OTP Required', 'Please verify your Mobile Number via OTP first.', 'warning');
       return;
     }
-    setStep(s => s + 1);
+    setStep(2);
   };
 
-  const handlePrev = (e: React.FormEvent) => {
-    e.preventDefault();
-    setStep(s => s - 1);
+  const handleNextFromStep2 = () => {
+    if (!profession || !investmentLimit || !reason.trim()) {
+      Swal.fire('Required', 'Please select your Profession, Investment Limit, and enter your Reason.', 'warning');
+      return;
+    }
+    setStep(3);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(!formData.investmentAmount || !formData.acknowledgment) {
-       Swal.fire('Error', 'Please select investment amount and accept terms.', 'error');
-       return;
+    if (!agreed) {
+      Swal.fire('Required', 'Please confirm the agreement checkbox before submitting.', 'warning');
+      return;
     }
 
     setLoading(true);
     try {
-      const complexSourceType = `Partner (Inv: ${formData.investmentAmount} | Fran: ${formData.ownedFranchise} | Loc: ${formData.address})`;
+      const sourceSummary = `Partner (${profession} | Inv: ${investmentLimit} | Loc: ${stateCity}) | Reason: ${reason.trim()}`;
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: formData.name,
-          phone: formData.phone,
-          email: formData.email,
-          sourceType: complexSourceType,
-          sourceUrl: typeof window !== 'undefined' ? window.location.href : '',
-        }),
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          profession,
+          investmentLimit,
+          stateCity: stateCity.trim(),
+          reason: reason.trim(),
+          sourceType: sourceSummary,
+          sourceUrl: typeof window !== 'undefined' ? window.location.href : ''
+        })
       });
 
       const data = await response.json();
       if (data.success) {
-        setStep(1);
-        setFormData({ 
-          name: '', phone: '', email: '', address: '',
-          occupation: '', company: '', ownedFranchise: '',
-          investmentAmount: '', acknowledgment: false 
-        });
         Swal.fire({
-          title: 'Application Received!',
-          text: `Thank you ${formData.name}. Our investor relations team will reach out to you within 24 hours.`,
+          title: 'Investment Enquiry Received!',
+          text: `Thank you ${name}. Our investor relations team will reach out to you within 24 hours.`,
           icon: 'success',
           confirmButtonColor: '#024a9d'
         });
+        setStep(1);
+        setName('');
+        setPhone('');
+        setPhoneVerified(false);
+        setEmail('');
+        setStateCity('');
+        setProfession('Investor');
+        setInvestmentLimit('₹10–25 Lakh');
+        setReason('');
+        setAgreed(false);
       } else {
         Swal.fire('Wait!', data.message || 'Failed to submit application.', 'error');
       }
-    } catch (error) {
-       Swal.fire('Network Error', 'Connection failed. Try again.', 'error');
+    } catch {
+      Swal.fire('Network Error', 'Connection failed. Please try again.', 'error');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
-    <section className="py-12 sm:py-16 lg:py-20 bg-slate-50 relative z-10 w-full overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-24 items-center">
-        {/* LEFT SIDE: Cinematic Collage */}
-        <div className="w-full relative px-2 sm:px-0 lg:px-0">
-          <div className="inline-block px-3 py-1 sm:px-4 sm:py-1.5 rounded-full bg-blue-100 text-blue-800 font-bold text-[8px] sm:text-[10px] uppercase tracking-widest mb-3">Investment Opportunity</div>
-          <h2 className="text-[28px] sm:text-3xl lg:text-4xl font-extrabold text-[#024a9d] mb-4 sm:mb-2 tracking-tight leading-[1.2] sm:leading-[1.15]">
-            HoReCa- India's Most <br className="hidden sm:block" />
-            <span className="text-[28px] sm:text-3xl lg:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-[#d62423]">Leading Industry</span>
-          </h2>
-          <p className="text-slate-500 font-medium text-sm lg:text-base mb-8 sm:mb-4 max-w-sm">
-            Tap into a rapidly growing market full of scalable opportunities and immense potential for recurring ROI.
-          </p>
+    <section className="py-12 sm:py-16 lg:py-20 bg-[#f4f7fb] relative z-10 w-full overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        {/* LEFT SIDE: Value Proposition & Why Invest */}
+        <div className="lg:col-span-5 space-y-6">
+          <div>
+            <span className="inline-block px-3.5 py-1.5 rounded-full bg-blue-100 text-[#024a9d] font-extrabold text-[10px] uppercase tracking-widest mb-3">
+              Investment Opportunity
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight leading-[1.12] mb-3">
+              Be a Part of <br />
+              <span className="text-[#024a9d]">Zomocook</span>{' '}
+              <span className="text-[#dc2626]">Growth Journey</span>
+            </h2>
+            <p className="text-slate-600 font-medium text-sm leading-relaxed max-w-md">
+              Partner with India's leading hospitality staffing platform and grow together in the expanding HoReCa (Hotel, Restaurant &amp; Catering) industry.
+            </p>
+          </div>
 
-          <div className="relative w-full max-w-[320px] sm:max-w-[360px] h-[240px] sm:h-[280px] mx-auto xl:mx-0 mt-4">
-            {/* Dynamic Glow Behind */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200px] h-[200px] sm:w-[250px] sm:h-[250px] bg-gradient-to-tr from-blue-300 to-red-200 rounded-full blur-[60px] opacity-40 z-0"></div>
-
-            {/* Top Polaroid (Slanted) */}
-            <div className="absolute top-0 left-0 w-[180px] h-[130px] sm:w-[220px] sm:h-[160px] bg-white p-1.5 sm:p-2 pb-5 sm:pb-6 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1)] rounded-md transform -rotate-6 z-10 border border-slate-100 transition-all duration-500 hover:-rotate-3 hover:scale-105">
-              <div className="w-full h-full bg-slate-100 rounded overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=600&auto=format&fit=crop"
-                  alt="Training chefs"
-                  className="w-full h-full object-cover object-center transform hover:scale-110 transition-transform duration-1000"
-                />
-              </div>
+          {/* Photo Collage */}
+          <div className="relative w-full max-w-[340px] h-[220px] mt-2">
+            <div className="absolute top-0 left-0 w-[180px] h-[125px] bg-white p-1.5 shadow-lg rounded-lg transform -rotate-3 z-10 border border-slate-100">
+              <img
+                src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=600&auto=format&fit=crop"
+                alt="Training chefs"
+                className="w-full h-full object-cover rounded"
+              />
             </div>
+            <div className="absolute bottom-0 right-2 w-[200px] h-[140px] bg-white p-1.5 shadow-xl rounded-lg z-20 border border-slate-100">
+              <img
+                src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?q=80&w=600&auto=format&fit=crop"
+                alt="Professional Kitchen"
+                className="w-full h-full object-cover rounded"
+              />
+            </div>
+          </div>
 
-            {/* Bottom Polaroid (Straight) */}
-            <div className="absolute bottom-4 right-0 w-[200px] h-[150px] sm:w-[240px] sm:h-[180px] bg-white p-1.5 sm:p-2 shadow-[0_40px_80px_-15px_rgba(2,74,157,0.2)] rounded-md z-20 border border-slate-100 transition-all duration-500 hover:-rotate-2 hover:scale-105">
-              <div className="w-full h-full bg-slate-100 rounded overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?q=80&w=600&auto=format&fit=crop"
-                  alt="Professional Kitchen"
-                  className="w-full h-full object-cover object-center transform hover:scale-110 transition-transform duration-1000"
-                />
+          {/* Why Invest with Zomocook? */}
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <h3 className="text-sm font-extrabold text-slate-900 mb-3.5">Why Invest with Zomocook?</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#024a9d] flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <span className="text-xs font-bold text-slate-700 leading-tight">High-Growth HoReCa Market</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#024a9d] flex items-center justify-center shrink-0">
+                  <Users className="w-4 h-4" />
+                </div>
+                <span className="text-xs font-bold text-slate-700 leading-tight">Scalable &amp; Sustainable Business</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#024a9d] flex items-center justify-center shrink-0">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <span className="text-xs font-bold text-slate-700 leading-tight">Multiple Revenue Streams</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#024a9d] flex items-center justify-center shrink-0">
+                  <Handshake className="w-4 h-4" />
+                </div>
+                <span className="text-xs font-bold text-slate-700 leading-tight">Be a Strategic Growth Partner</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* RIGHT SIDE: High-End Application Form */}
-        <div className="w-full bg-white p-5 sm:p-6 lg:p-8 rounded-[24px] sm:rounded-[32px] shadow-[0_20px_80px_-15px_rgba(0,0,0,0.08)] border border-slate-100 relative min-h-[460px]">
-          {/* Form Top Accent */}
-          <div className="absolute top-0 left-6 sm:left-8 w-16 sm:w-20 h-1 bg-gradient-to-r from-[#024a9d] to-[#d62423] rounded-b-full"></div>
+        {/* RIGHT SIDE: 3-Step Investor Consultation Wizard */}
+        <div className="lg:col-span-7">
+          <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_16px_45px_-15px_rgba(15,23,42,0.12)] border border-slate-200/80">
+            <div className="w-12 h-1 bg-gradient-to-r from-[#024a9d] to-[#dc2626] rounded-full mb-3" />
+            <h3 className="text-xl sm:text-2xl font-black text-slate-900 mb-6">Investor Consultation</h3>
 
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight mb-1">
-            Investor Consultation
-          </h2>
-          <p className="font-bold text-slate-500 text-sm mb-8">
-            Connect with us in 3 simple steps
-          </p>
-
-          {/* Premium Stepper Wizard */}
-          <div className="flex items-center justify-between mb-8 relative w-full pr-4">
-            {/* Active Loading line */}
-            <div className="absolute top-1/2 left-4 right-4 h-1 bg-slate-100 rounded-full -z-10 translate-y-[-50%] overflow-hidden">
-              <div 
-                className="h-full bg-gradient-to-r from-[#024a9d] to-blue-400 rounded-full transition-all duration-500"
-                style={{ width: step === 1 ? '10%' : step === 2 ? '50%' : '100%' }}
-              ></div>
+            {/* Stepper */}
+            <div className="flex items-center justify-between mb-6 relative">
+              <div className="absolute left-8 right-8 top-4 h-[2px] bg-slate-200 z-0" />
+              {[
+                { num: 1, title: 'Personal Details' },
+                { num: 2, title: 'Professional Details' },
+                { num: 3, title: 'Review & Submit' }
+              ].map((s) => {
+                const isCompleted = step > s.num;
+                const isActive = step === s.num;
+                return (
+                  <div key={s.num} className="relative z-10 flex flex-col items-center text-center bg-white px-2">
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold transition-colors ${
+                        isCompleted
+                          ? 'bg-emerald-600 text-white'
+                          : isActive
+                          ? 'bg-[#024a9d] text-white'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {isCompleted ? <Check className="w-4 h-4" /> : s.num}
+                    </div>
+                    <span
+                      className={`text-[11px] font-bold mt-1.5 ${
+                        isCompleted ? 'text-emerald-600' : isActive ? 'text-[#024a9d]' : 'text-slate-500'
+                      }`}
+                    >
+                      {s.title} {isCompleted ? '✓' : ''}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
-            <div className="flex flex-col items-center gap-1.5">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#024a9d] to-blue-500 shadow-md text-white text-xs font-black flex items-center justify-center ring-4 ring-white">1</div>
-              <span className="text-[#024a9d] text-[10px] font-black uppercase tracking-wider">Page 1</span>
-            </div>
+            <form onSubmit={handleSubmit}>
+              {/* STEP 1: PERSONAL DETAILS */}
+              {step === 1 && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-[#024a9d] font-extrabold text-sm">
+                    <User className="w-4 h-4" />
+                    <span>Step 1 of 3: Personal Details</span>
+                  </div>
 
-            <div className="flex flex-col items-center gap-1.5">
-              <div className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center ring-4 ring-white transition-colors duration-500 ${step >= 2 ? 'bg-gradient-to-tr from-[#024a9d] to-blue-500 shadow-md text-white' : 'bg-slate-200 text-slate-500'}`}>2</div>
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${step >= 2 ? 'text-[#024a9d]' : 'text-slate-400'}`}>Page 2</span>
-            </div>
+                  <div className="grid sm:grid-cols-2 gap-4 items-start">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Full Name <span className="text-red-500">*</span>
+                      </label>
+                      <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-[#024a9d]">
+                        <User className="w-4 h-4 text-slate-400 shrink-0" />
+                        <input
+                          type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="w-full text-sm font-medium text-slate-800 bg-transparent focus:outline-none"
+                        />
+                      </div>
+                    </div>
 
-            <div className="flex flex-col items-center gap-1.5">
-              <div className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center ring-4 ring-white transition-colors duration-500 ${step >= 3 ? 'bg-gradient-to-tr from-[#024a9d] to-blue-500 shadow-md text-white' : 'bg-slate-200 text-slate-500'}`}>3</div>
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${step >= 3 ? 'text-[#024a9d]' : 'text-slate-400'}`}>Finish</span>
-            </div>
-          </div>
-
-          {/* Form Fields container */}
-          <div className="space-y-6 relative">
-            
-            {/* STEP 1: Personal Details */}
-            {step === 1 && (
-              <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-                <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-red-100 text-[#d62423] flex items-center justify-center text-[10px]">◆</span>
-                  Personal Details
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="relative group flex flex-col">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-[#024a9d] mb-1 block opacity-0 transform translate-y-2 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all">Full Name</label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="Full Name"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-slate-700 outline-none focus:border-[#024a9d] focus:ring-2 focus:ring-blue-50 focus:bg-white text-sm placeholder-slate-400 font-semibold transition-all relative z-10"
+                    <OtpPhoneField
+                      phone={phone}
+                      onPhoneChange={setPhone}
+                      verified={phoneVerified}
+                      onVerifiedChange={setPhoneVerified}
+                      label="Mobile Number"
                     />
                   </div>
-                  <div className="relative group flex flex-col">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-[#024a9d] mb-1 block opacity-0 transform translate-y-2 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all">Phone Number</label>
-                    <div className="relative w-full z-10">
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleChange}
-                        placeholder="Mobile Number"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-slate-700 outline-none focus:border-[#024a9d] focus:ring-2 focus:ring-blue-50 focus:bg-white text-sm placeholder-slate-400 font-semibold transition-all pr-12"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 pointer-events-none">{formData.phone.length}/10</span>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Email Address <span className="text-red-500">*</span>
+                      </label>
+                      <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-[#024a9d]">
+                        <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Enter your email address"
+                          className="w-full text-sm font-medium text-slate-800 bg-transparent focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        State / City <span className="text-red-500">*</span>
+                      </label>
+                      <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus-within:border-[#024a9d]">
+                        <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                        <input
+                          type="text"
+                          value={stateCity}
+                          onChange={(e) => setStateCity(e.target.value)}
+                          placeholder="e.g. Uttar Pradesh, Lucknow"
+                          className="w-full text-sm font-medium text-slate-800 bg-transparent focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
-                  <div className="relative group flex flex-col">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-[#024a9d] mb-1 block opacity-0 transform translate-y-2 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all">Email Address</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="Email Address"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-slate-700 outline-none focus:border-[#024a9d] focus:ring-2 focus:ring-blue-50 focus:bg-white text-sm placeholder-slate-400 font-semibold transition-all relative z-10"
-                    />
-                  </div>
-                  <div className="relative group flex flex-col">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-[#024a9d] mb-1 block opacity-0 transform translate-y-2 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all">City / State</label>
-                    <input
-                      type="text"
-                      name="address"
-                      value={formData.address}
-                      onChange={handleChange}
-                      placeholder="City / State"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-slate-700 outline-none focus:border-[#024a9d] focus:ring-2 focus:ring-blue-50 focus:bg-white text-sm placeholder-slate-400 font-semibold transition-all relative z-10"
-                    />
+
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={handleNextFromStep1}
+                      className="px-6 py-3 rounded-xl bg-[#024a9d] hover:bg-[#00387a] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-md cursor-pointer"
+                    >
+                      <span>Next: Professional Details</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
+              )}
 
-                <div className="mt-8 flex justify-end">
-                  <button 
-                    onClick={handleNext} 
-                    type="button"
-                    className="w-full sm:w-auto bg-gradient-to-r from-[#024a9d] to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold text-sm px-10 py-3 rounded-xl shadow-[0_5px_15px_-5px_rgba(2,74,157,0.6)] transform transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_20px_-5px_rgba(2,74,157,0.7)] flex justify-center items-center gap-2"
-                  >
-                    Next Step <span>&rarr;</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 2: Employment & Business */}
-            {step === 2 && (
-              <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-                <h3 className="text-xl sm:text-2xl font-normal text-slate-800 mb-6">
-                  Employment & Business<br/>Experience
-                </h3>
-
-                <div className="space-y-6">
-                  <div className="relative group flex flex-col">
-                    <input
-                      type="text"
-                      name="occupation"
-                      value={formData.occupation}
-                      onChange={handleChange}
-                      placeholder="Current Occupation"
-                      className="w-full bg-transparent border-b-2 border-slate-300 px-1 py-2 text-slate-700 outline-none focus:border-[#1877f2] transition-colors placeholder-slate-400 font-semibold text-[15px]"
-                    />
-                  </div>
-                  
-                  <div className="relative group flex flex-col">
-                    <input
-                      type="text"
-                      name="company"
-                      value={formData.company}
-                      onChange={handleChange}
-                      placeholder="Company Name"
-                      className="w-full bg-transparent border-b-2 border-slate-300 px-1 py-2 text-slate-700 outline-none focus:border-[#1877f2] transition-colors placeholder-slate-400 font-semibold text-[15px]"
-                    />
+              {/* STEP 2: PROFESSIONAL DETAILS */}
+              {step === 2 && (
+                <div className="space-y-5">
+                  <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-[#024a9d] font-extrabold text-sm">
+                    <Briefcase className="w-4 h-4" />
+                    <span>Step 2 of 3: Professional Details</span>
                   </div>
 
-                  <div className="pt-2">
-                    <p className="text-[13px] font-bold text-slate-500 mb-3">Have you ever owned a franchise/Investor before?</p>
-                    <div className="space-y-3">
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input type="radio" name="ownedFranchise" value="Yes" checked={formData.ownedFranchise === 'Yes'} onChange={handleChange} className="w-5 h-5 text-[#1877f2] border-slate-300 focus:ring-[#1877f2]" />
-                        <span className="font-semibold text-slate-700 text-[15px]">Yes</span>
-                      </label>
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input type="radio" name="ownedFranchise" value="No" checked={formData.ownedFranchise === 'No'} onChange={handleChange} className="w-5 h-5 text-[#1877f2] border-slate-300 focus:ring-[#1877f2]" />
-                        <span className="font-semibold text-slate-700 text-[15px]">No</span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-8 flex flex-col sm:flex-row justify-end gap-4">
-                  <button 
-                    onClick={handlePrev} 
-                    type="button"
-                    className="w-full sm:w-auto bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-sm px-10 py-3 rounded-xl transition-colors flex justify-center items-center"
-                  >
-                    &larr; Previous
-                  </button>
-                  <button 
-                    onClick={handleNext} 
-                    type="button"
-                    className="w-full sm:w-auto bg-gradient-to-r from-[#024a9d] to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold text-sm px-10 py-3 rounded-xl shadow-[0_5px_15px_-5px_rgba(2,74,157,0.6)] transform transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_20px_-5px_rgba(2,74,157,0.7)] flex justify-center items-center gap-2"
-                  >
-                    Next Step <span>&rarr;</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: Investment Details */}
-            {step === 3 && (
-              <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-                <h3 className="text-xl sm:text-2xl font-normal text-slate-800 mb-6">
-                  Investment Details
-                </h3>
-
-                <div className="space-y-6">
+                  {/* My Profession */}
                   <div>
-                    <p className="text-[13px] font-bold text-slate-500 mb-4">How Much Do you Want to Invest ?</p>
-                    <div className="space-y-4">
-                      {['5 L to 10 L', '10 L to 20 L', '20 L to 30 L', 'Above 30 L'].map((amt) => (
-                        <label key={amt} className="flex items-center gap-3 cursor-pointer">
-                          <input 
-                            type="radio" 
-                            name="investmentAmount" 
-                            value={amt} 
-                            checked={formData.investmentAmount === amt}
-                            onChange={handleChange}
-                            className="w-5 h-5 text-blue-600 border-slate-300 rounded focus:ring-blue-500" 
-                          />
-                          <span className="text-slate-800 font-medium text-[15px]">{amt}</span>
-                        </label>
-                      ))}
+                    <label className="block text-xs font-bold text-slate-700 mb-2">
+                      My Profession <span className="text-red-500">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {PARTNER_PROFESSIONS.map((item) => {
+                        const IconComp = item.icon;
+                        const selected = profession === item.label;
+                        return (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() => setProfession(item.label)}
+                            className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              selected
+                                ? 'border-[#024a9d] bg-blue-50/70 ring-1 ring-[#024a9d]'
+                                : 'border-slate-200 bg-white hover:border-slate-300'
+                            }`}
+                          >
+                            <span
+                              className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                selected ? 'border-[#024a9d]' : 'border-slate-300'
+                              }`}
+                            >
+                              {selected && <span className="w-2 h-2 rounded-full bg-[#024a9d]" />}
+                            </span>
+                            <IconComp className={`w-4 h-4 shrink-0 ${selected ? 'text-[#024a9d]' : 'text-slate-500'}`} />
+                            <span className="text-xs font-bold text-slate-800">{item.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                  
-                  <div className="pt-2">
-                    <p className="text-[13px] font-bold text-slate-500 mb-2">Acknowledgment and Acceptance <span className="text-red-500">*</span></p>
-                    <label className="flex items-start gap-3 cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        name="acknowledgment" 
-                        checked={formData.acknowledgment}
-                        onChange={handleChange}
-                        className="w-5 h-5 mt-0.5 text-[#1877f2] rounded border-slate-400 focus:ring-[#1877f2]" 
-                      />
-                      <span className="text-[13px] font-medium text-slate-800 leading-relaxed">
-                        I hereby certify that the information provided in this application is true and complete to the best of my knowledge...
-                      </span>
+
+                  {/* My Investment Limit */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-2">
+                      My Investment Limit <span className="text-red-500">*</span>
                     </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      {INVESTMENT_LIMITS.map((limit) => {
+                        const selected = investmentLimit === limit;
+                        return (
+                          <button
+                            key={limit}
+                            type="button"
+                            onClick={() => setInvestmentLimit(limit)}
+                            className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                              selected
+                                ? 'border-[#024a9d] bg-blue-50/70 ring-1 ring-[#024a9d]'
+                                : 'border-slate-200 bg-white hover:border-slate-300'
+                            }`}
+                          >
+                            <span
+                              className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                selected ? 'border-[#024a9d]' : 'border-slate-300'
+                              }`}
+                            >
+                              {selected && <span className="w-2 h-2 rounded-full bg-[#024a9d]" />}
+                            </span>
+                            <span className="text-xs font-bold text-slate-800 whitespace-nowrap">{limit}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Reason */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Reason of being Zomocook Partner <span className="text-red-500">*</span>
+                    </label>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3 focus-within:border-[#024a9d]">
+                      <div className="flex items-start gap-2">
+                        <Pencil className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                        <textarea
+                          rows={3}
+                          value={reason}
+                          onChange={(e) => handleReasonChange(e.target.value)}
+                          placeholder="Share your interest, vision, and why you want to partner with Zomocook (up to 250 words)"
+                          className="w-full text-xs sm:text-sm font-medium text-slate-800 bg-transparent focus:outline-none resize-none"
+                        />
+                      </div>
+                      <div className="text-right text-[10px] font-semibold text-slate-400 mt-1">
+                        {reasonWordCount} / 250 words
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Back</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleNextFromStep2}
+                      className="px-6 py-3 rounded-xl bg-[#024a9d] hover:bg-[#00387a] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-md cursor-pointer"
+                    >
+                      <span>Next: Review &amp; Submit</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
+              )}
 
-                <div className="mt-8 flex flex-col sm:flex-row justify-end gap-4">
-                  <button 
-                    onClick={handlePrev} 
-                    type="button"
-                    className="w-full sm:w-auto bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-sm px-10 py-3 rounded-xl transition-colors flex justify-center items-center"
-                  >
-                    &larr; Previous
-                  </button>
-                  <button 
-                    onClick={handleSubmit} 
-                    disabled={loading} 
-                    type="button"
-                    className="w-full sm:w-auto bg-gradient-to-r from-[#024a9d] to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold text-sm px-10 py-3 rounded-xl shadow-[0_5px_15px_-5px_rgba(2,74,157,0.6)] transform transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_20px_-5px_rgba(2,74,157,0.7)] flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                  >
-                    {loading ? 'Submitting...' : 'Submit Application'} <span>&rarr;</span>
-                  </button>
+              {/* STEP 3: REVIEW & SUBMIT */}
+              {step === 3 && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-[#024a9d] font-extrabold text-sm">
+                    <FileText className="w-4 h-4" />
+                    <span>Step 3 of 3: Review &amp; Submit</span>
+                  </div>
+
+                  {/* Personal Details Summary */}
+                  <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/40">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-[#024a9d]" />
+                        Personal Details
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setStep(1)}
+                        className="text-xs font-bold text-[#024a9d] flex items-center gap-1 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" /> Edit
+                      </button>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-slate-500 block">Full Name</span>
+                        <span className="font-bold text-slate-900">{name}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Mobile Number</span>
+                        <span className="font-bold text-slate-900 inline-flex items-center gap-1.5">
+                          +91 {phone}
+                          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold inline-flex items-center gap-0.5">
+                            <CheckCircle2 className="w-3 h-3" /> Verified
+                          </span>
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Email Address</span>
+                        <span className="font-bold text-slate-900">{email}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">State / City</span>
+                        <span className="font-bold text-slate-900">{stateCity}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Professional Details Summary */}
+                  <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/40">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <Briefcase className="w-3.5 h-3.5 text-[#024a9d]" />
+                        Professional Details
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setStep(2)}
+                        className="text-xs font-bold text-[#024a9d] flex items-center gap-1 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" /> Edit
+                      </button>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-slate-500 block">My Profession</span>
+                        <span className="font-bold text-slate-900">{profession}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">My Investment Limit</span>
+                        <span className="font-bold text-slate-900">{investmentLimit}</span>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <span className="text-slate-500 block">Reason of being Zomocook Partner</span>
+                        <span className="font-medium text-slate-800">{reason}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Agreement */}
+                  <label className="flex items-start gap-2.5 text-xs text-slate-700 font-medium cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={agreed}
+                      onChange={(e) => setAgreed(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#024a9d]"
+                    />
+                    <span>
+                      I agree to be contacted by Zomocook for investment and partnership discussions. I confirm that the information provided is true and accurate. <span className="text-red-500">*</span>
+                    </span>
+                  </label>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Back</span>
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="px-6 py-3 rounded-xl bg-[#024a9d] hover:bg-[#00387a] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+                    >
+                      <span>{loading ? 'Submitting...' : 'Submit Investment Enquiry'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-
+              )}
+            </form>
           </div>
         </div>
       </div>
