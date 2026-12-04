@@ -4,7 +4,7 @@ import {
   X, Check, Plus, Trash2, ArrowRight, ArrowLeft,
   CheckCircle2, Loader2, Calendar, Utensils, Search,
   ChevronDown, Building2, Home as HomeIcon, Tag, Phone,
-  AlertCircle, CheckCircle, Info, KeyRound
+  AlertCircle, CheckCircle, Info, KeyRound, MapPin, LocateFixed, Navigation
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
@@ -1253,6 +1253,86 @@ export default function HotelStaffHiringModal({
   };
 
   // ==========================================
+  // LOCATION AUTO-FETCH (GEOLOCATION + REVERSE GEOCODE)
+  // ==========================================
+  const [fetchingLocation, setFetchingLocation] = useState(false);
+
+  const setActiveAddress = (val: string) => {
+    if (activeTab === 'commercial') setCAddress(val);
+    else if (activeTab === 'homecook') setDAddress(val);
+    else if (activeTab === 'daily') setDailyAddress(val);
+    else setPartyAddress(val);
+  };
+
+  const handleFetchLocation = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      Swal.fire({ icon: 'error', title: 'Not Supported', text: 'Geolocation is not supported by your browser.', confirmButtonColor: '#315bea' });
+      return;
+    }
+    setFetchingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
+            { headers: { Accept: 'application/json' } }
+          );
+          const data = await res.json();
+          const addr = data?.address || {};
+          const parts = [
+            addr.house_number,
+            addr.road || addr.street,
+            addr.suburb || addr.neighbourhood || addr.residential,
+            addr.city || addr.town || addr.village || addr.state_district,
+            addr.state,
+            addr.postcode
+          ].filter(Boolean);
+          const formatted = parts.length > 0 ? parts.join(', ') : data?.display_name || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          setActiveAddress(formatted);
+
+          if (addr.state) {
+            const matchedState = ALL_INDIAN_STATES.find(
+              (st) => st.toLowerCase() === String(addr.state).toLowerCase()
+            );
+            if (matchedState) {
+              if (activeTab === 'commercial') setCState(matchedState);
+              else if (activeTab === 'homecook') setDState(matchedState);
+              else if (activeTab === 'daily') setDailyState(matchedState);
+              else setPartyState(matchedState);
+
+              const rawCity = String(addr.city || addr.town || addr.state_district || addr.county || '').toLowerCase();
+              const districts = INDIA_STATES_AND_DISTRICTS[matchedState] || [];
+              const matchedCity = districts.find(
+                (ct) => rawCity.includes(ct.toLowerCase()) || ct.toLowerCase().includes(rawCity)
+              );
+              if (matchedCity) {
+                if (activeTab === 'commercial') setCCity(matchedCity);
+                else if (activeTab === 'homecook') setDCity(matchedCity);
+                else if (activeTab === 'daily') setDailyCity(matchedCity);
+                else setPartyCity(matchedCity);
+              }
+            }
+          }
+        } catch {
+          Swal.fire({ icon: 'error', title: 'Location Error', text: 'Could not detect address from coordinates. Please enter manually.', confirmButtonColor: '#315bea' });
+        } finally {
+          setFetchingLocation(false);
+        }
+      },
+      (err) => {
+        setFetchingLocation(false);
+        const msg =
+          err.code === 1
+            ? 'Location permission denied. Please allow location access in browser settings or enter address manually.'
+            : 'Unable to detect your current location. Please enter address manually.';
+        Swal.fire({ icon: 'warning', title: 'Location Access', text: msg, confirmButtonColor: '#315bea' });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
+  // ==========================================
   // STEP VALIDATION & NAVIGATION
   // ==========================================
   const validateCurrentStep = (step: 1 | 2 | 3): string | null => {
@@ -1928,30 +2008,51 @@ export default function HotelStaffHiringModal({
                     <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
                       {activeTab === 'party' ? 'Venue / Location Address' : 'Complete Address'} <span className="text-[#e52d35]">*</span>
                     </label>
-                    <textarea
-                      rows={3}
-                      value={
-                        activeTab === 'commercial' ? cAddress
-                        : activeTab === 'homecook' ? dAddress
-                        : activeTab === 'daily' ? dailyAddress
-                        : partyAddress
-                      }
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (activeTab === 'commercial') setCAddress(v);
-                        else if (activeTab === 'homecook') setDAddress(v);
-                        else if (activeTab === 'daily') setDailyAddress(v);
-                        else setPartyAddress(v);
-                      }}
-                      placeholder={
-                        activeTab === 'commercial'
-                          ? 'Enter your complete business address'
-                          : activeTab === 'party'
-                          ? 'Enter complete party venue address / farmhouse / hall'
-                          : 'Enter your complete address'
-                      }
-                      className="w-full p-3 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-[#315bea] focus:outline-none focus:ring-3 focus:ring-[#315bea]/10 resize-y min-h-[84px]"
-                    />
+                    <div className="flex items-center gap-2.5 px-3 py-2 rounded-[12px] border border-[#dfe4ed] focus-within:border-[#315bea] focus-within:ring-3 focus-within:ring-[#315bea]/10 bg-white">
+                      <MapPin className="w-4 h-4 text-[#94a3b8] shrink-0" />
+                      <input
+                        type="text"
+                        value={
+                          activeTab === 'commercial' ? cAddress
+                          : activeTab === 'homecook' ? dAddress
+                          : activeTab === 'daily' ? dailyAddress
+                          : partyAddress
+                        }
+                        onChange={(e) => setActiveAddress(e.target.value)}
+                        placeholder={
+                          activeTab === 'commercial'
+                            ? 'Enter your complete business address'
+                            : activeTab === 'party'
+                            ? 'Enter complete party venue address / farmhouse / hall'
+                            : 'Enter your complete address'
+                        }
+                        className="flex-1 min-w-0 py-1.5 bg-transparent text-[#1d2942] font-medium text-sm focus:outline-none placeholder:text-[#94a3b8]"
+                      />
+                      <span className="h-7 w-[1px] bg-[#e2e8f0] shrink-0" />
+                      <button
+                        type="button"
+                        onClick={handleFetchLocation}
+                        disabled={fetchingLocation}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[9px] bg-[#eef2ff] hover:bg-[#e0e7ff] text-[#3730a3] text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60"
+                      >
+                        {fetchingLocation ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <LocateFixed className="w-3.5 h-3.5" />
+                        )}
+                        <span>{fetchingLocation ? 'Detecting...' : 'Fetch Location'}</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleFetchLocation}
+                      disabled={fetchingLocation}
+                      className="w-full mt-2 px-3.5 py-2.5 rounded-[10px] bg-[#eef2ff] hover:bg-[#e0e7ff] text-[#1e1b4b] text-xs font-semibold flex items-center gap-2 text-left cursor-pointer transition-colors disabled:opacity-60"
+                    >
+                      <Navigation className="w-3.5 h-3.5 text-[#3730a3] shrink-0" />
+                      <span>Or detect your current location to auto-fill your address.</span>
+                    </button>
                   </div>
                 </section>
               )}
