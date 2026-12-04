@@ -39,9 +39,7 @@ const SUGGESTIONS: SearchSuggestion[] = [
 
 const CHEF_SLIDES = [
   { src: '/chef-occasion.jpg', alt: 'Zomocook professional male chef in uniform' },
-  { src: '/chef-occasion-female.jpg', alt: 'Zomocook professional female chef in uniform' },
-  { src: '/executive-chef.png', alt: 'Zomocook executive chef' },
-  { src: '/cdp.png', alt: 'Zomocook culinary specialist' }
+  { src: '/chef-occasion-female.jpg', alt: 'Zomocook professional female chef in uniform' }
 ];
 
 export default function Hero() {
