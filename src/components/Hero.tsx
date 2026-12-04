@@ -617,7 +617,7 @@ export default function Hero() {
         }
         @media (max-width: 850px) {
           .zc-hero {
-            padding: 135px 22px 36px;
+            padding: 162px 22px 36px;
             min-height: auto;
           }
           .zc-hero-inner {
@@ -660,13 +660,15 @@ export default function Hero() {
         }
         @media (max-width: 480px) {
           .zc-hero {
-            padding: 120px 17px 28px;
+            padding: 168px 17px 28px;
           }
           .zc-h1 {
             font-size: 38px;
           }
           .zc-eyebrow {
-            font-size: 10px;
+            font-size: 9.5px;
+            letter-spacing: 0.07em;
+            padding: 7px 11px;
             margin-bottom: 16px;
           }
           .zc-tagline {
