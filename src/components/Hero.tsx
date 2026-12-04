@@ -1,137 +1,729 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Briefcase, ChevronRight, Star, CheckCircle2 } from 'lucide-react';
-import HotelStaffHiringModal from '@/components/modals/HotelStaffHiringModal';
+import HotelStaffHiringModal, { ServiceTabType } from '@/components/modals/HotelStaffHiringModal';
+
+interface SearchSuggestion {
+  label: string;
+  tag: string;
+  service: ServiceTabType;
+  keywords: string[];
+}
+
+const SUGGESTIONS: SearchSuggestion[] = [
+  {
+    label: 'Hotel Staff Service',
+    tag: 'HOTEL / RESTAURANT',
+    service: 'commercial',
+    keywords: ['hotel', 'restaurant', 'cafe', 'chef', 'chinese', 'tandoor', 'indian', 'conti', 'commis', 'helper', 'steward', 'commercial']
+  },
+  {
+    label: 'Home Cook Services',
+    tag: 'DOMESTIC',
+    service: 'homecook',
+    keywords: ['home', 'domestic', 'family', 'cook', 'house', 'maid', 'veg', 'non veg']
+  },
+  {
+    label: 'Daily Basis Staff Hiring',
+    tag: 'ON DEMAND',
+    service: 'daily',
+    keywords: ['daily', 'day', 'temporary', 'urgent', 'backup', 'on demand']
+  },
+  {
+    label: 'Chef for Party / Occasion',
+    tag: 'EVENTS',
+    service: 'party',
+    keywords: ['party', 'event', 'occasion', 'birthday', 'wedding', 'catering', 'celebration']
+  }
+];
+
+const CHEF_SLIDES = [
+  { src: '/chef-occasion.jpg', alt: 'Zomocook professional male chef in uniform' },
+  { src: '/chef-occasion-female.jpg', alt: 'Zomocook professional female chef in uniform' },
+  { src: '/executive-chef.png', alt: 'Zomocook executive chef' },
+  { src: '/cdp.png', alt: 'Zomocook culinary specialist' }
+];
 
 export default function Hero() {
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState<ServiceTabType>('commercial');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+
+  // Auto-advance chef photo slider
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % CHEF_SLIDES.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Close suggestions dropdown on outside click
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const filteredSuggestions = searchQuery.trim()
+    ? SUGGESTIONS.filter(
+        (s) =>
+          s.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          s.tag.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          s.keywords.some((k) => k.includes(searchQuery.toLowerCase()))
+      )
+    : SUGGESTIONS;
+
+  const openHiringForService = (service: ServiceTabType) => {
+    setSelectedService(service);
+    setShowSuggestions(false);
+    setIsHireModalOpen(true);
+  };
+
+  const handleSearchSubmit = () => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const matched = SUGGESTIONS.find(
+        (s) =>
+          s.label.toLowerCase().includes(q) ||
+          s.keywords.some((k) => q.includes(k))
+      );
+      openHiringForService(matched ? matched.service : 'commercial');
+    } else {
+      setShowSuggestions((prev) => !prev);
+    }
+  };
 
   return (
     <>
-      <div className="relative pt-36 mt-2 pb-10 lg:pt-32 lg:pb-16 lg:mt-0 overflow-hidden bg-gradient-to-br from-blue-50/80 via-white to-red-50/50 min-h-[85vh] flex items-center">
-        {/* Premium Theme Background Glows */}
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
-          <div className="absolute top-[-10%] left-[-5%] w-[400px] h-[400px] rounded-full bg-blue-100/40 blur-[80px]"></div>
-          <div className="absolute top-[20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-red-50/40 blur-[100px]"></div>
-        </div>
-        
-        {/* Subtle Background Rings (Classic Orbit Effect from Reference) */}
+      <section className="zc-hero">
+        <div className="zc-hero-inner">
+          {/* Left Copy */}
+          <div className="zc-copy">
+            <div className="zc-eyebrow">
+              <i /> Zomocook &bull; Your Hospitality Staffing Partner
+            </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-10 lg:gap-10 items-center">
-            
-            {/* Left Content */}
-            <div className="max-w-xl mt-2 lg:mt-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 border border-red-100 text-red-600 font-semibold text-[13px] mb-5 shadow-sm">
-                <ShieldCheck className="w-4 h-4" />
-                Trusted Home & Commercial Chef Services
-              </div>
-              
-              <h1 className="text-4xl sm:text-5xl lg:text-5xl font-extrabold text-slate-900 leading-[1.18] mb-4 tracking-tight">
-                Hire Professional <br/>
-                <span className="text-[#024a9d]">Cooks & Chefs</span> For <br/>
-                Domestic & Commercial
-              </h1>
-              
-              <p className="text-base sm:text-lg text-slate-600 mb-7 leading-relaxed font-medium max-w-md">
-                Verified, experienced and background-checked cooks for homes, restaurants, cafés & events across India.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 mb-7">
-                {/* Hire Now Button - Opens Hiring Modal Popup */}
-                <button 
-                  type="button"
-                  onClick={() => setIsHireModalOpen(true)}
-                  className="relative overflow-hidden group flex items-center justify-center gap-2 bg-[#d62423] text-white px-8 py-3.5 rounded-sm font-bold text-base shadow-[0_6px_16px_-4px_rgba(214,36,35,0.5)] transition-transform hover:-translate-y-0.5 cursor-pointer"
-                >
-                  <span className="relative z-10 flex items-center gap-2">
-                    Hire Now
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </span>
-                  {/* Liquid Fill Element - High Contrast Dark Red */}
-                  <div className="absolute left-0 bottom-0 w-full h-full bg-[#7a0f12] translate-y-full rounded-t-[100%] transition-transform duration-500 ease-out group-hover:translate-y-0 group-hover:rounded-none z-0 pointer-events-none"></div>
+            <h1 className="zc-h1">
+              FIND YOUR <span className="zc-gradient">PERFECT CHEF!</span>
+            </h1>
+
+            <div className="zc-tagline">Your Kitchen. Your Chef. Your Choice.</div>
+
+            <p className="zc-sub">
+              Find trusted chefs, home cooks and hospitality professionals for your home, restaurant or special occasion.
+            </p>
+
+            <label className="zc-search-label" htmlFor="chefSearch">
+              Search Your Requirement
+            </label>
+
+            <div className="zc-search-wrap" ref={searchWrapRef}>
+              <div className="zc-searchbox">
+                <span className="zc-search-icon" aria-hidden="true">⌕</span>
+                <input
+                  id="chefSearch"
+                  type="search"
+                  placeholder="Search Chef, Home Cook, Chinese Chef, Helper..."
+                  autoComplete="off"
+                  value={searchQuery}
+                  onFocus={() => setShowSuggestions(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSearchSubmit();
+                    }
+                  }}
+                />
+                <button type="button" onClick={handleSearchSubmit}>
+                  Search ↗
                 </button>
-              
-              {/* Find a Job Button - Square with Liquid Fill Animation */}
-              <Link href="/contact" className="relative overflow-hidden group flex items-center justify-center gap-2 bg-[#024a9d] text-white px-8 py-3.5 rounded-sm font-bold text-base shadow-[0_6px_16px_-4px_rgba(2,74,157,0.5)] transition-transform hover:-translate-y-0.5">
-                <span className="relative z-10 flex items-center gap-2">
-                  <Briefcase className="w-4 h-4" />
-                  Find a Job
-                </span>
-                {/* Liquid Fill Element - High Contrast Dark Blue */}
-                <div className="absolute left-0 bottom-0 w-full h-full bg-[#013575] translate-y-full rounded-t-[100%] transition-transform duration-500 ease-out group-hover:translate-y-0 group-hover:rounded-none z-0"></div>
+              </div>
+
+              {showSuggestions && (
+                <div className="zc-suggestions" role="listbox" aria-label="Available services">
+                  {(filteredSuggestions.length > 0 ? filteredSuggestions : SUGGESTIONS).map((item) => (
+                    <div
+                      key={item.service}
+                      className="zc-suggestion"
+                      role="option"
+                      aria-selected={selectedService === item.service}
+                      tabIndex={0}
+                      onClick={() => {
+                        setSearchQuery(item.label);
+                        openHiringForService(item.service);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSearchQuery(item.label);
+                          openHiringForService(item.service);
+                        }
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      <small>{item.tag}</small>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="zc-actions">
+              <button
+                type="button"
+                className="zc-action primary"
+                onClick={() => openHiringForService('commercial')}
+              >
+                ♨ Hire Chef Now
+              </button>
+              <Link href="/contact" className="zc-action secondary">
+                ♙ Find Job
               </Link>
             </div>
-            
-            <div className="flex items-center gap-8 sm:gap-10">
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-2 text-slate-800 font-bold text-lg">
-                  <CheckCircle2 className="w-5 h-5 text-green-500" /> 100%
-                </div>
-                <span className="text-[13px] font-medium text-slate-500">Replacement Guarantee</span>
-              </div>
-              <div className="w-[1px] h-9 bg-slate-200"></div>
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-2 text-slate-800 font-bold text-lg">
-                  <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /> 96%
-                </div>
-                <span className="text-[13px] font-medium text-slate-500">Client Satisfaction</span>
-              </div>
-            </div>
           </div>
 
-          {/* Right Content - Visuals */}
-          <div className="relative w-full aspect-square max-w-[500px] mx-auto lg:ml-auto mt-12 lg:mt-0 select-none">
-            
-            {/* Subtle connecting orbit ring */}
-            <div className="absolute inset-4 rounded-full border-[1px] border-slate-200/60 z-0"></div>
+          {/* Right Visual */}
+          <div className="zc-visual">
+            <div className="zc-chef-glow" />
 
-            {/* Main Central Image Circle */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-[280px] h-[280px] sm:w-[340px] sm:h-[340px] lg:w-[380px] lg:h-[380px]">
-              <div className="w-full h-full rounded-full ring-[16px] ring-white shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] overflow-hidden bg-slate-100 z-10 relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?q=80&w=1200&auto=format&fit=crop" 
-                  alt="Professional Chef"
-                  className="w-full h-full object-cover scale-105 hover:scale-100 transition-transform duration-700"
+            <svg className="zc-dash-arrow" viewBox="0 0 320 110" fill="none" aria-hidden="true">
+              <path
+                d="M4 12 C45 110 148 102 230 38"
+                stroke="#ffdc48"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray="10 10"
+              />
+              <path
+                d="M213 27 L235 35 L220 54"
+                stroke="#ffdc48"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
+            <div className="zc-stat one">
+              <strong>50,000+</strong>
+              Verified Hospitality
+              <br />
+              Professionals
+            </div>
+
+            <div className="zc-stat two">
+              <strong>15,500+</strong>
+              Hotel Partners
+              <br />
+              Across India
+            </div>
+
+            <div className="zc-chef-slider" aria-label="Zomocook chef photo slider">
+              {CHEF_SLIDES.map((slide, idx) => (
+                <img
+                  key={slide.src}
+                  src={slide.src}
+                  alt={slide.alt}
+                  className={`zc-chef-slide ${idx === activeSlide ? 'active' : ''}`}
                 />
-              </div>
+              ))}
             </div>
 
-            {/* Stat Card 1 - Top Left */}
-            <div className="absolute top-[-5%] left-[5%] sm:top-[5%] sm:left-[-5%] bg-white px-4 py-3 sm:px-6 sm:py-5 rounded-2xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-slate-50 z-20 flex flex-col items-center gap-1 transition-transform hover:scale-105 w-[160px] sm:w-[220px]">
-              <div className="text-[#e11d48] font-black text-2xl sm:text-4xl">15,000+</div>
-              <div className="text-[9px] sm:text-[11px] font-bold text-slate-500 text-center uppercase tracking-wide leading-tight">Chefs Successfully <br/> Placed</div>
+            <div className="zc-slider-dots" role="tablist" aria-label="Chef slider controls">
+              {CHEF_SLIDES.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Show chef photo ${idx + 1}`}
+                  className={`zc-slider-dot ${idx === activeSlide ? 'active' : ''}`}
+                  onClick={() => setActiveSlide(idx)}
+                />
+              ))}
             </div>
 
-            {/* Stat Card 2 - Bottom Left */}
-            <div className="absolute bottom-[10%] left-[5%] sm:bottom-[22%] sm:left-[-12%] bg-white px-4 py-3 sm:px-6 sm:py-5 rounded-2xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-slate-50 z-20 flex flex-col items-center gap-1 transition-transform hover:scale-105 w-[180px] sm:w-[240px]">
-              <div className="text-[#059669] font-black text-2xl sm:text-4xl">50,000+</div>
-              <div className="text-[9px] sm:text-[11px] font-bold text-slate-500 text-center uppercase tracking-wide leading-tight">Verified Hospitality <br/> Professionals</div>
+            <div className="zc-trust">
+              Trusted Chef &amp; Hospitality Staffing Platform
             </div>
-            
-            {/* Stat Card 3 - Middle Right */}
-            <div className="absolute top-[45%] right-[5%] sm:right-[-12%] lg:right-[-20%] bg-white px-4 py-3 sm:px-6 sm:py-5 rounded-2xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-slate-50 z-20 flex flex-col items-center gap-1 transition-transform hover:scale-105 w-[160px] sm:w-[210px]">
-              <div className="text-[#1d4ed8] font-black text-2xl sm:text-[34px]">15,500+</div>
-              <div className="text-[9px] sm:text-[11px] font-bold text-slate-500 text-center uppercase tracking-wide leading-tight">Hotel Partners <br/> Across India</div>
-            </div>
-
-            {/* Bottom Trusted Pill */}
-            <div className="absolute -bottom-[5%] sm:-bottom-[2%] left-1/2 -translate-x-1/2 bg-white px-6 py-3 sm:px-10 sm:py-5 rounded-full shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-slate-50 z-30 text-center whitespace-nowrap transition-transform hover:scale-105 w-[90%] sm:w-auto">
-              <p className="text-[13px] sm:text-base font-bold text-slate-800">Trusted Chef & Hospitality</p>
-              <p className="text-[11px] sm:text-sm font-medium text-slate-500">Staffing Platform</p>
-            </div>
-            
           </div>
         </div>
-      </div>
-    </div>
+      </section>
 
-    {/* Master Staff Hiring Modal Triggered by Hero Hire Now */}
-    <HotelStaffHiringModal 
-      isOpen={isHireModalOpen} 
-      onClose={() => setIsHireModalOpen(false)} 
-    />
-  </>
+      <style jsx>{`
+        .zc-hero {
+          position: relative;
+          isolation: isolate;
+          overflow: hidden;
+          min-height: 640px;
+          background: radial-gradient(ellipse at 78% 35%, rgba(28, 101, 185, 0.42), transparent 34%),
+            linear-gradient(112deg, #06489b 0%, #062e66 43%, #03152f 100%);
+          padding: 120px clamp(20px, 6vw, 90px) 54px;
+          display: flex;
+          align-items: center;
+          color: #fff;
+        }
+        .zc-hero::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          background: linear-gradient(90deg, rgba(2, 17, 42, 0.08), transparent 55%, rgba(0, 0, 0, 0.15));
+        }
+        .zc-hero::after {
+          content: "";
+          position: absolute;
+          width: 480px;
+          height: 480px;
+          border-radius: 50%;
+          right: 5%;
+          top: 5%;
+          background: rgba(86, 157, 255, 0.12);
+          filter: blur(70px);
+          z-index: -1;
+        }
+        .zc-hero-inner {
+          width: min(1240px, 100%);
+          margin: auto;
+          display: grid;
+          grid-template-columns: 1.08fr 0.92fr;
+          align-items: center;
+          gap: 24px;
+        }
+        .zc-copy {
+          position: relative;
+          z-index: 3;
+          padding: 10px 0;
+        }
+        .zc-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 13px;
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          border-radius: 30px;
+          background: rgba(255, 255, 255, 0.09);
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #dbeaff;
+          margin-bottom: 22px;
+        }
+        .zc-eyebrow i {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #ffb34f;
+          box-shadow: 0 0 14px #ffb34f;
+          display: inline-block;
+        }
+        .zc-h1 {
+          font-size: clamp(39px, 5.1vw, 68px);
+          line-height: 1.02;
+          letter-spacing: -0.045em;
+          margin: 0 0 16px;
+          font-weight: 900;
+          max-width: 700px;
+          color: #fff;
+        }
+        .zc-gradient {
+          background: linear-gradient(90deg, #ffe16c 0%, #ffb3c9 58%, #fff 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+        }
+        .zc-tagline {
+          display: inline-block;
+          background: #ffe16c;
+          color: #14233b;
+          border-radius: 7px;
+          padding: 8px 13px;
+          font-weight: 800;
+          font-size: clamp(13px, 1.35vw, 16px);
+          margin-bottom: 24px;
+          box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+        }
+        .zc-sub {
+          color: #d9e6f8;
+          font-size: 16px;
+          line-height: 1.6;
+          max-width: 540px;
+          margin: 0 0 24px;
+        }
+        .zc-search-label {
+          font-size: 16px;
+          font-weight: 800;
+          margin-bottom: 10px;
+          display: block;
+          color: #fff;
+        }
+        .zc-search-wrap {
+          position: relative;
+          max-width: 590px;
+        }
+        .zc-searchbox {
+          display: flex;
+          align-items: center;
+          background: #fff;
+          border: 2px solid rgba(255, 255, 255, 0.65);
+          border-radius: 12px;
+          padding: 6px 7px 6px 15px;
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+          gap: 10px;
+        }
+        .zc-searchbox:focus-within {
+          border-color: #ffe16c;
+          box-shadow: 0 0 0 3px rgba(255, 225, 108, 0.18), 0 12px 32px rgba(0, 0, 0, 0.22);
+        }
+        .zc-search-icon {
+          color: #24364f;
+          font-size: 22px;
+          flex-shrink: 0;
+        }
+        .zc-searchbox input {
+          border: 0;
+          outline: 0;
+          min-width: 0;
+          flex: 1;
+          padding: 11px 2px;
+          color: #14233b;
+          font-size: 14px;
+          background: transparent;
+        }
+        .zc-searchbox input::placeholder {
+          color: #8793a5;
+        }
+        .zc-searchbox button {
+          border: 0;
+          border-radius: 8px;
+          padding: 13px 20px;
+          background: #ff6335;
+          color: white;
+          font-size: 14px;
+          font-weight: 900;
+          cursor: pointer;
+          white-space: nowrap;
+          box-shadow: 0 5px 12px rgba(255, 99, 53, 0.25);
+        }
+        .zc-suggestions {
+          position: absolute;
+          top: calc(100% + 7px);
+          left: 0;
+          right: 0;
+          background: #fff;
+          color: #17243a;
+          border-radius: 11px;
+          box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
+          padding: 7px;
+          z-index: 20;
+          max-height: 280px;
+          overflow: auto;
+        }
+        .zc-suggestion {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 13px;
+          border-radius: 7px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 600;
+        }
+        .zc-suggestion::before {
+          content: "⌕";
+          font-size: 18px;
+          color: #1457d9;
+        }
+        .zc-suggestion small {
+          margin-left: auto;
+          color: #8793a5;
+          font-size: 10px;
+          font-weight: 700;
+        }
+        .zc-suggestion:hover {
+          background: #edf3ff;
+        }
+        .zc-actions {
+          display: flex;
+          gap: 14px;
+          flex-wrap: wrap;
+          margin-top: 26px;
+        }
+        .zc-action {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 13px 19px;
+          border-radius: 10px;
+          text-decoration: none;
+          font-size: 14px;
+          font-weight: 900;
+          cursor: pointer;
+          border: 1px solid rgba(255, 255, 255, 0.8);
+          transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .zc-action:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 9px 20px rgba(0, 0, 0, 0.2);
+        }
+        .zc-action.primary {
+          background: #fff;
+          color: #14233b;
+        }
+        .zc-action.secondary {
+          background: #ff3f3f;
+          color: #fff;
+          border-color: #ff6868;
+          box-shadow: 0 7px 18px rgba(255, 63, 63, 0.25);
+        }
+        .zc-visual {
+          position: relative;
+          min-height: 460px;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+        }
+        .zc-chef-glow {
+          position: absolute;
+          width: 72%;
+          height: 75%;
+          bottom: 5%;
+          left: 15%;
+          border-radius: 50%;
+          background: rgba(104, 170, 255, 0.3);
+          filter: blur(55px);
+        }
+        .zc-chef-slider {
+          position: relative;
+          z-index: 2;
+          width: min(100%, 480px);
+          height: 475px;
+          overflow: hidden;
+          border-radius: 44% 44% 18px 18px;
+          mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+          -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+          filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.35));
+        }
+        .zc-chef-slide {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center 22%;
+          opacity: 0;
+          transform: scale(1.025);
+          transition: opacity 0.9s ease, transform 5s ease;
+        }
+        .zc-chef-slide.active {
+          opacity: 1;
+          transform: scale(1);
+        }
+        .zc-slider-dots {
+          position: absolute;
+          z-index: 5;
+          left: 50%;
+          bottom: 13%;
+          transform: translateX(-50%);
+          display: flex;
+          gap: 7px;
+          padding: 6px 9px;
+          border-radius: 20px;
+          background: rgba(2, 16, 38, 0.45);
+          backdrop-filter: blur(8px);
+        }
+        .zc-slider-dot {
+          width: 7px;
+          height: 7px;
+          border: 0;
+          border-radius: 50%;
+          padding: 0;
+          background: rgba(255, 255, 255, 0.5);
+          cursor: pointer;
+          transition: width 0.2s;
+        }
+        .zc-slider-dot.active {
+          width: 20px;
+          border-radius: 8px;
+          background: #ffe16c;
+        }
+        .zc-stat {
+          position: absolute;
+          z-index: 4;
+          background: #fff;
+          color: #18243a;
+          border-radius: 12px;
+          padding: 12px 15px;
+          min-width: 135px;
+          text-align: center;
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 1.35;
+        }
+        .zc-stat strong {
+          display: block;
+          font-size: 20px;
+          line-height: 1.15;
+          margin-bottom: 4px;
+          color: #ff4c4c;
+          font-weight: 900;
+        }
+        .zc-stat.one {
+          left: -1%;
+          top: 19%;
+        }
+        .zc-stat.two {
+          right: -2%;
+          top: 36%;
+        }
+        .zc-trust {
+          position: absolute;
+          z-index: 4;
+          bottom: 2%;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 245px;
+          font-size: 12px;
+          font-weight: 800;
+          text-align: center;
+          padding: 12px 15px;
+          background: #fff;
+          color: #17243a;
+          border-radius: 12px;
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+        }
+        .zc-dash-arrow {
+          position: absolute;
+          z-index: 1;
+          left: -7%;
+          top: 47%;
+          width: 48%;
+          height: 110px;
+          overflow: visible;
+        }
+        @media (max-width: 850px) {
+          .zc-hero {
+            padding: 105px 22px 32px;
+            min-height: auto;
+          }
+          .zc-hero-inner {
+            grid-template-columns: 1fr;
+            gap: 12px;
+          }
+          .zc-copy {
+            padding-top: 5px;
+          }
+          .zc-sub {
+            font-size: 14px;
+            margin-bottom: 20px;
+          }
+          .zc-visual {
+            min-height: 370px;
+            margin-top: 8px;
+          }
+          .zc-chef-slider {
+            height: 390px;
+            width: min(88%, 420px);
+          }
+          .zc-stat.one {
+            left: 0;
+            top: 13%;
+          }
+          .zc-stat.two {
+            right: 0;
+            top: 34%;
+          }
+          .zc-trust {
+            bottom: 1%;
+            width: 215px;
+          }
+          .zc-dash-arrow {
+            left: 4%;
+            top: 22%;
+            width: 40%;
+            transform: rotate(-18deg);
+          }
+        }
+        @media (max-width: 480px) {
+          .zc-hero {
+            padding: 96px 17px 28px;
+          }
+          .zc-h1 {
+            font-size: 38px;
+          }
+          .zc-eyebrow {
+            font-size: 10px;
+            margin-bottom: 16px;
+          }
+          .zc-tagline {
+            font-size: 12px;
+            margin-bottom: 18px;
+          }
+          .zc-searchbox {
+            padding: 5px 5px 5px 11px;
+            gap: 6px;
+          }
+          .zc-searchbox input {
+            font-size: 12px;
+          }
+          .zc-searchbox button {
+            padding: 12px 13px;
+            font-size: 12px;
+          }
+          .zc-actions {
+            gap: 9px;
+            margin-top: 20px;
+          }
+          .zc-action {
+            padding: 12px 14px;
+            font-size: 12px;
+          }
+          .zc-visual {
+            min-height: 320px;
+          }
+          .zc-chef-slider {
+            height: 340px;
+            width: 92%;
+          }
+          .zc-slider-dots {
+            bottom: 12%;
+          }
+          .zc-stat {
+            min-width: 105px;
+            padding: 9px 10px;
+            font-size: 9px;
+          }
+          .zc-stat strong {
+            font-size: 17px;
+          }
+          .zc-trust {
+            font-size: 10px;
+            width: 190px;
+            padding: 10px;
+          }
+          .zc-dash-arrow {
+            display: none;
+          }
+        }
+      `}</style>
+
+      {/* Master Staff Hiring Modal */}
+      <HotelStaffHiringModal
+        isOpen={isHireModalOpen}
+        onClose={() => setIsHireModalOpen(false)}
+        initialService={selectedService}
+      />
+    </>
   );
 }
