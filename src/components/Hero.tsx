@@ -187,7 +187,10 @@ export default function Hero() {
               >
                 ♨ Hire Chef Now
               </button>
-              <Link href="/contact" className="zc-action secondary">
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-[10px] text-sm font-black text-white bg-[#ff3f3f] hover:bg-[#e63232] border border-[#ff6868] shadow-[0_7px_18px_rgba(255,63,63,0.28)] transition-all hover:-translate-y-0.5"
+              >
                 ♙ Find Job
               </Link>
             </div>
@@ -266,7 +269,7 @@ export default function Hero() {
           min-height: 640px;
           background: radial-gradient(ellipse at 78% 35%, rgba(28, 101, 185, 0.42), transparent 34%),
             linear-gradient(112deg, #06489b 0%, #062e66 43%, #03152f 100%);
-          padding: 120px clamp(20px, 6vw, 90px) 54px;
+          padding: 155px clamp(20px, 6vw, 90px) 60px;
           display: flex;
           align-items: center;
           color: #fff;
@@ -533,7 +536,7 @@ export default function Hero() {
           position: absolute;
           z-index: 5;
           left: 50%;
-          bottom: 13%;
+          bottom: 18%;
           transform: translateX(-50%);
           display: flex;
           gap: 7px;
@@ -614,7 +617,7 @@ export default function Hero() {
         }
         @media (max-width: 850px) {
           .zc-hero {
-            padding: 105px 22px 32px;
+            padding: 135px 22px 36px;
             min-height: auto;
           }
           .zc-hero-inner {
@@ -657,7 +660,7 @@ export default function Hero() {
         }
         @media (max-width: 480px) {
           .zc-hero {
-            padding: 96px 17px 28px;
+            padding: 120px 17px 28px;
           }
           .zc-h1 {
             font-size: 38px;
