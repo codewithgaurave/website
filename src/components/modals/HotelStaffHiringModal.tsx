@@ -3495,25 +3495,39 @@ export default function HotelStaffHiringModal({
                     let imgSrc = '/cdp.png';
                     let tags = ['👨‍🍳 Home Cook'];
                     let priceLabel = '';
+                    let choiceText = '';
+                    let choiceBg = 'bg-[#e0edff] text-[#1e40af]';
+                    let tagBarBg = 'bg-[#f1f5f9] text-[#334155]';
+                    let isPopular = false;
 
                     if (lower.includes('basic')) {
                       title = 'Basic Cook';
                       desc = 'Ideal for everyday home cooking and regular family meals.';
                       imgSrc = '/chef-occasion-female.jpg';
-                      tags = ['🍽️ Daily Meals', '🏠 Home-style', '👨‍🍳 Basic Prep'];
+                      tags = ['🍽️ Daily Meals', '🏠 Home-style', '🥗 Basic Prep'];
                       priceLabel = '₹15,000 – ₹18,000';
+                      choiceText = 'Less than 6% customers choose this';
+                      choiceBg = 'bg-[#e0edff] text-[#1e40af]';
+                      tagBarBg = 'bg-[#f1f5f9] text-[#334155]';
                     } else if (lower.includes('standard')) {
                       title = 'Standard Cook';
                       desc = 'Experienced cook for multicuisine household needs with varied menu options.';
                       imgSrc = '/chef-occasion.jpg';
-                      tags = ['🍽️ North Indian', '🥣 South Indian', '🍜 Chinese', '🔥 Tandoor'];
+                      tags = ['🍛 North Indian', '🥣 South Indian', '🍜 Chinese', '🔥 Tandoor'];
                       priceLabel = '₹18,000 – ₹25,000';
+                      choiceText = '73.8% customers choose this';
+                      choiceBg = 'bg-[#dcfce7] text-[#166534]';
+                      tagBarBg = 'bg-[#ecfdf5] text-[#065f46]';
+                      isPopular = true;
                     } else if (lower.includes('premium')) {
                       title = 'Premium Chef';
                       desc = 'Professional chef for refined multicuisine cooking, specialty dishes and curated menus.';
                       imgSrc = 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=300';
-                      tags = ['👨‍🍳 Multicuisine', '🍽️ Continental', '⭐ Specialty Cuisine', '📋 Menu Planning'];
+                      tags = ['🛎️ Multicuisine', '🍴 Continental', '⭐ Specialty Cuisine'];
                       priceLabel = 'Above ₹25,000';
+                      choiceText = '20% customers choose this';
+                      choiceBg = 'bg-[#f3e8ff] text-[#6b21a8]';
+                      tagBarBg = 'bg-[#faf5ff] text-[#6b21a8]';
                     } else {
                       const salaryMatch = opt.match(/@[^)]+/);
                       priceLabel = salaryMatch ? `₹${salaryMatch[0].replace('@', '').trim()}` : '';
@@ -3526,57 +3540,76 @@ export default function HotelStaffHiringModal({
                           activeSelectionSheet.onSelect(opt);
                           setActiveSelectionSheet({ ...activeSelectionSheet, selected: opt });
                         }}
-                        className={`p-3 rounded-2xl border bg-white flex items-start gap-3 cursor-pointer transition-all ${
+                        className={`relative p-3 rounded-2xl border bg-white cursor-pointer transition-all ${
                           isSelected
-                            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 bg-teal-50/15 shadow-sm'
+                            ? 'border-[#15803d] ring-2 ring-[#15803d]/20 bg-emerald-50/10 shadow-sm'
                             : 'border-[#e5eaf2] hover:border-slate-300 shadow-2xs'
                         }`}
                       >
-                        <img
-                          src={imgSrc}
-                          alt={title}
-                          className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-100"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <h4 className={`text-[15px] font-extrabold leading-tight ${isSelected ? 'text-[#0F766E]' : 'text-[#172554]'}`}>
-                                {title}
-                              </h4>
-                              <p className="text-[11.5px] text-[#53617a] leading-snug mt-1">
-                                {desc}
-                              </p>
-                            </div>
+                        {isPopular && (
+                          <span className="absolute -top-2.5 right-3 text-base leading-none select-none" aria-hidden="true">
+                            👑
+                          </span>
+                        )}
 
-                            <div className="flex items-center gap-2 shrink-0">
-                              {priceLabel && (
-                                <div className="px-2 py-1 rounded-xl bg-[#edf7f5] border border-teal-200/70 text-center">
-                                  <div className="text-[10.5px] font-extrabold text-[#0F766E] whitespace-nowrap leading-tight">
-                                    {priceLabel}
-                                  </div>
-                                  <div className="text-[9.5px] font-bold text-[#0F766E]/80 leading-tight">
-                                    / Month
-                                  </div>
+                        <div className="flex items-start gap-3">
+                          <div className="relative w-22 h-22 sm:w-24 sm:h-24 rounded-xl overflow-hidden shrink-0 border border-slate-100">
+                            <img
+                              src={imgSrc}
+                              alt={title}
+                              className="w-full h-full object-cover"
+                            />
+                            {priceLabel && (
+                              <div className="absolute bottom-0 inset-x-0 bg-[#15803d] text-white text-[9.5px] sm:text-[10px] font-extrabold text-center py-0.5 px-1 whitespace-nowrap">
+                                {priceLabel}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <h4 className="text-[15px] font-extrabold leading-tight text-[#172554]">
+                                    {title}
+                                  </h4>
+                                  {isPopular && (
+                                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#f97316] text-white text-[10px] font-extrabold">
+                                      ★ Most Popular
+                                    </span>
+                                  )}
                                 </div>
-                              )}
-                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                                isSelected ? 'border-[#0F766E] bg-[#0F766E]' : 'border-slate-300 bg-white'
+
+                                {choiceText && (
+                                  <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold mt-1 ${choiceBg}`}>
+                                    <span>👥</span>
+                                    <span>{choiceText}</span>
+                                  </div>
+                                )}
+
+                                <p className="text-[11.5px] text-[#53617a] leading-snug mt-1">
+                                  {desc}
+                                </p>
+                              </div>
+
+                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-1 transition-all ${
+                                isSelected ? 'border-[#15803d] bg-[#15803d]' : 'border-slate-300 bg-white'
                               }`}>
                                 {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                               </div>
                             </div>
                           </div>
+                        </div>
 
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            {tags.map(tag => (
-                              <span
-                                key={tag}
-                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#edf7f5] text-[#0F766E] border border-teal-200/60"
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
+                        <div className={`w-full mt-2.5 px-2.5 py-1.5 rounded-xl flex items-center justify-around flex-wrap gap-1 text-[10.5px] font-bold ${tagBarBg}`}>
+                          {tags.map((tag, idx) => (
+                            <React.Fragment key={tag}>
+                              <span className="whitespace-nowrap">{tag}</span>
+                              {idx < tags.length - 1 && (
+                                <span className="opacity-30 hidden sm:inline">|</span>
+                              )}
+                            </React.Fragment>
+                          ))}
                         </div>
                       </div>
                     );
