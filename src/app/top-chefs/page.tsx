@@ -1049,7 +1049,7 @@ export default function TopChefsPage() {
                     return (
                       <article
                         key={p.id}
-                        className="relative bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all grid grid-cols-1 sm:grid-cols-[120px_minmax(0,1fr)_150px] gap-4 items-center"
+                        className={`relative bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all grid grid-cols-1 sm:grid-cols-[120px_minmax(0,1fr)_150px] gap-4 items-center ${isMenuOpen ? 'z-30' : ''}`}
                       >
                         <img
                           src={p.photo}
@@ -1149,17 +1149,6 @@ export default function TopChefsPage() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    toggleCompare(p.id);
-                                    setOpenMenuId(null);
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                                >
-                                  <Plus className="w-3.5 h-3.5" />
-                                  <span>{isCompared ? 'Remove Compare' : 'Compare'}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
                                     shareProfile(p);
                                     setOpenMenuId(null);
                                   }}
@@ -1178,6 +1167,17 @@ export default function TopChefsPage() {
                                 >
                                   <Download className="w-3.5 h-3.5" />
                                   <span>Download Resume</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    toggleCompare(p.id);
+                                    setOpenMenuId(null);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>{isCompared ? 'Remove Compare' : 'Compare'}</span>
                                 </button>
                                 <button
                                   type="button"
