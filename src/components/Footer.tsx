@@ -47,10 +47,11 @@ export default function Footer() {
   ];
 
   const serviceLinks = [
-    { name: "Home Cook", href: "/services/hire-professional-chef-for-home" },
-    { name: "Book for Occasion/Party", href: "/services/book-chef-on-birthday-party" },
-    { name: "Book a Chef for Hotel/Restaurant", href: "/services/hire-chef-for-running-outlet" },
-    { name: "List of Services", href: "/" },
+    { name: "Home Cook", href: "/domestic-cook" },
+    { name: "Book for Occasion/Party", href: "/chef-on-demand" },
+    { name: "Book a Chef for Hotel/Restaurant", href: "/commercial-staffing" },
+    { name: "Daily Basis / Urgent Staff", href: "/daily-staff" },
+    { name: "List of Services", href: "/what-we-do" },
     { name: "Packages", href: "/packages/pay-registration-charge" },
     { name: "Package Terms & Conditions", href: "/packages/pay-registration-charge" },
     { name: "Raise Replacement Request", href: "/contact" }
