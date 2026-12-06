@@ -464,7 +464,11 @@ export default function TopChefsPage() {
   };
 
   useEffect(() => {
-    const closeMenu = () => setOpenMenuId(null);
+    const closeMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-card-menu]')) return;
+      setOpenMenuId(null);
+    };
     document.addEventListener('click', closeMenu);
     return () => document.removeEventListener('click', closeMenu);
   }, []);
@@ -1117,7 +1121,7 @@ export default function TopChefsPage() {
 
                         {/* Actions + Three-Dot Menu */}
                         <div className="relative flex sm:flex-col justify-between sm:items-end gap-2 self-stretch">
-                          <div className="relative self-end">
+                          <div className="relative self-end" data-card-menu>
                             <button
                               type="button"
                               onClick={(e) => {
