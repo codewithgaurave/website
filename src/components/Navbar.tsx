@@ -387,9 +387,9 @@ export default function Navbar() {
                     {link.name === "Training" && (
                       <div className={`absolute top-[48px] left-1/2 -translate-x-1/2 mt-0 w-[240px] bg-white shadow-xl rounded-xl transition-all duration-200 p-3 border border-slate-100 z-50 ${activeDropdown === link.name ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
                         <ul className="space-y-1 text-[13px] font-semibold text-slate-700">
-                          <li><Link href="/training" onClick={() => setActiveDropdown(null)} className="block px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-[#d62423] transition-colors">All Training Programme</Link></li>
+                          <li><Link href="/training" onClick={() => setActiveDropdown(null)} className="block px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-[#d62423] transition-colors">Culinary Training</Link></li>
                           <li><Link href="/training/train-your-staff" onClick={() => setActiveDropdown(null)} className="block px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-[#d62423] transition-colors">Train Your Staff</Link></li>
-                          <li><Link href="/training/fast-food-training" onClick={() => setActiveDropdown(null)} className="block px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-[#d62423] transition-colors">Fast Food & QSR Training</Link></li>
+                          <li><Link href="/placements" onClick={() => setActiveDropdown(null)} className="block px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-[#d62423] transition-colors">Placement</Link></li>
                         </ul>
                       </div>
                     )}
@@ -491,9 +491,9 @@ export default function Navbar() {
                 {/* Mobile Submenu for Training */}
                 {link.name === "Training" && openDropdown === "Training" && (
                   <div className="pl-4 space-y-2 mt-2 border-l-2 border-red-100 ml-4 mb-2 text-[13px] font-medium text-slate-600">
-                    <Link href="/training" onClick={() => { setIsOpen(false); }} className="block py-1">All Training Programme</Link>
+                    <Link href="/training" onClick={() => { setIsOpen(false); }} className="block py-1">Culinary Training</Link>
                     <Link href="/training/train-your-staff" onClick={() => { setIsOpen(false); }} className="block py-1">Train Your Staff</Link>
-                    <Link href="/training/fast-food-training" onClick={() => { setIsOpen(false); }} className="block py-1">Fast Food & QSR Training</Link>
+                    <Link href="/placements" onClick={() => { setIsOpen(false); }} className="block py-1">Placement</Link>
                   </div>
                 )}
               </div>
