@@ -746,8 +746,526 @@ const RAW_PAGES: SeoPageEntry[] = [
   },
 ];
 
+function makeHomeCookCityPage(slug: string, city: string): SeoPageEntry {
+  return {
+    slug,
+    title: `Home Cook in ${city} | Hire Verified Domestic Cook | Zomocook`,
+    description: `Hire a verified home cook in ${city} with Zomocook. Trained domestic cooks for 10-hour daily shifts or 24-hour live-in household cooking.`,
+    eyebrow: `HOME COOK HIRING · ${city.toUpperCase()}`,
+    headline: `Hire a Verified Home Cook in ${city}`,
+    subheadline: `Looking for a reliable home cook in ${city}? Zomocook connects families with background-verified Indian and multi-cuisine cooks.`,
+    city,
+    serviceMode: 'homecook',
+    ctaLabel: `Hire Home Cook in ${city}`,
+    highlights: [
+      `Verified home cooks available in ${city}`,
+      'North Indian, South Indian & multi-cuisine home meals',
+      '10-hour daily shift & 24-hour live-in options',
+      'OTP-verified trials & replacement support',
+    ],
+    faqs: [
+      {
+        q: `How do I hire a home cook in ${city}?`,
+        a: `Click Hire Home Cook in ${city} and share your meal timings, family size and shift preference. Our team shortlists matching profiles within 24–48 hours.`,
+      },
+    ],
+  };
+}
+
+function makeCookMaidPage(slug: string, city: string): SeoPageEntry {
+  return {
+    slug,
+    title: `Cook Maid in ${city} | Verified Domestic Cook & Helper | Zomocook`,
+    description: `Hire a verified cook maid in ${city} for daily home cooking and kitchen upkeep. Flexible 10-hour and 24-hour live-in options via Zomocook.`,
+    eyebrow: `COOK MAID SERVICE · ${city.toUpperCase()}`,
+    headline: `Verified Cook Maid in ${city}`,
+    subheadline: `Find trusted cook maids in ${city} for everyday home-style meals, hygienic kitchen prep and full-time household support.`,
+    city,
+    serviceMode: 'homecook',
+    ctaLabel: `Hire Cook Maid in ${city}`,
+    highlights: [
+      `Background-checked cook maids in ${city}`,
+      'Daily home cooking + kitchen cleanliness',
+      '10-hour & 24-hour live-in availability',
+      'Dedicated support & replacement assurance',
+    ],
+    faqs: [
+      {
+        q: `Are cook maids in ${city} background verified?`,
+        a: 'Yes, Zomocook verifies ID and experience before scheduling household trials.',
+      },
+    ],
+  };
+}
+
+function makeHireRestaurantChefPage(slug: string, city: string): SeoPageEntry {
+  return {
+    slug,
+    title: `Hire Chef for Restaurant in ${city} | Zomocook`,
+    description: `Recruit verified Executive Chefs, Sous Chefs, CDP, Indian, Chinese & Tandoor chefs for restaurants and cafés in ${city}.`,
+    eyebrow: `COMMERCIAL STAFFING · ${city.toUpperCase()}`,
+    headline: `Hire Chef for Restaurant in ${city}`,
+    subheadline: `Build a skilled culinary team for your restaurant, café, hotel or cloud kitchen in ${city} with Zomocook's verified talent pool.`,
+    city,
+    serviceMode: 'commercial',
+    ctaLabel: `Hire Restaurant Chef in ${city}`,
+    highlights: [
+      `Verified kitchen & chef talent in ${city}`,
+      'Indian, Chinese, Tandoor, Continental & Bakery chefs',
+      'Shortlisting targeted within 24–48 hours',
+      'Self-Hiring & Dedicated HR support models',
+    ],
+    faqs: [
+      {
+        q: `Can I hire multiple kitchen staff for a restaurant in ${city}?`,
+        a: 'Yes, you can hire individual specialist chefs or a complete kitchen team for your restaurant.',
+      },
+    ],
+  };
+}
+
+function makeChefsCooksLocationPage(slug: string, location: string): SeoPageEntry {
+  return {
+    slug,
+    title: `Cook & Chef Services in ${location} | Zomocook`,
+    description: `Hire verified home cooks, restaurant chefs, waiters and kitchen staff in ${location} with Zomocook.`,
+    eyebrow: `CHEF & COOK SERVICES · ${location.toUpperCase()}`,
+    headline: `Cook & Chef Services in ${location}`,
+    subheadline: `Trusted staffing for households, hotels, restaurants and events in ${location}. Choose domestic cooks, commercial teams, or party chefs.`,
+    city: location,
+    serviceMode: 'selector',
+    ctaLabel: `Book Staff in ${location}`,
+    highlights: [
+      `Home cooks & commercial chefs in ${location}`,
+      'Daily backup cooks & event chefs on demand',
+      'Background-verified profiles with trial options',
+      'Dedicated HR coordination across India',
+    ],
+    faqs: [
+      {
+        q: `What types of cooks and chefs are available in ${location}?`,
+        a: `Zomocook provides domestic home cooks, restaurant chefs, waiters, helpers and party chefs in ${location}.`,
+      },
+    ],
+  };
+}
+
+function makeCommercialRolePage(
+  slug: string,
+  headline: string,
+  desc: string,
+  eyebrow = 'COMMERCIAL HOSPITALITY STAFFING'
+): SeoPageEntry {
+  return {
+    slug,
+    title: `${headline} | Zomocook`,
+    description: desc,
+    eyebrow,
+    headline,
+    subheadline: desc,
+    serviceMode: 'commercial',
+    ctaLabel: 'Hire Staff Now',
+    highlights: [
+      'Pre-screened & experienced hospitality professionals',
+      'Fast shortlisting targeted within 24–48 hours',
+      'Pan-India recruitment for hotels, restaurants & canteens',
+      'Replacement support as per selected package',
+    ],
+    faqs: [
+      {
+        q: 'How does Zomocook verify commercial hospitality staff?',
+        a: 'We screen work experience, culinary/service skills and basic ID details before shortlisting candidates for your property.',
+      },
+    ],
+  };
+}
+
+function makeDomesticRolePage(
+  slug: string,
+  headline: string,
+  desc: string,
+  mode: SeoServiceMode = 'homecook'
+): SeoPageEntry {
+  return {
+    slug,
+    title: `${headline} | Zomocook`,
+    description: desc,
+    eyebrow: mode === 'daily' ? 'DAILY & URGENT COOKING' : 'DOMESTIC COOK HIRING',
+    headline,
+    subheadline: desc,
+    serviceMode: mode,
+    ctaLabel: mode === 'daily' ? 'Book Daily Cook' : 'Hire Home Cook',
+    highlights: [
+      'Verified & background-checked household cooks',
+      'Flexible shift timings: part-time, 10-hr & 24-hr live-in',
+      'OTP-verified trials before permanent hiring',
+      'Leave backup & replacement support',
+    ],
+    faqs: [
+      {
+        q: 'Can I choose veg or non-veg cooking preferences?',
+        a: 'Yes, you can specify Veg, Non-Veg, Jain or custom dietary requirements while submitting your request.',
+      },
+    ],
+  };
+}
+
+const BATCH_2_PAGES: SeoPageEntry[] = [
+  makeDomesticRolePage(
+    'hire-home-cook-near-me',
+    'Hire Home Cook Near Me',
+    'Find background-verified home cooks near your location for daily Indian and multi-cuisine household meals.'
+  ),
+  makeHomeCookCityPage('cook-in-pune', 'Pune'),
+  makeHomeCookCityPage('cook-in-ahmedabad', 'Ahmedabad'),
+  makeHomeCookCityPage('cook-in-jaipur', 'Jaipur'),
+  makeHomeCookCityPage('cook-in-gurgaon', 'Gurgaon'),
+  makeHomeCookCityPage('cook-in-chandigarh', 'Chandigarh'),
+  makeHomeCookCityPage('cook-in-indore', 'Indore'),
+  makeHomeCookCityPage('cook-in-patna', 'Patna'),
+  makeHomeCookCityPage('cook-in-bareilly', 'Bareilly'),
+  makeHomeCookCityPage('cook-in-meerut', 'Meerut'),
+  makeHomeCookCityPage('cook-in-mathura', 'Mathura'),
+  makeHomeCookCityPage('cook-in-dehradun', 'Dehradun'),
+  makeHomeCookCityPage('cook-in-ranchi', 'Ranchi'),
+  makeHomeCookCityPage('cook-in-surat', 'Surat'),
+  makeHomeCookCityPage('cook-in-nagpur', 'Nagpur'),
+  makeHomeCookCityPage('home-cook-in-pune', 'Pune'),
+
+  makeDomesticRolePage(
+    'part-time-cook-in-lucknow',
+    'Part-Time Cook in Lucknow',
+    'Hire a verified part-time home cook in Lucknow for morning or evening meals tailored to your family schedule.'
+  ),
+  makeDomesticRolePage(
+    'full-time-cook-in-lucknow',
+    'Full-Time Cook in Lucknow',
+    'Hire a verified full-time 10-hour or 12-hour home cook in Lucknow for complete daily family meal preparation.'
+  ),
+  makeDomesticRolePage(
+    'live-in-cook-in-lucknow',
+    'Live-In Cook in Lucknow',
+    'Hire a trusted 24-hour live-in domestic cook in Lucknow for round-the-clock household cooking support.'
+  ),
+
+  makeCookMaidPage('cook-maid-in-lucknow', 'Lucknow'),
+  makeCookMaidPage('cook-maid-in-delhi', 'Delhi'),
+  makeCookMaidPage('cook-maid-in-noida', 'Noida'),
+  makeCookMaidPage('cook-maid-in-gurgaon', 'Gurgaon'),
+  makeCookMaidPage('cook-maid-in-mumbai', 'Mumbai'),
+  makeCookMaidPage('cook-maid-in-bengaluru', 'Bengaluru'),
+
+  makePrivateChefPage('private-chef-in-mumbai', 'Mumbai'),
+  makePrivateChefPage('private-chef-in-pune', 'Pune'),
+  makePrivateChefPage('private-chef-in-noida', 'Noida'),
+  makePrivateChefPage('private-chef-in-gurgaon', 'Gurgaon'),
+  makePrivateChefPage('private-chef-in-chandigarh', 'Chandigarh'),
+
+  makeHireRestaurantChefPage('hire-chef-for-restaurant-in-delhi', 'Delhi'),
+  makeHireRestaurantChefPage('hire-chef-for-restaurant-in-noida', 'Noida'),
+  makeHireRestaurantChefPage('hire-chef-for-restaurant-in-gurgaon', 'Gurgaon'),
+  makeHireRestaurantChefPage('hire-chef-for-restaurant-in-mumbai', 'Mumbai'),
+
+  makeCommercialRolePage(
+    'hotel-staff-hiring-in-lucknow',
+    'Hotel Staff Hiring in Lucknow',
+    'Hire verified chefs, captains, stewards, waiters, managers and housekeeping staff for hotels in Lucknow.',
+    'HOTEL STAFFING · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'restaurant-staff-hiring-in-lucknow',
+    'Restaurant Staff Hiring in Lucknow',
+    'Recruit complete kitchen and dining staff for restaurants and cafés in Lucknow with Zomocook.',
+    'RESTAURANT STAFFING · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'kitchen-helper-in-lucknow',
+    'Kitchen Helper in Lucknow',
+    'Hire reliable kitchen helpers, dishwashers and prep assistants for restaurants, hotels and cloud kitchens in Lucknow.',
+    'KITCHEN SUPPORT · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'waiter-staffing-in-lucknow',
+    'Waiter Staffing in Lucknow',
+    'Hire trained waiters, stewards and F&B service staff for restaurants, hotels and banquets in Lucknow.',
+    'SERVICE STAFFING · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'chef-consultancy-in-lucknow',
+    'Chef Consultancy in Lucknow',
+    'Expert culinary and chef consultancy in Lucknow for menu planning, recipe standardization and kitchen team setup.',
+    'CULINARY CONSULTANCY · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'restaurant-setup-consultant-lucknow',
+    'Restaurant Setup Consultant in Lucknow',
+    'Launch your restaurant or café in Lucknow with end-to-end kitchen planning, menu design and staffing support.',
+    'RESTAURANT SETUP · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'cloud-kitchen-setup-consultant',
+    'Cloud Kitchen Setup Consultant',
+    'Start and scale a profitable cloud kitchen with Zomocook consulting: kitchen layout, menu engineering and chef hiring.',
+    'CLOUD KITCHEN CONSULTANCY'
+  ),
+  makeCommercialRolePage(
+    'restaurant-menu-planning-costing',
+    'Menu Planning & Costing Services',
+    'Optimize food costs, standardize recipes and design high-margin restaurant menus with Zomocook culinary consultants.',
+    'MENU PLANNING & COSTING'
+  ),
+
+  makeCommercialRolePage(
+    'hire-chinese-chef-in-lucknow',
+    'Hire Chinese Chef in Lucknow',
+    'Hire experienced Chinese & Indo-Chinese chefs in Lucknow for restaurants, cafés, QSRs and cloud kitchens.',
+    'SPECIALIST CHEF · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'hire-tandoor-chef-in-lucknow',
+    'Hire Tandoor Chef in Lucknow',
+    'Recruit skilled Tandoor chefs in Lucknow for North Indian restaurants, hotels and banquet kitchens.',
+    'SPECIALIST CHEF · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'hire-biryani-chef-in-lucknow',
+    'Hire Biryani Chef in Lucknow',
+    'Hire authentic Biryani & Mughlai chefs in Lucknow for restaurants, cloud kitchens and catering businesses.',
+    'SPECIALIST CHEF · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'hire-south-indian-chef-in-lucknow',
+    'Hire South Indian Chef in Lucknow',
+    'Recruit experienced South Indian & Dosa chefs in Lucknow for restaurants, food courts and hotels.',
+    'SPECIALIST CHEF · LUCKNOW'
+  ),
+  makeCommercialRolePage(
+    'hire-continental-chef-in-lucknow',
+    'Hire Continental Chef in Lucknow',
+    'Hire trained Continental, Italian & café chefs in Lucknow for fine-dining restaurants and boutique hotels.',
+    'SPECIALIST CHEF · LUCKNOW'
+  ),
+
+  makePartyChefPage('hire-chef-for-wedding-in-lucknow', 'Hire Chef for Wedding in Lucknow'),
+  makePartyChefPage('hire-chef-for-party-in-lucknow', 'Hire Chef for Party in Lucknow'),
+  makePartyChefPage('one-day-cook-for-party', 'One Day Cook for Party'),
+  makePartyChefPage('cook-for-wedding-event', 'Cook for Wedding Event'),
+
+  makeChefsCooksLocationPage('hire-chefs-cooks-delhi', 'Delhi'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-noida', 'Noida'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-mumbai', 'Mumbai'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-kolkata', 'Kolkata'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-bengaluru', 'Bengaluru'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-chennai', 'Chennai'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-odisha', 'Odisha'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-bhopal', 'Bhopal'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-pune', 'Pune'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-rajasthan', 'Rajasthan'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-jaipur', 'Jaipur'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-varanasi', 'Varanasi'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-gurugram', 'Gurugram'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-punjab', 'Punjab'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-ghaziabad', 'Ghaziabad'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-hyderabad', 'Hyderabad'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-ahmedabad', 'Ahmedabad'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-chandigarh', 'Chandigarh'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-indore', 'Indore'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-meerut', 'Meerut'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-agra', 'Agra'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-amritsar', 'Amritsar'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-patna', 'Patna'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-ludhiana', 'Ludhiana'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-kanpur', 'Kanpur'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-prayagraj', 'Prayagraj'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-nashik', 'Nashik'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-ayodhya', 'Ayodhya'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-bareilly', 'Bareilly'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-tripura', 'Tripura'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-gorakhpur', 'Gorakhpur'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-bikaner', 'Bikaner'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-assam', 'Assam'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-himachal-pradesh', 'Himachal Pradesh'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-bihar', 'Bihar'),
+  makeChefsCooksLocationPage('hire-chefs-cooks-karnataka', 'Karnataka'),
+
+  makeCommercialRolePage(
+    'hire-chef-for-new-restaurant-opening',
+    'Hire a Chef for a New Restaurant Opening',
+    'Launch your new restaurant with an experienced pre-opening chef and complete kitchen team from Zomocook.'
+  ),
+  makeCommercialRolePage(
+    'hire-chef-for-running-restaurant',
+    'Hire a Chef for a Running Restaurant',
+    'Replace or expand your existing restaurant kitchen staff quickly with verified chefs from Zomocook.'
+  ),
+  makeCommercialRolePage(
+    'hire-executive-chef',
+    'Hire an Executive Chef',
+    'Recruit seasoned Executive Chefs to lead hotel kitchens, menu innovation, food costing and multi-section culinary teams.'
+  ),
+  makeCommercialRolePage(
+    'hire-cdp-dcdp-chefs',
+    'Hire CDP and DCDP Chefs',
+    'Hire experienced Chef de Partie (CDP) and Demi Chef de Partie (DCDP) professionals for high-volume kitchens.'
+  ),
+  makeCommercialRolePage(
+    'hire-commis-chefs-hotel-restaurant',
+    'Hire Commis Chefs for Hotels and Restaurants',
+    'Recruit trained Commis 1, Commis 2 and Commis 3 cooks for hotels, restaurants, cafés and cloud kitchens.'
+  ),
+  makeCommercialRolePage(
+    'hire-waiters-hotel-restaurant',
+    'Hire Waiters for Hotels and Restaurants',
+    'Hire well-groomed waiters and stewards for dine-in restaurants, cafés, banquets and hotels.'
+  ),
+  makeCommercialRolePage(
+    'hire-restaurant-manager',
+    'Hire a Restaurant Manager',
+    'Recruit experienced Restaurant Managers to oversee floor operations, guest satisfaction, billing and staff discipline.'
+  ),
+  makeCommercialRolePage(
+    'hire-hotel-housekeeping-staff',
+    'Hire Hotel Housekeeping Staff',
+    'Hire reliable housekeeping supervisors, room attendants and cleaning staff for hotels and resorts.'
+  ),
+  makeCommercialRolePage(
+    'hire-female-captain-hotel',
+    'Hire a Female Captain for Hotels',
+    'Recruit professional female F&B captains for fine-dining restaurants, lounges and hotels.'
+  ),
+  makeCommercialRolePage(
+    'hire-female-waiters-hotel',
+    'Hire Female Waiters for Hotels',
+    'Hire trained female hospitality service staff and stewards for hotels, cafés and events.'
+  ),
+  makeCommercialRolePage(
+    'hire-female-restaurant-manager',
+    'Hire a Female Restaurant Manager',
+    'Recruit experienced female restaurant managers for cafés, fine-dining outlets and hospitality brands.'
+  ),
+  makeCommercialRolePage(
+    'hire-all-rounder-cook-canteen',
+    'Hire an All-Rounder Cook for Canteens',
+    'Hire experienced all-rounder cooks for office canteens, factory messes and institutional kitchens.'
+  ),
+  makeCommercialRolePage(
+    'hire-cook-hostel-pg',
+    'Hire a Cook for Hostels and PGs',
+    'Hire reliable bulk-cooking specialists for student hostels, PGs and co-living spaces across India.'
+  ),
+  makeCommercialRolePage(
+    'hire-professional-chef-canteen',
+    'Hire a Professional Chef for Canteens',
+    'Recruit professional canteen chefs capable of managing hygienic bulk meals and daily menu rotation.'
+  ),
+  makeCommercialRolePage(
+    'hire-corporate-canteen-staff-team',
+    'Hire a Corporate Canteen Staff Team',
+    'Build a complete corporate cafeteria team including chefs, assistant cooks, servers and kitchen helpers.'
+  ),
+
+  makeDomesticRolePage(
+    'hire-male-cook-12-24-hour-service',
+    'Hire a Male Cook for 12- or 24-Hour Service',
+    'Hire verified male domestic cooks for 12-hour daily shifts or 24-hour live-in household cooking.'
+  ),
+  makeDomesticRolePage(
+    'hire-female-cook-12-24-hour-service',
+    'Hire a Female Cook for 12- or 24-Hour Service',
+    'Hire verified female domestic cooks for 12-hour daily shifts or 24-hour live-in household cooking.'
+  ),
+  makeDomesticRolePage(
+    'hire-professional-chef-for-home',
+    'Hire a Professional Chef for Home',
+    'Hire a trained professional personal chef for daily multi-cuisine home dining and family meal prep.'
+  ),
+  makeDomesticRolePage(
+    'hire-daily-basis-cook',
+    'Hire a Cook for Daily Basis',
+    'Book a verified daily-basis cook for urgent short-term needs when your regular cook is unavailable.',
+    'daily'
+  ),
+
+  makePartyChefPage('chef-for-cultural-events', 'Book a Chef for Cultural Events'),
+  makePartyChefPage('waiters-for-occasions', 'Book Waiters for Occasions'),
+  makePartyChefPage('chef-for-family-get-together', 'Book a Chef for a Family Get-Together'),
+  makePartyChefPage('chef-for-marriage-anniversary', 'Book a Chef for a Marriage Anniversary'),
+
+  makeCommercialRolePage(
+    'hire-north-indian-chef',
+    'Hire a North Indian Chef',
+    'Hire skilled North Indian curry, gravy and homestyle chefs for restaurants, hotels and catering.'
+  ),
+  makeCommercialRolePage(
+    'hire-chinese-chef',
+    'Hire a Chinese Chef',
+    'Hire experienced Chinese & Indo-Chinese wok chefs for restaurants, cafés and cloud kitchens.'
+  ),
+  makeCommercialRolePage(
+    'hire-tandoor-chef',
+    'Hire a Tandoor Chef',
+    'Recruit expert Tandoor chefs for naan, kebabs, tikka and clay-oven specialties.'
+  ),
+  makeCommercialRolePage(
+    'hire-continental-chef',
+    'Hire a Continental Chef',
+    'Hire trained Continental, Italian and European cuisine chefs for hotels, cafés and bistros.'
+  ),
+  makeCommercialRolePage(
+    'hire-south-indian-chef',
+    'Hire a South Indian Chef',
+    'Recruit authentic South Indian dosa, idli and regional specialty chefs for commercial kitchens.'
+  ),
+  makeCommercialRolePage(
+    'hire-kitchen-team-for-hotel',
+    'Hire a Complete Kitchen Team for a Hotel',
+    'Hire a coordinated hotel culinary team—Executive Chef, Sous Chef, CDPs, Commis and Kitchen Helpers.'
+  ),
+  makeDomesticRolePage(
+    'hire-cook-agreement-basis',
+    'Hire a Cook on an Agreement Basis',
+    'Hire verified cooks with digital service agreements, clear terms and replacement support.'
+  ),
+  makeCommercialRolePage(
+    'hotel-chef-waiter-staffing',
+    'Hotel Chef and Waiter Staffing Provider',
+    'Trusted staffing provider for hotel chefs, captains, waiters, stewards and kitchen teams across India.'
+  ),
+  makeDomesticRolePage(
+    'hire-cook-one-year-contract',
+    'Hire a Cook on a One-Year Contract',
+    'Choose Zomocook 12-month hiring packages with long-term replacement support and dedicated assistance.'
+  ),
+  makeDomesticRolePage(
+    'hire-cook-on-rent-india',
+    'Hire a Cook on Rent in India',
+    'Flexible short-term and permanent cook hiring services across major Indian cities.'
+  ),
+  makePartyChefPage('hire-catering-event-staff', 'Hire Staff for Catering and Events'),
+  makeCommercialRolePage(
+    'restaurant-cook-recruitment-service',
+    'Restaurant Cook Recruitment Service',
+    'Fast, reliable recruitment of trained restaurant cooks, commis and specialist chefs across India.'
+  ),
+  makeCommercialRolePage(
+    'chinese-cook-recruitment-service',
+    'Chinese Cook Recruitment Service',
+    'Dedicated recruitment for Chinese and Pan-Asian kitchen cooks for restaurants and QSRs.'
+  ),
+  makeCommercialRolePage(
+    'nepali-chinese-chef-hiring',
+    'Nepali Chinese Chef Hiring',
+    'Hire experienced Nepali Chinese chefs skilled in momos, noodles, starters and wok cooking.'
+  ),
+  makeCommercialRolePage(
+    'fast-food-cook-recruitment-service',
+    'Fast Food Cook Recruitment Service',
+    'Recruit fast food, burger, pizza, sandwich and QSR cooks for cafés and food courts.'
+  ),
+];
+
 export const SEO_PAGES_MAP: Record<string, SeoPageEntry> = Object.fromEntries(
-  RAW_PAGES.map((p) => [p.slug.toLowerCase(), p])
+  [...RAW_PAGES, ...BATCH_2_PAGES].map((p) => [p.slug.toLowerCase(), p])
 );
 
 export function getSeoPageBySlug(slugPath: string): SeoPageEntry | null {
