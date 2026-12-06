@@ -2,7 +2,9 @@ import React from 'react';
 import { Metadata } from 'next';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import DynamicSectionRenderer from '@/components/cms/DynamicSectionRenderer';
+import SeoLandingView from '@/components/seo/SeoLandingView';
 import { getApiBaseUrl } from '@/lib/apiConfig';
+import { getSeoPageBySlug } from '@/lib/seoPagesData';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +34,15 @@ export async function generateMetadata({ params, searchParams }: DynamicPageProp
   const page = data?.page;
 
   if (!page) {
+    const seoFallback = getSeoPageBySlug(slugPath);
+    if (seoFallback) {
+      return {
+        title: seoFallback.title,
+        description: seoFallback.description,
+        robots: { index: true, follow: true },
+        alternates: { canonical: `https://www.zomocook.com/${seoFallback.slug}/` },
+      };
+    }
     return { title: 'ZomoCook' };
   }
 
@@ -66,6 +77,10 @@ export default async function DynamicCmsPage({ params, searchParams }: DynamicPa
   }
 
   if (!data?.success || !data?.page) {
+    const seoFallback = getSeoPageBySlug(slugPath);
+    if (seoFallback) {
+      return <SeoLandingView page={seoFallback} />;
+    }
     notFound();
   }
 
