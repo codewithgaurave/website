@@ -136,7 +136,7 @@ export default function Navbar() {
     { name: "Home", href: "/", hasDropdown: false },
     { name: "About Us", href: "/about", hasDropdown: true },
     { name: "Services", href: "#", hasDropdown: true },
-    { name: "Packages", href: "/packages", hasDropdown: true },
+    { name: "Pricing", href: "/pricing", hasDropdown: false },
     { name: "Training", href: "/training", hasDropdown: true },
     { name: "Contact Us", href: "/contact", hasDropdown: false },
   ];
@@ -383,51 +383,6 @@ export default function Navbar() {
                       </div>
                     )}
 
-                    {/* Mega Menu: Packages */}
-                    {link.name === "Packages" && (
-                      <div className={`absolute top-[48px] left-1/2 -translate-x-[30%] mt-0 w-[580px] bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-2xl transition-all duration-200 flex overflow-hidden border border-slate-100 z-50 ${activeDropdown === link.name ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
-                        <div className="w-[50%] py-6 px-6 bg-white flex flex-col">
-                          <div className="flex items-center gap-2 mb-3">
-                            <div className="w-1 h-3.5 bg-[#001529]"></div>
-                            <h4 className="font-extrabold text-[10.5px] uppercase text-slate-800 tracking-wider">CHOOSE PACKAGE</h4>
-                          </div>
-                          <ul className="space-y-2.5 text-[13px] font-medium text-slate-700 mb-5">
-                            <li><Link href="/packages/basic-package" onClick={() => setActiveDropdown(null)} className="hover:text-[#d62423] transition-colors block font-semibold">Basic Package</Link></li>
-                            <li>
-                              <Link href="/packages/standard-package" onClick={() => setActiveDropdown(null)} className="hover:text-[#d62423] transition-colors flex items-center gap-1.5 font-semibold">
-                                Standard Package 
-                                <span className="bg-[#d62423] text-white px-1.5 py-0.5 rounded text-[8px] font-extrabold uppercase">Top</span>
-                              </Link>
-                            </li>
-                            <li><Link href="/packages/premium-package" onClick={() => setActiveDropdown(null)} className="hover:text-[#d62423] transition-colors block font-semibold">Premium Package</Link></li>
-                          </ul>
-
-                          <div className="flex items-center gap-2 mb-2">
-                            <div className="w-1 h-3.5 bg-[#001529]"></div>
-                            <h4 className="font-extrabold text-[10.5px] uppercase text-slate-800 tracking-wider">REGISTRATION</h4>
-                          </div>
-                          <ul className="space-y-2 text-[13px] font-medium text-slate-700">
-                            <li><Link href="/packages/pay-registration-charge" onClick={() => setActiveDropdown(null)} className="hover:text-[#d62423] transition-colors block">Pay Registration Charge</Link></li>
-                            <li><Link href="/packages/book-a-trial" onClick={() => setActiveDropdown(null)} className="hover:text-[#d62423] transition-colors block">Book a Trial</Link></li>
-                          </ul>
-                        </div>
-                        <div className="w-[50%] bg-[#001529] p-6 flex flex-col justify-center text-white">
-                          <h3 className="text-[20px] font-black leading-tight mb-2">
-                            Hire A Cook! In Just Few Clicks...
-                          </h3>
-                          <p className="text-blue-100 text-[12px] mb-4 font-medium">
-                            Trained | Trusted | Verified
-                          </p>
-                          <button 
-                            onClick={() => { setActiveDropdown(null); setIsHireModalOpen(true); }}
-                            className="bg-[#d62423] hover:bg-[#b81d1c] text-white font-bold px-5 py-2 rounded-xl text-[13px] w-fit shadow-md transition-transform hover:scale-105"
-                          >
-                            Hire Now!
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
                     {/* Menu: Training */}
                     {link.name === "Training" && (
                       <div className={`absolute top-[48px] left-1/2 -translate-x-1/2 mt-0 w-[240px] bg-white shadow-xl rounded-xl transition-all duration-200 p-3 border border-slate-100 z-50 ${activeDropdown === link.name ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
@@ -530,15 +485,6 @@ export default function Navbar() {
                         </ul>
                       </div>
                     ))}
-                  </div>
-                )}
-
-                {/* Mobile Submenu for Packages */}
-                {link.name === "Packages" && openDropdown === "Packages" && (
-                  <div className="pl-4 space-y-2 mt-2 border-l-2 border-red-100 ml-4 mb-2 text-[13px] font-medium text-slate-600">
-                    <Link href="/packages/basic-package" onClick={() => { setIsOpen(false); }} className="block py-1">Basic Package</Link>
-                    <Link href="/packages/standard-package" onClick={() => { setIsOpen(false); }} className="block py-1">Standard Package</Link>
-                    <Link href="/packages/premium-package" onClick={() => { setIsOpen(false); }} className="block py-1">Premium Package</Link>
                   </div>
                 )}
 
