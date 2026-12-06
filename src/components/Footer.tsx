@@ -27,17 +27,17 @@ export default function Footer() {
   const aboutLinks = [
     { name: "What We Do", href: "/what-we-do" },
     { name: "Blogs", href: "/" },
-    { name: "Privacy Policy", href: "/" },
-    { name: "Cancellation & Refunds", href: "/" },
+    { name: "Privacy Policy", href: "/privacy-policy" },
+    { name: "Cancellation & Refunds", href: "/cancellation-refund-policy" },
     { name: "Complaints", href: "/contact" },
-    { name: "Terms & Conditions", href: "/" },
+    { name: "Terms & Conditions", href: "/terms-and-conditions" },
     { name: "Contact us", href: "/contact" },
-    { name: "How it works ?", href: "/" },
-    { name: "Delete My Account", href: "/contact" }
+    { name: "How it works ?", href: "/what-we-do#zc-how-it-works" },
+    { name: "Delete My Account", href: "/delete-account" }
   ];
 
   const chefLinks = [
-    { name: "Join As Chef", href: "/experts" },
+    { name: "Join As Chef", href: "/join-as-chef" },
     { name: "Top Chefs", href: "/top-chefs" },
     { name: "Code of Conduct", href: "/about" },
     { name: "Training Program", href: "/training" },
