@@ -38,7 +38,7 @@ export default function Footer() {
 
   const chefLinks = [
     { name: "Join As Chef", href: "/experts" },
-    { name: "Top Chefs", href: "/experts" },
+    { name: "Top Chefs", href: "/top-chefs" },
     { name: "Code of Conduct", href: "/about" },
     { name: "Training Program", href: "/training" },
     { name: "Chef's Gallery", href: "/experts" },
