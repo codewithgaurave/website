@@ -44,7 +44,7 @@ const CHEF_SLIDES = [
 
 export default function Hero() {
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
-  const [selectedService, setSelectedService] = useState<ServiceTabType>('commercial');
+  const [selectedService, setSelectedService] = useState<ServiceTabType | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -78,7 +78,7 @@ export default function Hero() {
       )
     : SUGGESTIONS;
 
-  const openHiringForService = (service: ServiceTabType) => {
+  const openHiringForService = (service?: ServiceTabType) => {
     setSelectedService(service);
     setShowSuggestions(false);
     setIsHireModalOpen(true);
@@ -92,7 +92,7 @@ export default function Hero() {
           s.label.toLowerCase().includes(q) ||
           s.keywords.some((k) => q.includes(k))
       );
-      openHiringForService(matched ? matched.service : 'commercial');
+      openHiringForService(matched ? matched.service : undefined);
     } else {
       setShowSuggestions((prev) => !prev);
     }
@@ -181,7 +181,7 @@ export default function Hero() {
               <button
                 type="button"
                 className="zc-action primary"
-                onClick={() => openHiringForService('commercial')}
+                onClick={() => openHiringForService(undefined)}
               >
                 ♨ Hire Chef Now
               </button>
