@@ -4,6 +4,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Search, X } from "lucide-react";
 import OtpPhoneField from "@/components/forms/OtpPhoneField";
+import HotelStaffHiringModal, {
+  ServiceTabType,
+} from "@/components/modals/HotelStaffHiringModal";
 
 const MASTER_ROLES = [
   "Home Cook",
@@ -238,6 +241,12 @@ export default function PricingPage() {
     type: "success" | "error";
     message: string;
   } | null>(null);
+
+  // Service Hiring Modal state
+  const [hireModalOpen, setHireModalOpen] = useState(false);
+  const [hireModalService, setHireModalService] = useState<ServiceTabType | undefined>(
+    undefined
+  );
 
   const filteredRoles = useMemo(() => {
     const q = roleSearch.trim().toLowerCase();
@@ -851,12 +860,16 @@ export default function PricingPage() {
                   </div>
                 ))}
               </div>
-              <Link
-                href="/services/domestic-cook"
-                className="w-full inline-flex items-center justify-center rounded-full py-3.5 px-6 font-extrabold text-sm border border-[#cbd8e8] bg-white text-[#104b91] hover:bg-slate-50 transition"
+              <button
+                type="button"
+                onClick={() => {
+                  setHireModalService("homecook");
+                  setHireModalOpen(true);
+                }}
+                className="w-full inline-flex items-center justify-center rounded-full py-3.5 px-6 font-extrabold text-sm border border-[#cbd8e8] bg-white text-[#104b91] hover:bg-slate-50 transition cursor-pointer"
               >
                 Explore Domestic Cook Hiring
-              </Link>
+              </button>
             </div>
 
             <div className="bg-white border border-[#e4eaf2] rounded-3xl p-7 shadow-[0_18px_48px_rgba(17,42,78,0.08)]">
@@ -883,12 +896,16 @@ export default function PricingPage() {
                   </div>
                 ))}
               </div>
-              <Link
-                href="/services/commercial-staffing"
-                className="w-full inline-flex items-center justify-center rounded-full py-3.5 px-6 font-extrabold text-sm border border-[#cbd8e8] bg-white text-[#104b91] hover:bg-slate-50 transition"
+              <button
+                type="button"
+                onClick={() => {
+                  setHireModalService("commercial");
+                  setHireModalOpen(true);
+                }}
+                className="w-full inline-flex items-center justify-center rounded-full py-3.5 px-6 font-extrabold text-sm border border-[#cbd8e8] bg-white text-[#104b91] hover:bg-slate-50 transition cursor-pointer"
               >
                 Explore Commercial Staffing
-              </Link>
+              </button>
             </div>
           </div>
         </div>
@@ -1242,6 +1259,12 @@ export default function PricingPage() {
           </div>
         </div>
       </section>
+
+      <HotelStaffHiringModal
+        isOpen={hireModalOpen}
+        onClose={() => setHireModalOpen(false)}
+        initialService={hireModalService}
+      />
     </div>
   );
 }
