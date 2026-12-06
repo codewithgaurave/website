@@ -41,6 +41,7 @@ export default function Footer() {
     { name: "Top Chefs", href: "/top-chefs" },
     { name: "Code of Conduct", href: "/about" },
     { name: "Training Program", href: "/training" },
+    { name: "Train Your Staff", href: "/training/train-your-staff" },
     { name: "Chef's Gallery", href: "/experts" },
     { name: "Find SRN (Staff Regi. Number)", href: "/experts" },
     { name: "Order Chef Kit", href: "/contact" }
