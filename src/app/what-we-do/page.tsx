@@ -531,7 +531,6 @@ export default function WhatWeDoPage() {
       <HotelStaffHiringModal
         isOpen={isHireModalOpen}
         onClose={() => setIsHireModalOpen(false)}
-        initialService="commercial"
       />
     </div>
   );

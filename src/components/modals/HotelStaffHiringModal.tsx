@@ -512,12 +512,13 @@ function PhoneOtpVerificationInput({
 export default function HotelStaffHiringModal({
   isOpen,
   onClose,
-  initialService = 'commercial'
+  initialService
 }: HotelStaffHiringModalProps) {
   const API_BASE = getApiBaseUrl();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const [activeTab, setActiveTab] = useState<ServiceTabType>(initialService);
+  const [activeTab, setActiveTab] = useState<ServiceTabType>(initialService || 'commercial');
+  const [showServiceSelector, setShowServiceSelector] = useState<boolean>(!initialService);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -537,11 +538,16 @@ export default function HotelStaffHiringModal({
   const [sheetSearchQuery, setSheetSearchQuery] = useState('');
 
   useEffect(() => {
-    if (initialService) {
-      setActiveTab(initialService);
+    if (isOpen) {
+      if (initialService) {
+        setActiveTab(initialService);
+        setShowServiceSelector(false);
+      } else {
+        setShowServiceSelector(true);
+      }
       setCurrentStep(1);
     }
-  }, [initialService]);
+  }, [isOpen, initialService]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && !(window as any).Cashfree) {
@@ -1731,6 +1737,153 @@ export default function HotelStaffHiringModal({
     </div>
   );
 
+  if (showServiceSelector && !bookingSuccess) {
+    const selectorCards: Array<{
+      service: ServiceTabType;
+      badge: string;
+      badgeIcon: string;
+      badgeClass: string;
+      cardClass: string;
+      title: string;
+      desc: string;
+      photo: string;
+      alt: string;
+    }> = [
+      {
+        service: 'homecook',
+        badge: 'Trusted & Verified',
+        badgeIcon: '✓',
+        badgeClass: 'text-[#087b59] bg-[#e8f8f1] border-[#ccefe0]',
+        cardClass: 'bg-gradient-to-br from-[#fff6f0] to-[#fffdfb] border-[#f6e2d7] hover:from-[#fff0e6] hover:to-[#fffaf7]',
+        title: 'Domestic Cook Hiring',
+        desc: 'Hire a home cook for 10-hour or 24-hour live-in service.',
+        photo: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=280&h=240&fit=crop',
+        alt: 'Home cook preparing a fresh meal in a modern home kitchen',
+      },
+      {
+        service: 'commercial',
+        badge: 'Most Reliable',
+        badgeIcon: '★',
+        badgeClass: 'text-[#1557a6] bg-[#eaf2ff] border-[#d9e8ff]',
+        cardClass: 'bg-gradient-to-br from-[#eff6ff] to-[#fbfdff] border-[#dce9fb] hover:from-[#e7f1ff] hover:to-[#f7fbff]',
+        title: 'Commercial Staff Hiring',
+        desc: 'Chefs, waiters, helpers and managers for hotels, restaurants and cafés.',
+        photo: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=280&h=240&fit=crop',
+        alt: 'Professional chefs working together in a hotel commercial kitchen',
+      },
+      {
+        service: 'daily',
+        badge: 'Quick Booking',
+        badgeIcon: '⚡',
+        badgeClass: 'text-[#b65a08] bg-[#fff4e7] border-[#ffe2bf]',
+        cardClass: 'bg-gradient-to-br from-[#f0faf5] to-[#fbfefc] border-[#dcefe4] hover:from-[#e7f7ef] hover:to-[#f7fcf9]',
+        title: 'Daily / Urgent Staff',
+        desc: 'Temporary chefs, cooks, helpers and waiters for short-term needs.',
+        photo: 'https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?w=280&h=240&fit=crop',
+        alt: 'Kitchen staff preparing food during a busy restaurant service',
+      },
+      {
+        service: 'party',
+        badge: 'Most Popular',
+        badgeIcon: '★',
+        badgeClass: 'text-[#7143bd] bg-[#f3edff] border-[#e3d7ff]',
+        cardClass: 'bg-gradient-to-br from-[#f7f2ff] to-[#fdfbff] border-[#e8def8] hover:from-[#f1eaff] hover:to-[#faf7ff]',
+        title: 'Chef for Party & Events',
+        desc: 'Book a private chef for birthdays, house parties and celebrations.',
+        photo: 'https://images.unsplash.com/photo-1555244162-803834f70033?w=280&h=240&fit=crop',
+        alt: 'Private chef preparing a buffet for a home celebration',
+      },
+    ];
+
+    return (
+      <div
+        className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-2.5 sm:p-5 bg-[#051226]/65 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="zcServiceModalTitle"
+          className="relative w-full max-w-[850px] max-h-[91vh] overflow-auto bg-white border border-white/70 rounded-[23px] sm:rounded-[25px] shadow-[0_24px_70px_rgba(5,25,54,0.22)]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="relative overflow-hidden px-5 sm:px-8 pt-6 pb-5 sm:pt-7 sm:pb-6 bg-gradient-to-br from-[#0c2d58] via-[#123f78] to-[#174b82] text-white">
+            <div className="absolute w-64 h-64 rounded-full border border-white/15 -right-24 -top-36 pointer-events-none" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close popup"
+              className="absolute right-4 sm:right-5 top-4 sm:top-5 z-10 w-9 h-9 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 text-white text-xl flex items-center justify-center cursor-pointer transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <span className="inline-block border border-white/25 bg-white/10 px-3 py-1.5 rounded-full text-[10px] tracking-widest uppercase font-extrabold text-[#d9e8ff]">
+              Find the right service
+            </span>
+            <h2 id="zcServiceModalTitle" className="mt-3 mb-1.5 pr-10 text-2xl sm:text-[30px] font-extrabold leading-tight tracking-tight">
+              How can Zomocook help you?
+            </h2>
+            <p className="text-[13px] text-[#dce8f7] max-w-xl leading-relaxed">
+              Select a service to view details and submit your hiring requirement.
+            </p>
+          </div>
+
+          <div className="p-4 sm:p-7">
+            <div className="grid sm:grid-cols-2 gap-3">
+              {selectorCards.map((card) => (
+                <button
+                  key={card.service}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(card.service);
+                    setCurrentStep(1);
+                    setShowServiceSelector(false);
+                  }}
+                  className={`relative w-full text-left flex items-center gap-3.5 p-3 sm:p-4 border rounded-[17px] min-h-[104px] sm:min-h-[130px] cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-[0_13px_26px_rgba(17,55,100,0.09)] ${card.cardClass}`}
+                >
+                  <img
+                    src={card.photo}
+                    alt={card.alt}
+                    className="w-[88px] h-[78px] sm:w-[112px] sm:h-[96px] rounded-[11px] sm:rounded-[13px] object-cover border border-[#e5ebf3] shadow-sm shrink-0 bg-[#edf2f8]"
+                  />
+                  <div className="flex flex-col items-start gap-1.5 min-w-0 flex-1 pr-4">
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold tracking-wide border whitespace-nowrap ${card.badgeClass}`}>
+                      <span aria-hidden="true">{card.badgeIcon}</span>
+                      {card.badge}
+                    </span>
+                    <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-[#172d4d] leading-snug">
+                      {card.title}
+                    </h3>
+                    <p className="text-[11px] sm:text-[11.5px] text-[#718096] leading-snug">
+                      {card.desc}
+                    </p>
+                  </div>
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 sm:top-4 sm:translate-y-0 text-[#9aabc0] text-lg font-extrabold" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-[#edf1f6] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
+              <p className="text-[11px] text-[#8090a5]">
+                Not sure which option to choose? Our team can help you identify the right service.
+              </p>
+              <a
+                href="tel:+919519808734"
+                className="text-xs font-extrabold text-[#174d8a] hover:underline whitespace-nowrap"
+              >
+                Call Zomocook: +91 95198 08734
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/65 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
@@ -1744,12 +1897,24 @@ export default function HotelStaffHiringModal({
       >
         {/* COMPACT TOP BAR (SERVICE BADGE + CLOSE BUTTON) */}
         <div className="px-4 pt-3 pb-1 flex items-center justify-between shrink-0 bg-[#f5f7fc]">
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-white text-xs font-extrabold shadow-xs ${tabTheme.accentGrad}`}>
-            {activeTab === 'commercial' && '👨‍🍳 Commercial Hiring'}
-            {activeTab === 'homecook' && '🏠 Domestic Hiring'}
-            {activeTab === 'daily' && '📅 Daily Basis Staff'}
-            {activeTab === 'party' && '🍽️ Chef for Party'}
-          </span>
+          <div className="flex items-center gap-2">
+            {!initialService && !bookingSuccess && (
+              <button
+                type="button"
+                onClick={() => setShowServiceSelector(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] bg-white border border-[#dce4f0] hover:bg-slate-50 text-[#123f78] text-xs font-extrabold cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>All Services</span>
+              </button>
+            )}
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-white text-xs font-extrabold shadow-xs ${tabTheme.accentGrad}`}>
+              {activeTab === 'commercial' && '👨‍🍳 Commercial Hiring'}
+              {activeTab === 'homecook' && '🏠 Domestic Hiring'}
+              {activeTab === 'daily' && '📅 Daily Basis Staff'}
+              {activeTab === 'party' && '🍽️ Chef for Party'}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setShowExitConfirm(true)}

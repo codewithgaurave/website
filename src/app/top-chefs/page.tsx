@@ -1733,7 +1733,6 @@ export default function TopChefsPage() {
       <HotelStaffHiringModal
         isOpen={isHireModalOpen}
         onClose={() => setIsHireModalOpen(false)}
-        initialService="commercial"
       />
     </div>
   );
