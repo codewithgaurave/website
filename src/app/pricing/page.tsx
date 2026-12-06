@@ -709,7 +709,8 @@ export default function PricingPage() {
                   value={calcSalary}
                   onChange={(e) => setCalcSalary(e.target.value)}
                   placeholder="e.g. 20000"
-                  className="w-full border border-white/25 bg-white/10 text-white rounded-xl px-3.5 py-3 text-sm font-bold outline-none focus:border-[#ffd65a]"
+                  style={{ color: "#ffffff" }}
+                  className="w-full border border-white/25 bg-white/10 !text-white placeholder:text-white/60 rounded-xl px-3.5 py-3 text-sm font-bold outline-none focus:border-[#ffd65a]"
                 />
               </div>
 
@@ -724,7 +725,8 @@ export default function PricingPage() {
                   id="calcTier"
                   value={calcTier}
                   onChange={(e) => setCalcTier(e.target.value)}
-                  className="w-full border border-white/25 bg-white/10 text-white rounded-xl px-3.5 py-3 text-sm font-bold outline-none focus:border-[#ffd65a]"
+                  style={{ color: "#ffffff" }}
+                  className="w-full border border-white/25 bg-white/10 !text-white rounded-xl px-3.5 py-3 text-sm font-bold outline-none focus:border-[#ffd65a]"
                 >
                   <option value="0.4" className="text-[#15243b]">
                     Basic · 40%
