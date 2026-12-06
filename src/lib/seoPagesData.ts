@@ -291,6 +291,30 @@ const RAW_PAGES: SeoPageEntry[] = [
     ],
   },
   {
+    slug: 'services',
+    title: 'Hospitality & Cook Hiring Services | Zomocook',
+    description:
+      'Explore all Zomocook hospitality services: Domestic Home Cook Hiring, Commercial Hotel & Restaurant Staffing, Daily/Urgent Staff, Chef for Party, and Culinary Training.',
+    eyebrow: 'ALL SERVICES · ZOMOCOOK',
+    headline: 'Complete Hospitality & Cook Hiring Services',
+    subheadline:
+      'From daily home cooks and party chefs to permanent hotel & restaurant teams, choose the Zomocook service built for your requirement.',
+    serviceMode: 'selector',
+    ctaLabel: 'Choose a Service',
+    highlights: [
+      'Domestic Cook Hiring (10-hr & 24-hr live-in)',
+      'Commercial Hotel, Restaurant & Café Staffing',
+      'Daily / Urgent Backup Staff',
+      'Chef for Party & Events across India',
+    ],
+    faqs: [
+      {
+        q: 'Which services does Zomocook offer?',
+        a: 'Zomocook offers Domestic Cook Hiring, Commercial HoReCa Staffing, Daily/Urgent Staff, Party Chefs, Culinary Training, and Consultancy.',
+      },
+    ],
+  },
+  {
     slug: 'horeca',
     title: 'HoReCa Staffing Solutions | Hotels, Restaurants & Cafés | Zomocook',
     description:
