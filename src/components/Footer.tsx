@@ -25,7 +25,7 @@ export default function Footer() {
   ];
 
   const aboutLinks = [
-    { name: "What We Do", href: "/about" },
+    { name: "What We Do", href: "/what-we-do" },
     { name: "Blogs", href: "/" },
     { name: "Privacy Policy", href: "/" },
     { name: "Cancellation & Refunds", href: "/" },
