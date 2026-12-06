@@ -138,6 +138,7 @@ export default function Navbar() {
     { name: "Services", href: "#", hasDropdown: true },
     { name: "Pricing", href: "/pricing", hasDropdown: false },
     { name: "Training", href: "/training", hasDropdown: true },
+    { name: "Projects", href: "/projects", hasDropdown: false },
     { name: "Contact Us", href: "/contact", hasDropdown: false },
   ];
 
