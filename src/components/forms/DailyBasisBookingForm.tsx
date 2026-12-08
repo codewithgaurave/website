@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Check, ArrowRight, ArrowLeft, Calendar as CalendarIcon, Clock, Sparkles, Building2, Home as HomeIcon } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
+import { notifyHiringAdmin } from '@/lib/notifyHiring';
 
 interface DailyStaffItem {
   category: string;
@@ -159,6 +160,23 @@ export default function DailyBasisBookingForm() {
 
       const resData = await response.json();
       if (resData.success) {
+        notifyHiringAdmin({
+          refCode: resData.jobs?.[0]?.jobCode || 'WEB-DAILY',
+          serviceType: 'daily',
+          name,
+          phone,
+          address,
+          outletName: `${name}'s Event (${event})`,
+          message: `Start Date: ${dateOfEvent}, Shift: ${shift} (${startTime} - ${endTime}), Days: ${days}. ${message}`,
+          staffList: [{ category, count, days, timing: `${startTime} – ${endTime} (${shift})`, salary: totalStaffSalary }],
+          pricing: {
+            staffCharges: totalStaffSalary,
+            gst: gstAmount,
+            platformFee,
+            total: totalBookingAmount,
+            advance: advanceAmount
+          }
+        });
         if (resData.paymentSessionId && typeof (window as any).Cashfree !== 'undefined') {
           const cfEnv = (resData.environment === 'SANDBOX' || resData.environment === 'TEST') ? 'sandbox' : 'production';
           const cashfree = (window as any).Cashfree({ mode: cfEnv });

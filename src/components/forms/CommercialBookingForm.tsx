@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Check, Plus, Trash2, ArrowRight, ArrowLeft, ShieldCheck, CheckCircle2, Building2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
+import { notifyHiringAdmin } from '@/lib/notifyHiring';
 
 interface StaffItem {
   id: string;
@@ -225,6 +226,24 @@ export default function CommercialBookingForm() {
 
       const resData = await response.json();
       if (resData.success) {
+        notifyHiringAdmin({
+          refCode: resData.jobs?.[0]?.jobCode || 'WEB-COMMERCIAL',
+          serviceType: 'commercial',
+          name,
+          phone,
+          address,
+          outletName,
+          message,
+          staffList,
+          pricing: {
+            staffCharges: staffServiceCharges,
+            planCharge: servicePlanCharge,
+            gst: gstAmount,
+            platformFee,
+            total: totalBookingAmount,
+            advance: advanceAmount
+          }
+        });
         // If Cashfree Payment Session is returned, launch Cashfree Checkout
         if (resData.paymentSessionId && typeof (window as any).Cashfree !== 'undefined') {
           const cfEnv = (resData.environment === 'SANDBOX' || resData.environment === 'TEST') ? 'sandbox' : 'production';

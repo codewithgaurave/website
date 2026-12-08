@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
+import { notifyHiringAdmin } from '@/lib/notifyHiring';
 import { INDIA_STATES_AND_DISTRICTS, ALL_INDIAN_STATES } from '@/lib/indiaData';
 import {
   menuCatalog,
@@ -1652,6 +1653,12 @@ export default function HotelStaffHiringModal({
         refCode = data.jobs[0].jobCode;
       }
       setGeneratedBookingId(refCode);
+
+      notifyHiringAdmin({
+        ...requestPayload,
+        serviceType: activeTab,
+        refCode,
+      });
 
       if (data.paymentSessionId && typeof (window as any).Cashfree !== 'undefined') {
         const cfEnv = (data.environment === 'SANDBOX' || data.environment === 'TEST') ? 'sandbox' : 'production';

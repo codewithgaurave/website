@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongoose';
 import Lead from '@/models/Lead';
-import nodemailer from 'nodemailer';
+import { sendAdminNotificationEmail } from '@/lib/mailer';
 
 const BACKEND_API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') || 'https://api.zomocook.in';
@@ -98,20 +98,9 @@ export async function POST(request: Request) {
 
     // 3. Nodemailer Email Notification to Admin (non-blocking)
     try {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || 'smtp.gmail.com',
-        port: Number(process.env.SMTP_PORT) || 465,
-        secure: true,
-        auth: {
-          user: process.env.SMTP_USER || 'zomocookhelp@gmail.com',
-          pass: process.env.SMTP_PASS || 'password'
-        }
-      });
-
-      await transporter.sendMail({
-        from: process.env.SMTP_USER || '"Zomocook Leads" <zomocookhelp@gmail.com>',
-        to: process.env.ADMIN_EMAIL || 'zomocookhelp@gmail.com',
+      await sendAdminNotificationEmail({
         subject: `New Query: ${sourceType || queryCategory || 'General Entry'}`,
+        replyTo: safeEmail !== 'Not Provided' ? safeEmail : undefined,
         html: `
           <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
             <div style="max-w: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden;">

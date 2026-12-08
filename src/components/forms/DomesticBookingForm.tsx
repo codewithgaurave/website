@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Check, Plus, Trash2, ArrowRight, ArrowLeft, Building2, Home as HomeIcon } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
+import { notifyHiringAdmin } from '@/lib/notifyHiring';
 
 interface DomesticStaffItem {
   id: string;
@@ -228,6 +229,24 @@ export default function DomesticBookingForm() {
 
       const resData = await response.json();
       if (resData.success) {
+        notifyHiringAdmin({
+          refCode: resData.jobs?.[0]?.jobCode || 'WEB-HOMECOOK',
+          serviceType: 'homecook',
+          name,
+          phone,
+          address,
+          outletName: `${name}'s Residence`,
+          message,
+          staffList,
+          pricing: {
+            staffCharges: staffServiceCharges,
+            planCharge: servicePlanCharge,
+            gst: gstAmount,
+            platformFee,
+            total: totalBookingAmount,
+            advance: advanceAmount
+          }
+        });
         if (resData.paymentSessionId && typeof (window as any).Cashfree !== 'undefined') {
           const cfEnv = (resData.environment === 'SANDBOX' || resData.environment === 'TEST') ? 'sandbox' : 'production';
           const cashfree = (window as any).Cashfree({ mode: cfEnv });
