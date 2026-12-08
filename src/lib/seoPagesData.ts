@@ -1262,6 +1262,23 @@ const BATCH_2_PAGES: SeoPageEntry[] = [
     'Fast Food Cook Recruitment Service',
     'Recruit fast food, burger, pizza, sandwich and QSR cooks for cafés and food courts.'
   ),
+  // Core 16 Cook-in-City pages (upgraded to unified SeoLandingView editorial design)
+  makeHomeCookCityPage('cook-in-lucknow', 'Lucknow'),
+  makeHomeCookCityPage('cook-in-delhi', 'Delhi'),
+  makeHomeCookCityPage('cook-in-noida', 'Noida'),
+  makeHomeCookCityPage('cook-in-ghaziabad', 'Ghaziabad'),
+  makeHomeCookCityPage('cook-in-mumbai', 'Mumbai'),
+  makeHomeCookCityPage('cook-in-hyderabad', 'Hyderabad'),
+  makeHomeCookCityPage('cook-in-kolkata', 'Kolkata'),
+  makeHomeCookCityPage('cook-in-kanpur', 'Kanpur'),
+  makeHomeCookCityPage('cook-in-agra', 'Agra'),
+  makeHomeCookCityPage('cook-in-ayodhya', 'Ayodhya'),
+  makeHomeCookCityPage('cook-in-bengaluru', 'Bengaluru'),
+  makeHomeCookCityPage('cook-in-ludhiana', 'Ludhiana'),
+  makeHomeCookCityPage('cook-in-bhopal', 'Bhopal'),
+  makeHomeCookCityPage('cook-in-gorakhpur', 'Gorakhpur'),
+  makeHomeCookCityPage('cook-in-prayagraj', 'Prayagraj'),
+  makeHomeCookCityPage('cook-in-varanasi', 'Varanasi'),
 ];
 
 export const SEO_PAGES_MAP: Record<string, SeoPageEntry> = Object.fromEntries(
