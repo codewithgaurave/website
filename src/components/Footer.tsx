@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Phone, Mail, MapPin, Play, ChevronRight, Download, Headset, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { SEO_PAGES_MAP } from '@/lib/seoPagesData';
 
 export default function Footer() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -33,18 +34,72 @@ export default function Footer() {
     { name: "Waiters for Occasions", href: "/waiters-for-occasions" }
   ];
 
+  const allSeoPages = Object.values(SEO_PAGES_MAP);
+
+  const maidAndDomesticPages = allSeoPages.filter(
+    (p) =>
+      p.slug.startsWith('maid-in-') ||
+      p.slug.startsWith('cook-maid-in-') ||
+      p.slug.startsWith('cook-service-in-') ||
+      p.slug.startsWith('hire-nepali-cook-in-') ||
+      p.slug === 'home-cook-in-pune' ||
+      p.slug === 'hire-home-cook-near-me' ||
+      p.slug === 'part-time-cook-in-lucknow' ||
+      p.slug === 'full-time-cook-in-lucknow' ||
+      p.slug === 'live-in-cook-in-lucknow' ||
+      p.slug === 'homecooking' ||
+      p.slug === 'complete-chef-solution' ||
+      p.slug === 'book-a-chef-cook' ||
+      p.slug === 'hire-daily-basis-cook-service' ||
+      p.slug === 'hire-daily-basis-cook' ||
+      p.slug.startsWith('hire-male-cook-') ||
+      p.slug.startsWith('hire-female-cook-') ||
+      p.slug === 'hire-professional-chef-for-home' ||
+      p.slug === 'hire-cook-agreement-basis' ||
+      p.slug === 'hire-cook-one-year-contract' ||
+      p.slug === 'hire-cook-on-rent-india'
+  );
+
+  const privateAndOccasionPages = allSeoPages.filter(
+    (p) =>
+      p.slug.startsWith('private-chef-in-') ||
+      p.slug === 'chef-in-delhi' ||
+      p.slug === 'chef-in-delhi-2' ||
+      p.slug.startsWith('chef-for-') ||
+      p.slug === 'party-chef' ||
+      p.slug === 'kitty-party-chef' ||
+      p.slug === 'birthday-party-chef' ||
+      p.slug.startsWith('anniversary-party-chef') ||
+      p.slug === 'select-menu-for-occasion' ||
+      p.slug === 'one-day-cook-for-party' ||
+      p.slug === 'cook-for-wedding-event' ||
+      p.slug === 'waiters-for-occasions' ||
+      p.slug === 'hire-catering-event-staff' ||
+      p.slug === 'hire-chef-for-wedding-in-lucknow' ||
+      p.slug === 'hire-chef-for-party-in-lucknow' ||
+      p.slug.startsWith('hire-chef-for-house-party')
+  );
+
+  const chefsCooksCityPages = allSeoPages.filter((p) =>
+    p.slug.startsWith('hire-chefs-cooks-')
+  );
+
+  const commercialAndOtherPages = allSeoPages.filter(
+    (p) =>
+      !p.slug.startsWith('cook-in-') &&
+      !maidAndDomesticPages.some((m) => m.slug === p.slug) &&
+      !privateAndOccasionPages.some((o) => o.slug === p.slug) &&
+      !chefsCooksCityPages.some((c) => c.slug === p.slug)
+  );
+
   const popularHiringLinks = [
-    { name: "Hire Home Cook Near Me", href: "/hire-home-cook-near-me" },
-    { name: "Hire Executive Chef", href: "/hire-executive-chef" },
-    { name: "Hire CDP & DCDP Chefs", href: "/hire-cdp-dcdp-chefs" },
-    { name: "Hire Restaurant Manager", href: "/hire-restaurant-manager" },
-    { name: "Hotel Chef & Waiter Staffing", href: "/hotel-chef-waiter-staffing" },
-    { name: "Cloud Kitchen Setup Consultant", href: "/cloud-kitchen-setup-consultant" },
-    { name: "Food Consultant Services", href: "/food-consultant-services" },
-    { name: "HoReCa Staffing", href: "/horeca" },
     { name: "Projects", href: "/projects" },
     { name: "Placements", href: "/placements" },
-    { name: "Pricing", href: "/pricing" }
+    { name: "Pricing", href: "/pricing" },
+    ...commercialAndOtherPages.map((p) => ({
+      name: p.headline,
+      href: `/${p.slug}`,
+    })),
   ];
 
   const aboutLinks = [
@@ -111,25 +166,51 @@ export default function Footer() {
           
           <div className="mb-6 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
             <h3 className="text-white font-bold text-[15px] mb-4 flex items-center gap-2">
-               <span className="w-1 h-5 bg-[#ef4444] rounded-full"></span> For Occasions
+               <span className="w-1 h-5 bg-[#ef4444] rounded-full"></span> For Occasions &amp; Private Chefs
             </h3>
             <div className="flex flex-wrap gap-2">
-              {occasionLinks.map((link, i) => (
-                <Link key={i} href={link.href} className="text-[13px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#ef4444] hover:text-white hover:border-[#ef4444] transition-colors rounded-full px-4 py-1.5">
+              {privateAndOccasionPages.map((p) => (
+                <Link key={p.slug} href={`/${p.slug}`} className="text-[12.5px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#ef4444] hover:text-white hover:border-[#ef4444] transition-colors rounded-full px-3.5 py-1">
+                  {p.headline}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-6 animate-fade-in-up" style={{ animationDelay: '125ms' }}>
+            <h3 className="text-white font-bold text-[15px] mb-4 flex items-center gap-2">
+               <span className="w-1 h-5 bg-[#f59e0b] rounded-full"></span> Maid, Cook Service &amp; Home Cooks
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {maidAndDomesticPages.map((p) => (
+                <Link key={p.slug} href={`/${p.slug}`} className="text-[12.5px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#f59e0b] hover:text-white hover:border-[#f59e0b] transition-colors rounded-full px-3.5 py-1">
+                  {p.headline}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-6 animate-fade-in-up" style={{ animationDelay: '150ms' }}>
+            <h3 className="text-white font-bold text-[15px] mb-4 flex items-center gap-2">
+               <span className="w-1 h-5 bg-[#15986a] rounded-full"></span> Commercial Staffing, Packages &amp; Training
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {popularHiringLinks.map((link, i) => (
+                <Link key={i} href={link.href} className="text-[12.5px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#15986a] hover:text-white hover:border-[#15986a] transition-colors rounded-full px-3.5 py-1">
                   {link.name}
                 </Link>
               ))}
             </div>
           </div>
 
-          <div className="animate-fade-in-up" style={{ animationDelay: '150ms' }}>
+          <div className="animate-fade-in-up" style={{ animationDelay: '175ms' }}>
             <h3 className="text-white font-bold text-[15px] mb-4 flex items-center gap-2">
-               <span className="w-1 h-5 bg-[#15986a] rounded-full"></span> Popular Hiring &amp; Services
+               <span className="w-1 h-5 bg-[#8b5cf6] rounded-full"></span> Cook &amp; Chef Services Across India
             </h3>
             <div className="flex flex-wrap gap-2">
-              {popularHiringLinks.map((link, i) => (
-                <Link key={i} href={link.href} className="text-[13px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#15986a] hover:text-white hover:border-[#15986a] transition-colors rounded-full px-4 py-1.5">
-                  {link.name}
+              {chefsCooksCityPages.map((p) => (
+                <Link key={p.slug} href={`/${p.slug}`} className="text-[12.5px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#8b5cf6] hover:text-white hover:border-[#8b5cf6] transition-colors rounded-full px-3.5 py-1">
+                  {p.headline}
                 </Link>
               ))}
             </div>
