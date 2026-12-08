@@ -10,11 +10,29 @@ function esc(value: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
+function row(label: string, value: unknown): string {
+  if (value === null || value === undefined || value === '' || value === false) return '';
+  return `<tr>
+    <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;color:#64748b;width:165px;vertical-align:top;font-size:13px;">${esc(label)}</td>
+    <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:600;font-size:13px;">${esc(value)}</td>
+  </tr>`;
+}
+
+function moneyRow(label: string, amount: unknown): string {
+  const num = Number(amount);
+  if (!num || isNaN(num)) return '';
+  return `<tr>
+    <td style="padding:5px 10px;color:#475569;font-size:13px;">${esc(label)}</td>
+    <td style="padding:5px 10px;color:#0f172a;font-weight:600;text-align:right;font-size:13px;">₹${num.toLocaleString('en-IN')}</td>
+  </tr>`;
+}
+
 const SERVICE_LABELS: Record<string, string> = {
   commercial: 'Hotel / Restaurant / Commercial Staff',
   hotel: 'Hotel / Restaurant / Commercial Staff',
   homecook: 'Home Cook / Domestic Maid',
   home: 'Home Cook / Domestic Maid',
+  domestic: 'Home Cook / Domestic Maid',
   daily: 'Daily Basis Staff',
   party: 'Party / Event Chef',
 };
@@ -23,84 +41,241 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    const refCode = esc(body.refCode || 'N/A');
+    const refCode = body.refCode || 'N/A';
     const rawType = String(body.serviceType || body.jobCategory || body.bookingType || 'commercial').toLowerCase();
-    const serviceLabel = SERVICE_LABELS[rawType] || esc(rawType);
-    const customerName = esc(body.name || body.contactName || 'Customer');
-    const phone = esc(body.phone || body.contactPhone || 'N/A');
-    const email = esc(body.email || body.contactEmail || '');
-    const city = esc(body.city || '');
-    const address = esc(body.address || body.outletAddress || body.venueAddress || '');
-    const outletName = esc(body.outletName || '');
-    const message = esc(body.message || '');
-    const sourceUrl = esc(body.sourceUrl || '');
+    const serviceLabel = SERVICE_LABELS[rawType] || rawType;
+    const customerName = body.name || body.contactName || 'Customer';
+    const phone = body.phone || body.contactPhone || 'N/A';
+    const email = body.email || body.contactEmail || '';
+    const state = body.state || '';
+    const city = body.city || '';
+    const address = body.address || body.outletAddress || body.venueAddress || '';
+    const outletName = body.outletName || '';
+    const title = body.title || '';
+    const hiringPurpose = body.hiringPurpose || '';
+    const joiningType = body.joiningType || '';
+    const allowedLeave = body.allowedLeave || '';
+    const appliedCoupon = body.appliedCoupon || '';
+    const notes = body.notes || body.message || '';
+    const sourceUrl = body.sourceUrl || '';
+    const isUrgent = Boolean(body.isUrgent);
+
     const staffList = Array.isArray(body.staffRequirements)
       ? body.staffRequirements
       : Array.isArray(body.staffList)
       ? body.staffList
       : [];
-    const pricing = body.pricing || {};
 
-    const staffRowsHtml = staffList.length
+    const eventDates = Array.isArray(body.eventDates) ? body.eventDates : [];
+    const partyReq = body.partyRequirement || null;
+    const pricing = body.pricing || body.billingSummary || {};
+
+    // Build Staff Requirements HTML
+    const staffCardsHtml = staffList.length
       ? staffList
           .map((item: any, idx: number) => {
-            const role = esc(item.role || item.category || 'Staff');
-            const count = esc(item.count || item.noOfStaff || 1);
-            const salary = item.salary ? ` | Salary/Rate: ${esc(item.salary)}` : item.ratePerDay ? ` | Rate/Day: ₹${esc(item.ratePerDay)}` : '';
-            const days = item.days ? ` | Days: ${esc(item.days)}` : '';
-            const extra = item.experience ? ` | Exp: ${esc(item.experience)}` : item.duration ? ` | Duration: ${esc(item.duration)}` : '';
-            return `<tr>
-              <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${idx + 1}. <strong>${role}</strong> × ${count}${salary}${days}${extra}</td>
-            </tr>`;
+            const fields = [
+              row('Role / Position', item.role || item.category || 'Staff'),
+              row('Service Category', item.category && item.role && item.category !== item.role ? item.category : ''),
+              row('Count / Vacancies', item.count || item.noOfStaff || 1),
+              row('Cook Preference', item.cookPreference),
+              row('Gender Preference', item.genderPref || item.genderPreference),
+              row('Family Members', item.familyMembers),
+              row('Food Preference', item.foodPreference || item.food),
+              row('Service Duration', item.serviceDuration || item.duration),
+              row('Salary / Package', item.salary),
+              row('Rate Per Day', item.ratePerDay ? `₹${Number(item.ratePerDay).toLocaleString('en-IN')}` : ''),
+              row('Experience', item.experience),
+              row('No. of Days', item.days || item.noOfDays),
+              row('Start Date', item.startDate),
+              row('End Date', item.endDate),
+              row('Shift / Timing', item.timing || (item.startTime && item.endTime ? `${item.startTime} - ${item.endTime}` : '')),
+              row('Accommodation', item.accommodation),
+              row('Joining Timeline', item.joiningTimeline),
+              row('Allowed Leave', item.allowedLeave),
+              row('Item Notes', item.notes),
+            ]
+              .filter(Boolean)
+              .join('');
+
+            return `
+              <div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:12px;">
+                <div style="background:#f1f5f9;padding:8px 12px;font-weight:700;font-size:13px;color:#0f172a;">
+                  Requirement #${idx + 1}: ${esc(item.role || item.category || 'Staff')} (× ${esc(item.count || item.noOfStaff || 1)})
+                </div>
+                <table style="width:100%;border-collapse:collapse;background:#ffffff;">
+                  ${fields}
+                </table>
+              </div>
+            `;
           })
           .join('')
-      : '<tr><td style="padding:8px 10px;font-size:13px;color:#64748b;">No itemized staff list provided.</td></tr>';
+      : '';
+
+    // Build Party / Event Details HTML
+    let partyHtml = '';
+    if (eventDates.length > 0 || partyReq) {
+      const addOns = partyReq?.addOns || {};
+      const addOnItems: string[] = [];
+      if (addOns.burnerStove) addOnItems.push('Burner Stove');
+      if (addOns.crockery) addOnItems.push('Crockery');
+      if (addOns.kitchenCleaner) addOnItems.push('Kitchen Cleaner');
+      if (addOns.waiterStaff && Number(addOns.waiterStaff) > 0) addOnItems.push(`Waiter Staff (× ${addOns.waiterStaff})`);
+
+      const datesHtml = eventDates
+        .map((day: any, dIdx: number) => {
+          const meals = Array.isArray(day.meals) ? day.meals : [];
+          const mealsHtml = meals
+            .map((m: any, mIdx: number) => {
+              const dishesList = Array.isArray(m.selectedDishes) && m.selectedDishes.length > 0
+                ? m.selectedDishes.join(', ')
+                : '';
+              const catCounts = m.categoryDishCounts && typeof m.categoryDishCounts === 'object'
+                ? Object.entries(m.categoryDishCounts)
+                    .filter(([, cnt]) => Number(cnt) > 0)
+                    .map(([cat, cnt]) => `${cat}: ${cnt}`)
+                    .join(', ')
+                : '';
+
+              return `
+                <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;margin-top:8px;">
+                  <div style="font-weight:700;font-size:13px;color:#15549a;margin-bottom:4px;">
+                    Meal ${mIdx + 1}: ${esc(m.mealType || 'Meal')} ${m.servingTime ? `(${esc(m.servingTime)})` : ''}
+                  </div>
+                  <div style="font-size:12.5px;color:#334155;line-height:1.55;">
+                    ${m.guests ? `<strong>Guests:</strong> ${esc(m.guests)} &nbsp;|&nbsp; ` : ''}
+                    ${m.foodPreference ? `<strong>Food:</strong> ${esc(m.foodPreference)} &nbsp;|&nbsp; ` : ''}
+                    ${m.totalDishesCount ? `<strong>Dishes Count:</strong> ${esc(m.totalDishesCount)}` : ''}
+                    ${dishesList ? `<br/><strong>Selected Dishes:</strong> ${esc(dishesList)}` : ''}
+                    ${catCounts ? `<br/><strong>Category Dish Counts:</strong> ${esc(catCounts)}` : ''}
+                    ${m.notes ? `<br/><strong>Meal Notes:</strong> ${esc(m.notes)}` : ''}
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          return `
+            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:10px;background:#f8fafc;">
+              <div style="font-weight:700;font-size:13.5px;color:#0f172a;">
+                Day ${dIdx + 1}: ${esc(day.date || '')} ${day.occasion ? `— ${esc(day.occasion)}` : ''}
+              </div>
+              ${mealsHtml}
+            </div>
+          `;
+        })
+        .join('');
+
+      partyHtml = `
+        <h3 style="margin:20px 0 10px;font-size:14px;color:#0f172a;text-transform:uppercase;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
+          Event &amp; Menu Details
+        </h3>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+          ${row('Occasion', body.occasion)}
+          ${row('Event Date', body.dateOfEvent)}
+          ${row('Total Guests', body.guestCount || body.noOfGuests)}
+          ${row('Add-Ons', addOnItems.length ? addOnItems.join(', ') : 'None')}
+          ${row('Menu Summary', partyReq?.menuDetails)}
+        </table>
+        ${datesHtml}
+      `;
+    }
+
+    // Build Pricing HTML
+    const pricingRows = [
+      moneyRow('Staff Charges', pricing.staffCharges || pricing.staffChargesTotal),
+      moneyRow('Guest Cooking Charges', pricing.guestCookingCharges),
+      moneyRow('Dishes Cooking Charges', pricing.dishesCookingCharges),
+      moneyRow('Add-Ons Charges', pricing.addOnsCharges),
+      moneyRow('Plan / Processing Fee', pricing.planCharge || pricing.processingFee),
+      moneyRow('Subtotal', pricing.subtotal),
+      moneyRow('Discount', pricing.discount),
+      moneyRow('GST', pricing.gst),
+      moneyRow('Platform Fee', pricing.platformFee),
+    ]
+      .filter(Boolean)
+      .join('');
 
     const totalAmount = Number(pricing.totalAmount || pricing.total || 0);
     const advanceAmount = Number(pricing.advancePayable || pricing.advance || 0);
+    const duePay = Number(pricing.duePay || 0);
+
+    const pricingHtml =
+      pricingRows || totalAmount > 0 || advanceAmount > 0
+        ? `
+          <h3 style="margin:20px 0 10px;font-size:14px;color:#0f172a;text-transform:uppercase;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
+            Pricing &amp; Payment Summary
+          </h3>
+          <table style="width:100%;border-collapse:collapse;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;overflow:hidden;">
+            ${pricingRows}
+            ${totalAmount > 0 ? `<tr style="border-top:1px solid #93c5fd;"><td style="padding:7px 10px;font-weight:700;color:#0f172a;font-size:13.5px;">Total Amount</td><td style="padding:7px 10px;font-weight:700;color:#0f172a;text-align:right;font-size:13.5px;">₹${totalAmount.toLocaleString('en-IN')}</td></tr>` : ''}
+            ${advanceAmount > 0 ? `<tr><td style="padding:6px 10px;font-weight:700;color:#15549a;font-size:13.5px;">Advance Payable</td><td style="padding:6px 10px;font-weight:700;color:#15549a;text-align:right;font-size:13.5px;">₹${advanceAmount.toLocaleString('en-IN')}</td></tr>` : ''}
+            ${duePay > 0 ? `<tr><td style="padding:6px 10px;color:#475569;font-size:13px;">Balance Due Later</td><td style="padding:6px 10px;font-weight:600;color:#475569;text-align:right;font-size:13px;">₹${duePay.toLocaleString('en-IN')}</td></tr>` : ''}
+          </table>
+        `
+        : '';
+
+    const submittedAt = new Date().toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
 
     const html = `
       <div style="font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px;">
-        <div style="max-w: 640px; margin: 0 auto; background: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0;">
-          <div style="background: linear-gradient(135deg, #0b2d56, #15549a); color: #ffffff; padding: 20px 24px;">
-            <p style="margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85;">New Website Hiring Submission</p>
-            <h2 style="margin: 0; font-size: 20px;">${serviceLabel}</h2>
-            <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Ref ID: <strong>${refCode}</strong></p>
+        <div style="max-w: 680px; margin: 0 auto; background: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0;">
+          <div style="background: linear-gradient(135deg, #0b2d56, #15549a); color: #ffffff; padding: 22px 24px;">
+            <p style="margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85;">
+              New Website Hiring Submission ${isUrgent ? '• URGENT' : ''}
+            </p>
+            <h2 style="margin: 0; font-size: 20px;">${esc(serviceLabel)}</h2>
+            ${title ? `<p style="margin: 6px 0 0; font-size: 13.5px; opacity: 0.95;">${esc(title)}</p>` : ''}
+            <p style="margin: 8px 0 0; font-size: 13px; opacity: 0.9;">
+              Ref ID: <strong>${esc(refCode)}</strong> &nbsp;|&nbsp; Time: ${esc(submittedAt)} IST
+            </p>
           </div>
 
           <div style="padding: 22px 24px; color: #1e293b;">
-            <h3 style="margin: 0 0 10px; font-size: 14px; color: #0f172a; text-transform: uppercase;">Customer Details</h3>
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px;">
-              <tr><td style="padding: 5px 0; color: #64748b; width: 130px;">Name:</td><td style="padding: 5px 0;"><strong>${customerName}</strong></td></tr>
-              <tr><td style="padding: 5px 0; color: #64748b;">Phone:</td><td style="padding: 5px 0;"><strong>${phone}</strong></td></tr>
-              ${email ? `<tr><td style="padding: 5px 0; color: #64748b;">Email:</td><td style="padding: 5px 0;">${email}</td></tr>` : ''}
-              ${city ? `<tr><td style="padding: 5px 0; color: #64748b;">City:</td><td style="padding: 5px 0;">${city}</td></tr>` : ''}
-              ${outletName ? `<tr><td style="padding: 5px 0; color: #64748b;">Outlet / Home:</td><td style="padding: 5px 0;">${outletName}</td></tr>` : ''}
-              ${address ? `<tr><td style="padding: 5px 0; color: #64748b;">Address:</td><td style="padding: 5px 0;">${address}</td></tr>` : ''}
-            </table>
-
-            <h3 style="margin: 0 0 8px; font-size: 14px; color: #0f172a; text-transform: uppercase;">Requirement Details</h3>
-            <table style="width: 100%; border-collapse: collapse; background: #f8fafc; border-radius: 6px; margin-bottom: 16px;">
-              ${staffRowsHtml}
+            <h3 style="margin: 0 0 10px; font-size: 14px; color: #0f172a; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px;">
+              Customer &amp; Location Details
+            </h3>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px;">
+              ${row('Reference Code', refCode)}
+              ${row('Service Category', serviceLabel)}
+              ${row('Customer Name', customerName)}
+              ${row('Phone Number', phone)}
+              ${row('Email', email)}
+              ${row('Outlet / Residence', outletName)}
+              ${row('Hiring Purpose', hiringPurpose)}
+              ${row('State', state)}
+              ${row('City', city)}
+              ${row('Full Address', address)}
+              ${row('Joining Timeline', joiningType)}
+              ${row('Allowed Leave', allowedLeave)}
+              ${row('Coupon Applied', appliedCoupon)}
+              ${row('Urgent Hiring', isUrgent ? 'Yes (Urgent)' : '')}
             </table>
 
             ${
-              totalAmount > 0
-                ? `<div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px;">
-                    <strong>Total Estimate:</strong> ₹${totalAmount.toLocaleString('en-IN')}
-                    ${advanceAmount > 0 ? ` &nbsp;|&nbsp; <strong>Advance Payable:</strong> ₹${advanceAmount.toLocaleString('en-IN')}` : ''}
-                  </div>`
+              staffCardsHtml
+                ? `<h3 style="margin: 18px 0 10px; font-size: 14px; color: #0f172a; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px;">
+                    Staff / Cook Requirements
+                  </h3>
+                  ${staffCardsHtml}`
                 : ''
             }
+
+            ${partyHtml}
+            ${pricingHtml}
 
             ${
-              message
-                ? `<div style="background: #f8fafc; border-left: 3px solid #15549a; padding: 10px 12px; font-size: 13px; margin-bottom: 16px; white-space: pre-wrap;"><strong>Notes:</strong>\n${message}</div>`
+              notes
+                ? `<div style="margin-top: 18px; background: #f8fafc; border-left: 4px solid #15549a; padding: 12px 14px; font-size: 13px; white-space: pre-wrap;"><strong>Additional Notes:</strong>\n${esc(notes)}</div>`
                 : ''
             }
 
-            <p style="margin: 14px 0 0; font-size: 11px; color: #64748b;">
-              Saved in Admin Panel (Jobs / Bookings). ${sourceUrl ? `Submitted from: ${sourceUrl}` : ''}
+            <p style="margin: 18px 0 0; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: #64748b;">
+              Saved in ZomoCook Admin Panel (Jobs / Bookings). ${sourceUrl ? `<br/>Submitted from: ${esc(sourceUrl)}` : ''}
             </p>
           </div>
         </div>
