@@ -348,7 +348,7 @@ export default function SeoLandingView({ page }: { page: SeoPageEntry }) {
               ) : (
                 <button
                   type="button"
-                  onClick={() => openModal(modalService)}
+                  onClick={() => openModal(undefined)}
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-extrabold text-xs text-white bg-gradient-to-r from-[#ed252b] to-[#ff6538] shadow-lg shadow-[#ed252b]/20 hover:-translate-y-0.5 transition cursor-pointer"
                 >
                   {page.ctaLabel} <ArrowRight className="w-4 h-4" />
@@ -948,7 +948,7 @@ export default function SeoLandingView({ page }: { page: SeoPageEntry }) {
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => openModal(modalService)}
+                onClick={() => openModal(undefined)}
                 className="px-6 py-3 rounded-full bg-gradient-to-r from-[#ed252b] to-[#ff6538] text-white text-xs font-extrabold cursor-pointer"
               >
                 Submit Your Requirement →
