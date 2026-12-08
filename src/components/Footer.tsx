@@ -10,18 +10,41 @@ export default function Footer() {
   const presenceLinks = [
     "Cook in Lucknow", "Cook in Delhi", "Cook in Noida", "Cook in Ghaziabad", "Cook in Mumbai",
     "Cook in Hyderabad", "Cook in Kolkata", "Cook in Kanpur", "Cook in Agra", "Cook in Ayodhya",
-    "Cook in Bengaluru", "Cook in Ludhiana", "Cook in Bhopal", "Cook in Gorakhpur", "Cook in Prayagraj", "Cook in Varanasi"
+    "Cook in Bengaluru", "Cook in Ludhiana", "Cook in Bhopal", "Cook in Gorakhpur", "Cook in Prayagraj", "Cook in Varanasi",
+    "Cook in Pune", "Cook in Ahmedabad", "Cook in Jaipur", "Cook in Gurgaon", "Cook in Chandigarh",
+    "Cook in Indore", "Cook in Patna", "Cook in Bareilly", "Cook in Meerut", "Cook in Mathura",
+    "Cook in Dehradun", "Cook in Ranchi", "Cook in Surat", "Cook in Nagpur"
   ];
 
   const occasionLinks = [
-    { name: "Chef for Birthday Party", href: "/services/chef-for-birthday-party" },
-    { name: "Chef for House Party", href: "/services/chef-for-house-party" },
-    { name: "Chef for Wedding Functions", href: "/services/chef-for-wedding-functions" },
-    { name: "Chef for Corporate Event", href: "/services/chef-for-corporate-event" },
-    { name: "Chef for Anniversary Party", href: "/services/chef-for-anniversary-party" },
-    { name: "Chef for Kids Party", href: "/services/chef-for-kids-party" },
-    { name: "Chef for Kitty Party", href: "/services/chef-for-kitty-party" },
-    { name: "Chef for Bachelor Party", href: "/services/chef-for-bachelor-party" }
+    { name: "Chef for Birthday Party", href: "/chef-for-birthday-party" },
+    { name: "Chef for House Party", href: "/chef-for-house-party" },
+    { name: "Chef for Wedding Functions", href: "/chef-for-wedding-functions" },
+    { name: "Chef for Corporate Event", href: "/chef-for-corporate-event" },
+    { name: "Chef for Anniversary Party", href: "/chef-for-anniversary-party" },
+    { name: "Chef for Kids Party", href: "/chef-for-kids-party" },
+    { name: "Chef for Kitty Party", href: "/chef-for-kitty-party" },
+    { name: "Chef for Bachelor Party", href: "/chef-for-bachelor-party" },
+    { name: "Chef for Cultural Events", href: "/chef-for-cultural-events" },
+    { name: "Chef for Family Get-Together", href: "/chef-for-family-get-together" },
+    { name: "Chef for Marriage Anniversary", href: "/chef-for-marriage-anniversary" },
+    { name: "One Day Cook for Party", href: "/one-day-cook-for-party" },
+    { name: "Cook for Wedding Event", href: "/cook-for-wedding-event" },
+    { name: "Waiters for Occasions", href: "/waiters-for-occasions" }
+  ];
+
+  const popularHiringLinks = [
+    { name: "Hire Home Cook Near Me", href: "/hire-home-cook-near-me" },
+    { name: "Hire Executive Chef", href: "/hire-executive-chef" },
+    { name: "Hire CDP & DCDP Chefs", href: "/hire-cdp-dcdp-chefs" },
+    { name: "Hire Restaurant Manager", href: "/hire-restaurant-manager" },
+    { name: "Hotel Chef & Waiter Staffing", href: "/hotel-chef-waiter-staffing" },
+    { name: "Cloud Kitchen Setup Consultant", href: "/cloud-kitchen-setup-consultant" },
+    { name: "Food Consultant Services", href: "/food-consultant-services" },
+    { name: "HoReCa Staffing", href: "/horeca" },
+    { name: "Projects", href: "/projects" },
+    { name: "Placements", href: "/placements" },
+    { name: "Pricing", href: "/pricing" }
   ];
 
   const aboutLinks = [
@@ -86,13 +109,26 @@ export default function Footer() {
             </div>
           </div>
           
-          <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+          <div className="mb-6 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
             <h3 className="text-white font-bold text-[15px] mb-4 flex items-center gap-2">
                <span className="w-1 h-5 bg-[#ef4444] rounded-full"></span> For Occasions
             </h3>
             <div className="flex flex-wrap gap-2">
               {occasionLinks.map((link, i) => (
                 <Link key={i} href={link.href} className="text-[13px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#ef4444] hover:text-white hover:border-[#ef4444] transition-colors rounded-full px-4 py-1.5">
+                  {link.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="animate-fade-in-up" style={{ animationDelay: '150ms' }}>
+            <h3 className="text-white font-bold text-[15px] mb-4 flex items-center gap-2">
+               <span className="w-1 h-5 bg-[#15986a] rounded-full"></span> Popular Hiring &amp; Services
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {popularHiringLinks.map((link, i) => (
+                <Link key={i} href={link.href} className="text-[13px] font-medium text-slate-400 bg-slate-800/40 border border-slate-700/50 hover:bg-[#15986a] hover:text-white hover:border-[#15986a] transition-colors rounded-full px-4 py-1.5">
                   {link.name}
                 </Link>
               ))}
