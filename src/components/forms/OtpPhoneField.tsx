@@ -51,10 +51,9 @@ export default function OtpPhoneField({
         Swal.fire({
           icon: 'success',
           title: 'OTP Sent!',
-          html: `<p>A verification OTP has been sent to <b>+91 ${cleanPhone}</b>.</p>${
-            data.otp ? `<p class="mt-2 text-xs font-mono bg-slate-100 p-2 rounded">Test OTP: <b>${data.otp}</b></p>` : ''
-          }`,
-          confirmButtonColor: '#024a9d'
+          html: `<p>A verification OTP has been sent to <b>+91 ${cleanPhone}</b>.</p>`,
+          timer: 2000,
+          showConfirmButton: false
         });
         setTimeout(() => inputsRef.current[0]?.focus(), 200);
       } else {

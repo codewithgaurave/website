@@ -302,8 +302,8 @@ function PhoneOtpVerificationInput({
           icon: 'success',
           title: 'OTP Sent!',
           html: `<p>A verification OTP has been sent to <b>+91 ${cleanPhone}</b>.</p>`,
-          timer: 3000,
-          showConfirmButton: true
+          timer: 2000,
+          showConfirmButton: false
         });
       } else {
         Swal.fire({
