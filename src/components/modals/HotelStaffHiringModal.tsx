@@ -301,8 +301,8 @@ function PhoneOtpVerificationInput({
         Swal.fire({
           icon: 'success',
           title: 'OTP Sent!',
-          html: `<p>A verification OTP has been sent to <b>+91 ${cleanPhone}</b>.</p>${data.otp ? `<p class="mt-2 text-xs font-mono bg-slate-100 p-2 rounded">Test OTP: <b>${data.otp}</b></p>` : ''}`,
-          timer: 3500,
+          html: `<p>A verification OTP has been sent to <b>+91 ${cleanPhone}</b>.</p>`,
+          timer: 3000,
           showConfirmButton: true
         });
       } else {
@@ -314,13 +314,10 @@ function PhoneOtpVerificationInput({
       }
     } catch (err: any) {
       console.error('[Send OTP Error]:', err);
-      setOtpSent(true);
-      setResendTimer(30);
       Swal.fire({
-        icon: 'info',
-        title: 'Verification Code',
-        text: 'Please use test OTP 123456 to verify.',
-        timer: 3000
+        icon: 'error',
+        title: 'Failed to Send OTP',
+        text: 'Unable to send OTP right now. Please try again.'
       });
     } finally {
       setIsSendingOtp(false);
@@ -351,7 +348,7 @@ function PhoneOtpVerificationInput({
       });
       const data = await res.json();
 
-      if (data.success || cleanOtp === '123456') {
+      if (data.success) {
         setIsVerified(true);
         setOtpSent(false);
         setOtpCode('');
@@ -374,13 +371,7 @@ function PhoneOtpVerificationInput({
       }
     } catch (err: any) {
       console.error('[Verify OTP Error]:', err);
-      if (cleanOtp === '123456') {
-        setIsVerified(true);
-        setOtpSent(false);
-        Swal.fire({ icon: 'success', title: 'Verified!', timer: 1500, showConfirmButton: false });
-      } else {
-        Swal.fire({ icon: 'error', title: 'Verification Failed', text: err.message });
-      }
+      Swal.fire({ icon: 'error', title: 'Verification Failed', text: err.message || 'Unable to verify OTP. Please try again.' });
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -1660,17 +1651,42 @@ export default function HotelStaffHiringModal({
         refCode,
       });
 
-      if (data.paymentSessionId && typeof (window as any).Cashfree !== 'undefined') {
-        const cfEnv = (data.environment === 'SANDBOX' || data.environment === 'TEST') ? 'sandbox' : 'production';
-        const cashfree = (window as any).Cashfree({ mode: cfEnv });
-        cashfree.checkout({
-          paymentSessionId: data.paymentSessionId,
-          redirectTarget: '_modal'
-        }).then(() => {
-          setBookingSuccess(true);
-        }).catch(() => {
-          setBookingSuccess(true);
-        });
+      if (data.paymentSessionId) {
+        if (typeof window !== 'undefined' && !(window as any).Cashfree) {
+          await new Promise<void>((resolve) => {
+            const script = document.createElement('script');
+            script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => resolve();
+            document.body.appendChild(script);
+          });
+        }
+        if (typeof (window as any).Cashfree !== 'undefined') {
+          const cfEnv = (data.environment === 'SANDBOX' || data.environment === 'TEST') ? 'sandbox' : 'production';
+          const cashfree = (window as any).Cashfree({ mode: cfEnv });
+          const result = await cashfree.checkout({
+            paymentSessionId: data.paymentSessionId,
+            redirectTarget: '_modal'
+          });
+          if (result?.error) {
+            Swal.fire({
+              icon: 'error',
+              title: 'Payment Not Completed',
+              text: result.error?.message || `Your requirement (${refCode}) was saved as pending, but payment was cancelled or rejected.`,
+              confirmButtonColor: '#315bea'
+            });
+          } else {
+            setBookingSuccess(true);
+          }
+        } else {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Payment Gateway Unavailable',
+            text: `Your requirement (${refCode}) is saved, but the payment gateway could not load. Please retry or complete payment in the Zomocook App.`,
+            confirmButtonColor: '#315bea'
+          });
+        }
       } else {
         setBookingSuccess(true);
         Swal.fire({
@@ -1893,7 +1909,7 @@ export default function HotelStaffHiringModal({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/65 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/65 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) setShowExitConfirm(true);
       }}
