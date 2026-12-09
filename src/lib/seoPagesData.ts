@@ -1279,13 +1279,107 @@ const BATCH_2_PAGES: SeoPageEntry[] = [
   makeHomeCookCityPage('cook-in-gorakhpur', 'Gorakhpur'),
   makeHomeCookCityPage('cook-in-prayagraj', 'Prayagraj'),
   makeHomeCookCityPage('cook-in-varanasi', 'Varanasi'),
+  // Navbar Services pages (53 routes upgraded to unified SeoLandingView)
+  makeNavbarServicePage("apply-for-fssai", "Hassle-Free FSSAI Registration & Licensing", "commercial"),
+  makeNavbarServicePage("book-chef-on-birthday-party", "Private Chef for Birthday & Family Parties", "party"),
+  makeNavbarServicePage("book-chef-on-cultural-events", "Private Chef for Your Cultural Events", "party"),
+  makeNavbarServicePage("book-chef-on-family-get-together", "Private Chef for Your Family Get-Together", "party"),
+  makeNavbarServicePage("book-chef-on-kitty-party", "Private Chef for Your Kitty Party", "party"),
+  makeNavbarServicePage("book-chef-on-marriage-anniversary", "Private Chef for Your Anniversary", "party"),
+  makeNavbarServicePage("book-waiter-on-occasion", "Professional Waiters for Your Special Occasion", "party"),
+  makeNavbarServicePage("chef-for-anniversary-party", "Find A Perfect Chef for Anniversary Party", "party"),
+  makeNavbarServicePage("chef-for-bachelor-party", "Find A Perfect Chef for Bachelor Party", "party"),
+  makeNavbarServicePage("chef-for-birthday-party", "Find A Perfect Chef for Birthday Party", "party"),
+  makeNavbarServicePage("chef-for-corporate-event", "Find A Perfect Chef for Corporate Event", "party"),
+  makeNavbarServicePage("chef-for-house-party", "Find A Perfect Chef for House Party", "party"),
+  makeNavbarServicePage("chef-for-kids-party", "Find A Perfect Chef for Kids Party", "party"),
+  makeNavbarServicePage("chef-for-kitty-party", "Find A Perfect Chef for Kitty Party", "party"),
+  makeNavbarServicePage("chef-for-wedding-functions", "Find A Perfect Chef for Wedding Functions", "party"),
+  makeNavbarServicePage("chinese-cook-service", "Professional Chinese Cook Placement Services", "commercial"),
+  makeNavbarServicePage("cook-for-1-years-contract", "Hire Professional Cooks on a 1-Year Contract", "commercial"),
+  makeNavbarServicePage("digital-support", "Comprehensive Digital Support for Hospitality", "commercial"),
+  makeNavbarServicePage("fast-food-cook-service", "Hire Expert Fast Food Cooks for Your Outlet", "commercial"),
+  makeNavbarServicePage("hire-all-rounder-cook-for-canteen", "Hire All Rounder cook for canteen", "commercial"),
+  makeNavbarServicePage("hire-cdp-dcdp", "Hire CDP/DCDP", "commercial"),
+  makeNavbarServicePage("hire-chef-for-new-opening", "Hire Verified Hospitality Staff Across India", "commercial"),
+  makeNavbarServicePage("hire-chef-for-running-outlet", "Hire Chef For Running Outlet", "commercial"),
+  makeNavbarServicePage("hire-chinese-chef", "Hire Verified Chinese Chefs Across India", "commercial"),
+  makeNavbarServicePage("hire-commi's-staff-for-hotel-restaurant", "Hire Commi's Staff for Hotel/Restaurant", "commercial"),
+  makeNavbarServicePage("hire-continental-chef", "Hire Verified Continental Chefs Across India", "commercial"),
+  makeNavbarServicePage("hire-cook-for-catering-events-service", "Hire Expert Cooks for Catering & Events", "daily"),
+  makeNavbarServicePage("hire-cook-for-daily-basis", "Hire Cook & Chef for Daily Basis / Events", "daily"),
+  makeNavbarServicePage("hire-cook-on-agreement-basis", "Hire Professional Cooks on Agreement Basis", "commercial"),
+  makeNavbarServicePage("hire-executive-chef", "Hire Executive Chef", "commercial"),
+  makeNavbarServicePage("hire-female-captain-for-hotel", "Hire Female Captain For Hotel", "commercial"),
+  makeNavbarServicePage("hire-female-cook-for-12-24-hours", "Hire Female Cook For 12/24 Hours", "homecook"),
+  makeNavbarServicePage("hire-female-cook-for-hostel-pg", "Hire Female Cook For Hostel/PG", "commercial"),
+  makeNavbarServicePage("hire-female-restaurant-manager", "Hire Female Restaurant Manager", "commercial"),
+  makeNavbarServicePage("hire-female-waiter-for-hotel", "Hire Female Waiter For Hotel", "commercial"),
+  makeNavbarServicePage("hire-housekeeping-for-hotel", "Hire Housekeeping For Hotel", "commercial"),
+  makeNavbarServicePage("hire-kitchen-team-for-hotel", "Hire an Expert Kitchen Team For Your Hotel", "commercial"),
+  makeNavbarServicePage("hire-male-cook-for-12-24-hours", "Hire a Trusted Home Cook for Your Family", "homecook"),
+  makeNavbarServicePage("hire-north-indian-chef", "Hire Verified Hospitality Staff Across India", "commercial"),
+  makeNavbarServicePage("hire-professional-chef-for-canteen", "Hire Professional Chef For Canteen", "commercial"),
+  makeNavbarServicePage("hire-professional-chef-for-home", "Hire Verified Professional Chef For Home", "homecook"),
+  makeNavbarServicePage("hire-restaurant-manager", "Hire Restaurant Manager", "commercial"),
+  makeNavbarServicePage("hire-south-indian-chef", "Hire Verified South Indian Chefs Across India", "commercial"),
+  makeNavbarServicePage("hire-tandoor-chef", "Hire Verified Tandoor Chefs Across India", "commercial"),
+  makeNavbarServicePage("hire-team-for-corporate-canteen", "Hire Team For Corporate Canteen", "commercial"),
+  makeNavbarServicePage("hire-waiter-for-hotel-restaurant", "Hire Waiter For Hotel/Restaurant", "commercial"),
+  makeNavbarServicePage("hotel-chefs-waiter-provider", "Hire Verified Commercial Hotel & Restaurant Staff", "commercial"),
+  makeNavbarServicePage("kitchen-setup", "End-to-End Commercial Kitchen Setup Services", "commercial"),
+  makeNavbarServicePage("menu-designing", "Professional Menu Designing for Restaurants", "commercial"),
+  makeNavbarServicePage("nepali-chinese-chef", "Hire Authentic Nepali & Chinese Chefs", "commercial"),
+  makeNavbarServicePage("restaurant-cook-service", "Expert Restaurant Cook Placement Services", "commercial"),
+  makeNavbarServicePage("swiggy-zomato-registration", "Swiggy & Zomato Onboarding for Restaurants", "commercial"),
+  makeNavbarServicePage("top-cook-on-rent-in-india", "Hire Top Cooks on Rent Across India", "commercial"),
 ];
+
+function makeNavbarServicePage(
+  slug: string,
+  headline: string,
+  serviceMode: SeoServiceMode = 'commercial'
+): SeoPageEntry {
+  const eyebrowMap: Record<string, string> = {
+    party: 'PRIVATE & EVENT CHEF SERVICE',
+    daily: 'DAILY BASIS & EVENT STAFFING',
+    homecook: 'VERIFIED DOMESTIC COOKING SERVICE',
+    commercial: 'HOSPITALITY & COMMERCIAL STAFFING',
+  };
+  return {
+    slug: `services/${slug}`,
+    title: `${headline} | Zomocook`,
+    description: `${headline} across India with Zomocook. Background-verified chefs, cooks and hospitality staff with fast 36-72 hour hiring and replacement support.`,
+    eyebrow: eyebrowMap[serviceMode] || 'ZOMOCOOK HOSPITALITY SERVICE',
+    headline,
+    subheadline: `${headline} — Zomocook connects you with pre-screened, verified culinary professionals tailored to your exact kitchen, shift and budget requirements.`,
+    serviceMode,
+    ctaLabel: 'Hire Now',
+    highlights: [
+      '12,500+ verified chefs, cooks and hospitality staff placed',
+      'PAN India hiring with 36–72 hour shortlisting',
+      'Trade-tested candidates & OTP-verified trials',
+      'Dedicated relationship manager & replacement guarantee',
+    ],
+    faqs: [
+      {
+        q: `How quickly can I book via Zomocook for ${headline}?`,
+        a: 'Submit your requirement using Hire Now and our staffing team shares verified profiles within 24–72 hours across major Indian cities.',
+      },
+      {
+        q: 'Are all cooks and chefs background-verified?',
+        a: 'Yes, Zomocook verifies ID, address, and culinary experience before shortlisting any staff member.',
+      },
+    ],
+  };
+}
+
 
 export const SEO_PAGES_MAP: Record<string, SeoPageEntry> = Object.fromEntries(
   [...RAW_PAGES, ...BATCH_2_PAGES].map((p) => [p.slug.toLowerCase(), p])
 );
 
 export function getSeoPageBySlug(slugPath: string): SeoPageEntry | null {
-  const normalized = slugPath.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const normalized = decodeURIComponent(slugPath).replace(/^\/+|\/+$/g, '').toLowerCase();
   return SEO_PAGES_MAP[normalized] || null;
 }
