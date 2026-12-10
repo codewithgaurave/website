@@ -216,7 +216,12 @@ const LOCATION_SAMPLES = [
   { city: 'Bengaluru', address: 'Indiranagar, Bengaluru, Karnataka, India', label: 'Indiranagar, Bengaluru' },
 ];
 
-const formatMoney = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+const formatMoney = (n: number) =>
+  '₹' +
+  Number(n || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(Number(n || 0)) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
 
 export default function QuickHiringModal({
   isOpen,
@@ -297,7 +302,9 @@ export default function QuickHiringModal({
 
   if (!isOpen && !successData) return null;
 
-  // Package math
+  // Package math (per staff for Commercial)
+  const totalCommercialStaff = commStaff.reduce((sum, s) => sum + s.count, 0);
+  const staffMultiplier = flow === 'commercial' ? Math.max(1, totalCommercialStaff) : 1;
   const packageRows = [
     { label: 'Multiple Profile Shortlisting', qty: 1, unitPrice: 499 },
     { label: 'Interview & Trials Coordination', qty: trialsQty, unitPrice: 999 },
@@ -305,12 +312,22 @@ export default function QuickHiringModal({
     { label: 'Replacement Support', qty: replacementsQty, unitPrice: 499 },
     { label: 'Zomocook Support Duration', qty: monthsQty, unitPrice: 999 },
   ];
-  const subtotal = packageRows.reduce((sum, r) => sum + r.qty * r.unitPrice, 0);
-  const discountRate = appliedCoupon === 'ZOMO10' ? 0.1 : appliedCoupon === 'ZOMO15' ? 0.15 : 0;
-  const discountAmount = Math.round(subtotal * discountRate);
-  const netCharges = subtotal - discountAmount;
-  const gstAmount = Math.round(netCharges * 0.18);
-  const totalPayable = netCharges + gstAmount;
+  const subtotal = packageRows.reduce(
+    (sum, r) => sum + r.qty * r.unitPrice * staffMultiplier,
+    0
+  );
+  const discountRate =
+    appliedCoupon === 'ZOMO10'
+      ? 0.1
+      : appliedCoupon === 'ZOMO15'
+      ? 0.15
+      : appliedCoupon === 'ZOMO20'
+      ? 0.2
+      : 0;
+  const discountAmount = Number((subtotal * discountRate).toFixed(2));
+  const netCharges = Number((subtotal - discountAmount).toFixed(2));
+  const gstAmount = Number((netCharges * 0.18).toFixed(2));
+  const totalPayable = Number((netCharges + gstAmount).toFixed(2));
 
   const switchFlow = (target: FlowMode) => {
     setFlow(target);
@@ -325,7 +342,7 @@ export default function QuickHiringModal({
 
   const handleApplyCoupon = (code?: string) => {
     const c = (code ?? couponInput).trim().toUpperCase();
-    if (!['ZOMO10', 'ZOMO15'].includes(c)) {
+    if (!['ZOMO10', 'ZOMO15', 'ZOMO20'].includes(c)) {
       setAppliedCoupon('');
       setCouponMsg('Invalid coupon code.');
     } else {
@@ -1145,6 +1162,11 @@ export default function QuickHiringModal({
                     <p className="text-xs sm:text-sm text-[#7d8aa5] mb-4">
                       Select the services you need. You can add the number of trials, replacements
                       and support duration below.
+                      {flow === 'commercial' && staffMultiplier > 1 && (
+                        <span className="ml-1.5 inline-block bg-[#eaf9f6] text-[#08796f] border border-[#cceee5] rounded-full px-2.5 py-0.5 text-[11px] font-extrabold">
+                          Charges below are per staff × {staffMultiplier} Staff
+                        </span>
+                      )}
                     </p>
 
                     <div className="space-y-3">
@@ -1167,7 +1189,9 @@ export default function QuickHiringModal({
                           <span className="inline-flex items-center gap-1 bg-[#eaf9f6] text-[#08796f] border border-[#cceee5] rounded-full px-2.5 py-1 text-[10px] font-extrabold">
                             ✓ Compulsory
                           </span>
-                          <div className="font-extrabold text-[#08796f] text-base mt-1">₹499</div>
+                          <div className="font-extrabold text-[#08796f] text-base mt-1">
+                            {formatMoney(499 * staffMultiplier)}
+                          </div>
                         </div>
                       </div>
 
@@ -1217,7 +1241,7 @@ export default function QuickHiringModal({
                           </div>
                         </div>
                         <div className="font-extrabold text-[#08796f] text-base shrink-0">
-                          {formatMoney(trialsQty * 999)}
+                          {formatMoney(trialsQty * 999 * staffMultiplier)}
                         </div>
                       </div>
 
@@ -1240,7 +1264,9 @@ export default function QuickHiringModal({
                           <span className="inline-flex items-center gap-1 bg-[#eaf9f6] text-[#08796f] border border-[#cceee5] rounded-full px-2.5 py-1 text-[10px] font-extrabold">
                             ✓ Compulsory
                           </span>
-                          <div className="font-extrabold text-[#08796f] text-base mt-1">₹999</div>
+                          <div className="font-extrabold text-[#08796f] text-base mt-1">
+                            {formatMoney(999 * staffMultiplier)}
+                          </div>
                         </div>
                       </div>
 
@@ -1290,7 +1316,7 @@ export default function QuickHiringModal({
                           </div>
                         </div>
                         <div className="font-extrabold text-[#08796f] text-base shrink-0">
-                          {formatMoney(replacementsQty * 499)}
+                          {formatMoney(replacementsQty * 499 * staffMultiplier)}
                         </div>
                       </div>
 
@@ -1314,43 +1340,21 @@ export default function QuickHiringModal({
                             <span className="text-[11px] font-bold text-[#7d8aa5]">
                               ₹999 per month
                             </span>
-                            {flow === 'commercial' ? (
-                              <select
-                                value={monthsQty}
-                                onChange={(e) => setMonthsQty(Number(e.target.value))}
-                                className="border border-[#cdd9e8] rounded-lg px-3 py-1.5 text-xs font-extrabold text-[#1f2d49]"
-                              >
-                                {[1, 2, 3, 6, 9, 12].map((m) => (
-                                  <option key={m} value={m}>
-                                    {m} Month{m > 1 ? 's' : ''}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <div className="flex items-center gap-3">
-                                <button
-                                  type="button"
-                                  onClick={() => setMonthsQty((q) => Math.max(1, q - 1))}
-                                  className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
-                                >
-                                  −
-                                </button>
-                                <strong className="min-w-[18px] text-center text-sm">
-                                  {monthsQty}
-                                </strong>
-                                <button
-                                  type="button"
-                                  onClick={() => setMonthsQty((q) => Math.min(12, q + 1))}
-                                  className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            )}
+                            <select
+                              value={monthsQty}
+                              onChange={(e) => setMonthsQty(Number(e.target.value))}
+                              className="border border-[#cdd9e8] rounded-lg px-3 py-1.5 text-xs font-extrabold text-[#1f2d49]"
+                            >
+                              {[1, 2, 3, 6, 9, 12].map((m) => (
+                                <option key={m} value={m}>
+                                  {m} Month{m > 1 ? 's' : ''}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         </div>
                         <div className="font-extrabold text-[#08796f] text-base shrink-0">
-                          {formatMoney(monthsQty * 999)}
+                          {formatMoney(monthsQty * 999 * staffMultiplier)}
                         </div>
                       </div>
                     </div>
@@ -1466,16 +1470,20 @@ export default function QuickHiringModal({
                               className="flex justify-between gap-3 py-2 border-b border-[#edf0f5] last:border-0 text-xs sm:text-[13px]"
                             >
                               <span className="text-[#7d8aa5]">
-                                {r.label} × {r.qty}
+                                {r.label} ×{' '}
+                                {flow === 'commercial'
+                                  ? `${staffMultiplier} Staff${r.qty > 1 ? ` × ${r.qty}` : ''}`
+                                  : r.qty}
                               </span>
                               <strong className="text-[#172554]">
-                                {formatMoney(r.qty * r.unitPrice)}
+                                {formatMoney(r.qty * r.unitPrice * staffMultiplier)}
                               </strong>
                             </div>
                           ))}
                           <div className="bg-[#effaf7] border border-[#cceee5] rounded-xl p-3.5 mt-3">
                             <span className="block text-xs font-bold text-[#52776e]">
-                              Total Service Package Value
+                              Total Service Charge{' '}
+                              {flow === 'commercial' ? `(for ${staffMultiplier} Staff)` : ''}
                             </span>
                             <strong className="block text-2xl font-extrabold text-[#08796f] mt-0.5">
                               {formatMoney(subtotal)}
@@ -1507,14 +1515,14 @@ export default function QuickHiringModal({
                             </button>
                           </div>
                           <div className="flex gap-2 flex-wrap mt-2.5">
-                            {['ZOMO10', 'ZOMO15'].map((c) => (
+                            {['ZOMO10', 'ZOMO15', 'ZOMO20'].map((c) => (
                               <button
                                 key={c}
                                 type="button"
                                 onClick={() => handleApplyCoupon(c)}
                                 className="border border-[#cde8e1] bg-white text-[#08796f] rounded-full px-3 py-1 text-[11px] font-extrabold cursor-pointer"
                               >
-                                {c} · {c === 'ZOMO10' ? '10%' : '15%'} OFF
+                                {c} · {c === 'ZOMO10' ? '10%' : c === 'ZOMO15' ? '15%' : '20%'} OFF
                               </button>
                             ))}
                           </div>
