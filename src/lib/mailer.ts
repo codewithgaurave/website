@@ -39,3 +39,22 @@ export async function sendAdminNotificationEmail({
     html,
   });
 }
+
+export async function sendCustomerEmail({
+  to,
+  subject,
+  html,
+}: {
+  to: string;
+  subject: string;
+  html: string;
+}) {
+  const transporter = createSmtpTransporter();
+  return transporter.sendMail({
+    from: `"ZomoCook Support" <${SMTP_CONFIG.user}>`,
+    to,
+    replyTo: SMTP_CONFIG.user,
+    subject,
+    html,
+  });
+}

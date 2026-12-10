@@ -25,6 +25,7 @@ export default function DailyBasisBookingForm() {
   const [hiringPurpose, setHiringPurpose] = useState<'commercial' | 'domestic'>('commercial');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpValue, setOtpValue] = useState('');
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
@@ -165,6 +166,7 @@ export default function DailyBasisBookingForm() {
           serviceType: 'daily',
           name,
           phone,
+          email,
           address,
           outletName: `${name}'s Event (${event})`,
           message: `Start Date: ${dateOfEvent}, Shift: ${shift} (${startTime} - ${endTime}), Days: ${days}. ${message}`,
@@ -380,6 +382,19 @@ export default function DailyBasisBookingForm() {
                   </div>
                 ) : null}
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[13px] font-bold text-slate-700">
+                Email Address <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter email for booking confirmation"
+                className="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-4 py-3 text-[14px] text-slate-800 font-medium focus:outline-none focus:border-[#024a9d]"
+              />
             </div>
 
             <div className="space-y-1.5">

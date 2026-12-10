@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { sendAdminNotificationEmail } from '@/lib/mailer';
+import { sendAdminNotificationEmail, sendCustomerEmail } from '@/lib/mailer';
 
 function esc(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -282,13 +282,113 @@ export async function POST(request: Request) {
       </div>
     `;
 
-    await sendAdminNotificationEmail({
-      subject: `New Hiring Request [${refCode}] - ${serviceLabel} (${customerName})`,
-      replyTo: email || undefined,
-      html,
+    const emailTrimmed = String(email || '').trim();
+    const isValidCustomerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed);
+
+    const emailTasks: Promise<unknown>[] = [
+      sendAdminNotificationEmail({
+        subject: `New Hiring Request [${refCode}] - ${serviceLabel} (${customerName})`,
+        replyTo: isValidCustomerEmail ? emailTrimmed : undefined,
+        html,
+      }),
+    ];
+
+    if (isValidCustomerEmail) {
+      const customerHtml = `
+        <div style="font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px;">
+          <div style="max-w: 660px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
+            <div style="background: linear-gradient(135deg, #0b2d56, #15549a); color: #ffffff; padding: 24px;">
+              <p style="margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; opacity: 0.85;">
+                ZomoCook Booking Confirmation
+              </p>
+              <h2 style="margin: 0; font-size: 21px;">We&apos;ve Received Your Requirement!</h2>
+              <p style="margin: 8px 0 0; font-size: 13px; opacity: 0.92;">
+                Reference ID: <strong>${esc(refCode)}</strong> &nbsp;|&nbsp; ${esc(submittedAt)} IST
+              </p>
+            </div>
+
+            <div style="padding: 24px; color: #1e293b;">
+              <p style="margin: 0 0 14px; font-size: 14.5px; line-height: 1.6;">
+                Hi <strong>${esc(customerName)}</strong>,
+              </p>
+              <p style="margin: 0 0 18px; font-size: 14px; color: #334155; line-height: 1.65;">
+                Thank you for choosing <strong>ZomoCook</strong>. Your request for <strong>${esc(serviceLabel)}</strong> has been successfully registered with us. Our staffing team is reviewing your requirement and will connect with you shortly.
+              </p>
+
+              <h3 style="margin: 0 0 10px; font-size: 13px; color: #0f172a; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px;">
+                Your Booking Summary
+              </h3>
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px;">
+                ${row('Reference ID', refCode)}
+                ${row('Service Category', serviceLabel)}
+                ${row('Name', customerName)}
+                ${row('Mobile Number', phone)}
+                ${row('Outlet / Residence', outletName)}
+                ${row('City', city)}
+                ${row('State', state)}
+                ${row('Address', address)}
+                ${row('Joining Timeline', joiningType)}
+              </table>
+
+              ${
+                staffCardsHtml
+                  ? `<h3 style="margin: 18px 0 10px; font-size: 13px; color: #0f172a; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px;">
+                      Staff / Cook Details
+                    </h3>
+                    ${staffCardsHtml}`
+                  : ''
+              }
+
+              ${partyHtml}
+              ${pricingHtml}
+
+              <div style="margin-top: 20px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 16px;">
+                <p style="margin: 0 0 8px; font-size: 13.5px; font-weight: 700; color: #0c4a6e;">
+                  What happens next?
+                </p>
+                <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #334155; line-height: 1.7;">
+                  <li>Our hiring coordinator will review your requirements and match verified profiles.</li>
+                  <li>You can track your booking status, shortlisted candidates, and trials directly on the <strong>ZomoCook App</strong> using your mobile number <strong>${esc(phone)}</strong>.</li>
+                  <li>For urgent assistance, call us at <strong>+91 95198 08734</strong> or reply to <a href="mailto:support@zomocook.com" style="color: #15549a;">support@zomocook.com</a>.</li>
+                </ul>
+              </div>
+
+              <div style="margin-top: 18px; text-align: center;">
+                <a href="https://play.google.com/store/apps/details?id=digi.coders.zomocook&hl=en" style="display: inline-block; background: #15549a; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 11px 22px; border-radius: 8px;">
+                  Track Booking on ZomoCook App
+                </a>
+              </div>
+
+              <p style="margin: 22px 0 0; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: #64748b; text-align: center;">
+                ZomoCook – Your Own Cook OPC Private Limited &nbsp;|&nbsp; PAN India Hospitality Staffing
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      emailTasks.push(
+        sendCustomerEmail({
+          to: emailTrimmed,
+          subject: `Booking Confirmation [${refCode}] - ${serviceLabel} | ZomoCook`,
+          html: customerHtml,
+        })
+      );
+    }
+
+    const results = await Promise.allSettled(emailTasks);
+    results.forEach((res, idx) => {
+      if (res.status === 'rejected') {
+        console.error(idx === 0 ? 'Admin email failed:' : 'Customer confirmation email failed:', res.reason);
+      }
     });
 
-    return NextResponse.json({ success: true, message: 'Notification email sent' });
+    return NextResponse.json({
+      success: true,
+      message: isValidCustomerEmail
+        ? 'Admin & customer confirmation emails processed'
+        : 'Admin notification email processed',
+    });
   } catch (error: any) {
     console.error('Error in /api/notify-hiring:', error);
     return NextResponse.json(

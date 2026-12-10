@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongoose';
 import Lead from '@/models/Lead';
-import { sendAdminNotificationEmail } from '@/lib/mailer';
+import { sendAdminNotificationEmail, sendCustomerEmail } from '@/lib/mailer';
 
 const BACKEND_API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') || 'https://api.zomocook.in';
@@ -96,12 +96,14 @@ export async function POST(request: Request) {
       console.warn('Local Lead backup skipped/failed:', dbErr);
     }
 
-    // 3. Nodemailer Email Notification to Admin (non-blocking)
+    // 3. Nodemailer Email Notification to Admin & Customer (non-blocking)
     try {
-      await sendAdminNotificationEmail({
-        subject: `New Query: ${sourceType || queryCategory || 'General Entry'}`,
-        replyTo: safeEmail !== 'Not Provided' ? safeEmail : undefined,
-        html: `
+      const isValidCustomerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(safeEmail || '').trim());
+      const tasks: Promise<unknown>[] = [
+        sendAdminNotificationEmail({
+          subject: `New Query: ${sourceType || queryCategory || 'General Entry'}`,
+          replyTo: isValidCustomerEmail ? safeEmail : undefined,
+          html: `
           <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
             <div style="max-w: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden;">
               <div style="background-color: #024a9d; color: white; padding: 20px; text-align: center;">
@@ -116,7 +118,37 @@ export async function POST(request: Request) {
             </div>
           </div>
         `
-      });
+        }),
+      ];
+
+      if (isValidCustomerEmail) {
+        tasks.push(
+          sendCustomerEmail({
+            to: String(safeEmail).trim(),
+            subject: `We've Received Your Enquiry | ZomoCook`,
+            html: `
+              <div style="font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px;">
+                <div style="max-w: 600px; margin: 0 auto; background: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0;">
+                  <div style="background: linear-gradient(135deg, #0b2d56, #15549a); color: #ffffff; padding: 22px 24px;">
+                    <h2 style="margin: 0; font-size: 20px;">Thank You for Contacting ZomoCook!</h2>
+                    <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Enquiry Type: ${sourceType || queryCategory || 'General Enquiry'}</p>
+                  </div>
+                  <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.65;">
+                    <p style="margin: 0 0 12px;">Hi <strong>${name}</strong>,</p>
+                    <p style="margin: 0 0 14px;">We have received your request and our team will get back to you shortly on <strong>${phone}</strong>.</p>
+                    <p style="margin: 0 0 16px; color: #475569;">For urgent support, reach us at <strong>+91 95198 08734</strong> or <a href="mailto:support@zomocook.com" style="color: #15549a;">support@zomocook.com</a>.</p>
+                    <p style="margin: 0; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+                      ZomoCook – Your Own Cook OPC Private Limited
+                    </p>
+                  </div>
+                </div>
+              </div>
+            `
+          })
+        );
+      }
+
+      await Promise.allSettled(tasks);
     } catch (emailError) {
       console.error('Error sending email notification:', emailError);
     }

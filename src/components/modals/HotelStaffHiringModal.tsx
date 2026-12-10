@@ -749,6 +749,7 @@ export default function HotelStaffHiringModal({
   // ==========================================
   const [cName, setCName] = useState('');
   const [cPhone, setCPhone] = useState('');
+  const [cEmail, setCEmail] = useState('');
   const [cPhoneVerified, setCPhoneVerified] = useState(false);
   const [cOutlet, setCOutlet] = useState('');
   const [cState, setCState] = useState('Uttar Pradesh');
@@ -822,6 +823,7 @@ export default function HotelStaffHiringModal({
   // ==========================================
   const [dName, setDName] = useState('');
   const [dPhone, setDPhone] = useState('');
+  const [dEmail, setDEmail] = useState('');
   const [dPhoneVerified, setDPhoneVerified] = useState(false);
   const [dState, setDState] = useState('Uttar Pradesh');
   const [dCity, setDCity] = useState('Lucknow');
@@ -877,6 +879,7 @@ export default function HotelStaffHiringModal({
   const [dailyHiringPurpose, setDailyHiringPurpose] = useState<'Commercial Outlet' | 'Domestic Home'>('Commercial Outlet');
   const [dailyName, setDailyName] = useState('');
   const [dailyPhone, setDailyPhone] = useState('');
+  const [dailyEmail, setDailyEmail] = useState('');
   const [dailyPhoneVerified, setDailyPhoneVerified] = useState(false);
   const [dailyState, setDailyState] = useState('Uttar Pradesh');
   const [dailyCity, setDailyCity] = useState('Lucknow');
@@ -982,6 +985,7 @@ export default function HotelStaffHiringModal({
   const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split('T')[0];
   const [partyName, setPartyName] = useState('');
   const [partyPhone, setPartyPhone] = useState('');
+  const [partyEmail, setPartyEmail] = useState('');
   const [partyPhoneVerified, setPartyPhoneVerified] = useState(false);
   const [partyState, setPartyState] = useState('Uttar Pradesh');
   const [partyCity, setPartyCity] = useState('Lucknow');
@@ -1335,23 +1339,28 @@ export default function HotelStaffHiringModal({
   // ==========================================
   const validateCurrentStep = (step: 1 | 2 | 3): string | null => {
     if (step === 1) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (activeTab === 'commercial') {
         if (!cName.trim()) return 'Please enter your Full Name.';
         if (!/^[6-9]\d{9}$/.test(cPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (!emailRegex.test(cEmail.trim())) return 'Please enter a valid Email Address for booking confirmation.';
         if (!cOutlet.trim()) return 'Please enter Outlet / Restaurant Name.';
         if (!cAddress.trim()) return 'Please enter Complete Address.';
       } else if (activeTab === 'homecook') {
         if (!dName.trim()) return 'Please enter your Full Name.';
         if (!/^[6-9]\d{9}$/.test(dPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (!emailRegex.test(dEmail.trim())) return 'Please enter a valid Email Address for booking confirmation.';
         if (!dAddress.trim()) return 'Please enter Complete Home Address.';
       } else if (activeTab === 'daily') {
         if (!dailyName.trim()) return 'Please enter your Full Name.';
         if (!/^[6-9]\d{9}$/.test(dailyPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (!emailRegex.test(dailyEmail.trim())) return 'Please enter a valid Email Address for booking confirmation.';
         if (dailyHiringPurpose === 'Commercial Outlet' && !dailyOutlet.trim()) return 'Please enter Outlet / Business Name.';
         if (!dailyAddress.trim()) return 'Please enter Complete Address.';
       } else if (activeTab === 'party') {
         if (!partyName.trim()) return 'Please enter your Full Name.';
         if (!/^[6-9]\d{9}$/.test(partyPhone.trim())) return 'Please enter a valid 10-digit mobile number.';
+        if (!emailRegex.test(partyEmail.trim())) return 'Please enter a valid Email Address for booking confirmation.';
         if (!partyAddress.trim()) return 'Please enter Venue / Location Address.';
       }
     }
@@ -1424,6 +1433,8 @@ export default function HotelStaffHiringModal({
           contactName: cName.trim(),
           phone: cPhone.trim().replace(/\D/g, ''),
           contactPhone: cPhone.trim().replace(/\D/g, ''),
+          email: cEmail.trim(),
+          contactEmail: cEmail.trim(),
           state: cState.trim(),
           city: cCity.trim(),
           address: cAddress.trim(),
@@ -1473,6 +1484,8 @@ export default function HotelStaffHiringModal({
           contactName: dName.trim(),
           phone: dPhone.trim().replace(/\D/g, ''),
           contactPhone: dPhone.trim().replace(/\D/g, ''),
+          email: dEmail.trim(),
+          contactEmail: dEmail.trim(),
           state: dState.trim(),
           city: dCity.trim(),
           address: dAddress.trim(),
@@ -1506,6 +1519,8 @@ export default function HotelStaffHiringModal({
           contactName: dailyName.trim(),
           phone: dailyPhone.trim().replace(/\D/g, ''),
           contactPhone: dailyPhone.trim().replace(/\D/g, ''),
+          email: dailyEmail.trim(),
+          contactEmail: dailyEmail.trim(),
           state: dailyState.trim(),
           city: dailyCity.trim(),
           address: dailyAddress.trim(),
@@ -1562,6 +1577,8 @@ export default function HotelStaffHiringModal({
           contactName: partyName.trim(),
           phone: partyPhone.trim().replace(/\D/g, ''),
           contactPhone: partyPhone.trim().replace(/\D/g, ''),
+          email: partyEmail.trim(),
+          contactEmail: partyEmail.trim(),
           state: partyState.trim(),
           city: partyCity.trim(),
           address: partyAddress.trim(),
@@ -2140,6 +2157,31 @@ export default function HotelStaffHiringModal({
                     }}
                     themeColor={tabTheme.colorKey}
                   />
+
+                  {/* Email Address */}
+                  <div>
+                    <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
+                      Email Address <span className="text-[#e52d35]">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={
+                        activeTab === 'commercial' ? cEmail
+                        : activeTab === 'homecook' ? dEmail
+                        : activeTab === 'daily' ? dailyEmail
+                        : partyEmail
+                      }
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (activeTab === 'commercial') setCEmail(v);
+                        else if (activeTab === 'homecook') setDEmail(v);
+                        else if (activeTab === 'daily') setDailyEmail(v);
+                        else setPartyEmail(v);
+                      }}
+                      placeholder="Enter email for booking confirmation"
+                      className="w-full h-[46px] px-3.5 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-[#315bea] focus:outline-none focus:ring-3 focus:ring-[#315bea]/10"
+                    />
+                  </div>
 
                   {/* Outlet / Restaurant Name (Commercial & Daily Commercial) */}
                   {(activeTab === 'commercial' || (activeTab === 'daily' && dailyHiringPurpose === 'Commercial Outlet')) && (
