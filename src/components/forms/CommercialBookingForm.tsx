@@ -4,6 +4,7 @@ import { Check, Plus, Trash2, ArrowRight, ArrowLeft, ShieldCheck, CheckCircle2, 
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import { notifyHiringAdmin } from '@/lib/notifyHiring';
+import BookingSuccessModal from '@/components/modals/BookingSuccessModal';
 
 interface StaffItem {
   id: string;
@@ -97,6 +98,7 @@ export default function CommercialBookingForm() {
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [bookingRefId, setBookingRefId] = useState('WEB-COMMERCIAL');
 
   // Handlers for Staff List
   const handleAddStaff = () => {
@@ -227,8 +229,10 @@ export default function CommercialBookingForm() {
 
       const resData = await response.json();
       if (resData.success) {
+        const refCode = resData.jobs?.[0]?.jobCode || 'WEB-COMMERCIAL';
+        setBookingRefId(refCode);
         notifyHiringAdmin({
-          refCode: resData.jobs?.[0]?.jobCode || 'WEB-COMMERCIAL',
+          refCode,
           serviceType: 'commercial',
           name,
           phone,
@@ -878,6 +882,28 @@ export default function CommercialBookingForm() {
 
       </div>
 
+      <BookingSuccessModal
+        isOpen={isSuccess}
+        data={{
+          serviceType: 'Hotel & Restaurant Staff Hiring',
+          bookingId: bookingRefId,
+          receiptNo: bookingRefId,
+          customerName: name,
+          customerMobile: phone,
+          customerEmail: email,
+          paymentStatus: advanceAmount > 0 ? 'PAID' : 'PENDING',
+          subtotal: staffServiceCharges + servicePlanCharge,
+          gstAmount,
+          totalAmount: totalBookingAmount,
+          serviceLocation: address,
+          requirements: staffList.map((s) => `${s.category} × ${s.count}`).join(', '),
+          notes: message,
+        }}
+        onClose={() => {
+          setIsSuccess(false);
+          setStep(1);
+        }}
+      />
     </div>
   );
 }

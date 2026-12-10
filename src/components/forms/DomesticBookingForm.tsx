@@ -4,6 +4,7 @@ import { Check, Plus, Trash2, ArrowRight, ArrowLeft, Building2, Home as HomeIcon
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import { notifyHiringAdmin } from '@/lib/notifyHiring';
+import BookingSuccessModal from '@/components/modals/BookingSuccessModal';
 
 interface DomesticStaffItem {
   id: string;
@@ -86,6 +87,7 @@ export default function DomesticBookingForm() {
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [bookingRefId, setBookingRefId] = useState('WEB-HOMECOOK');
 
   const API_BASE = getApiBaseUrl();
 
@@ -230,8 +232,10 @@ export default function DomesticBookingForm() {
 
       const resData = await response.json();
       if (resData.success) {
+        const refCode = resData.jobs?.[0]?.jobCode || 'WEB-HOMECOOK';
+        setBookingRefId(refCode);
         notifyHiringAdmin({
-          refCode: resData.jobs?.[0]?.jobCode || 'WEB-HOMECOOK',
+          refCode,
           serviceType: 'homecook',
           name,
           phone,
@@ -799,6 +803,28 @@ export default function DomesticBookingForm() {
 
       </div>
 
+      <BookingSuccessModal
+        isOpen={isSuccess}
+        data={{
+          serviceType: 'Home Cook / Domestic Maid',
+          bookingId: bookingRefId,
+          receiptNo: bookingRefId,
+          customerName: name,
+          customerMobile: phone,
+          customerEmail: email,
+          paymentStatus: advanceAmount > 0 ? 'PAID' : 'PENDING',
+          subtotal: staffServiceCharges + servicePlanCharge,
+          gstAmount,
+          totalAmount: totalBookingAmount,
+          serviceLocation: address,
+          requirements: staffList.map((s) => `${s.category} (${s.cookType}) × ${s.count}`).join(', '),
+          notes: message,
+        }}
+        onClose={() => {
+          setIsSuccess(false);
+          setStep(1);
+        }}
+      />
     </div>
   );
 }

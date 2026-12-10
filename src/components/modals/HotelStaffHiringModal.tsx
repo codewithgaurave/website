@@ -9,6 +9,7 @@ import {
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import { notifyHiringAdmin } from '@/lib/notifyHiring';
+import BookingSuccessModal, { BookingSuccessData } from './BookingSuccessModal';
 import { INDIA_STATES_AND_DISTRICTS, ALL_INDIAN_STATES } from '@/lib/indiaData';
 import {
   menuCatalog,
@@ -515,6 +516,7 @@ export default function HotelStaffHiringModal({
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [bookingSuccessData, setBookingSuccessData] = useState<BookingSuccessData | null>(null);
   const [generatedBookingId, setGeneratedBookingId] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
@@ -1668,6 +1670,49 @@ export default function HotelStaffHiringModal({
         refCode,
       });
 
+      const buildSuccessPayload = (isPaid: boolean): BookingSuccessData => {
+        const serviceLabelMap: Record<ServiceTabType, string> = {
+          commercial: 'Hotel & Restaurant Staff Hiring',
+          homecook: 'Home Cook / Domestic Maid',
+          daily: 'Daily / Urgent Staff Booking',
+          party: 'Chef for Party & Events',
+        };
+        const nowIso = new Date().toISOString();
+        const pricingObj = (requestPayload.pricing || {}) as Record<string, unknown>;
+        const totalAmt = Number(pricingObj.advancePayable || pricingObj.advance || pricingObj.totalAmount || pricingObj.total || 0);
+        const gstAmt = Number(pricingObj.gst || 0);
+        const subAmt = Number(pricingObj.staffCharges || pricingObj.processingFee || 0);
+        const discountAmt = Number(pricingObj.discount || 0);
+        const reqSummary = Array.isArray(requestPayload.staffRequirements)
+          ? (requestPayload.staffRequirements as Array<Record<string, unknown>>)
+              .map((s) => `${s.role || 'Staff'} × ${s.count || 1}`)
+              .join(', ')
+          : requestPayload.title
+          ? String(requestPayload.title)
+          : '';
+
+        return {
+          serviceType: serviceLabelMap[activeTab],
+          bookingId: refCode,
+          receiptNo: refCode,
+          customerName: String(requestPayload.name || ''),
+          customerMobile: String(requestPayload.phone || ''),
+          customerEmail: String(requestPayload.email || ''),
+          bookingDateTime: nowIso,
+          paymentStatus: isPaid ? 'PAID' : 'PENDING',
+          paymentDateTime: isPaid ? nowIso : '',
+          paymentMethod: isPaid ? 'Online (Cashfree)' : '',
+          subtotal: subAmt > 0 ? subAmt : null,
+          gstAmount: gstAmt > 0 ? gstAmt : null,
+          discountAmount: discountAmt > 0 ? discountAmt : null,
+          totalAmount: totalAmt > 0 ? totalAmt : null,
+          serviceLocation: String(requestPayload.location || `${requestPayload.city || ''}, ${requestPayload.state || ''}`),
+          serviceDate: requestPayload.dateOfEvent ? String(requestPayload.dateOfEvent) : '',
+          requirements: reqSummary,
+          notes: requestPayload.notes ? String(requestPayload.notes) : '',
+        };
+      };
+
       if (data.paymentSessionId) {
         if (typeof window !== 'undefined' && !(window as any).Cashfree) {
           await new Promise<void>((resolve) => {
@@ -1694,6 +1739,7 @@ export default function HotelStaffHiringModal({
               confirmButtonColor: '#315bea'
             });
           } else {
+            setBookingSuccessData(buildSuccessPayload(true));
             setBookingSuccess(true);
           }
         } else {
@@ -1705,13 +1751,8 @@ export default function HotelStaffHiringModal({
           });
         }
       } else {
+        setBookingSuccessData(buildSuccessPayload(false));
         setBookingSuccess(true);
-        Swal.fire({
-          icon: 'success',
-          title: 'Requirement Submitted!',
-          text: `Your requirement has been saved. Ref: ${refCode}`,
-          confirmButtonColor: '#315bea'
-        });
       }
     } catch (err: any) {
       console.error('Submission error:', err);
@@ -4127,6 +4168,16 @@ export default function HotelStaffHiringModal({
           </div>
         </div>
       )}
+      <BookingSuccessModal
+        isOpen={bookingSuccess && Boolean(bookingSuccessData)}
+        data={bookingSuccessData}
+        onClose={() => {
+          setBookingSuccess(false);
+          setBookingSuccessData(null);
+          setCurrentStep(1);
+          onClose();
+        }}
+      />
     </div>
   );
 }

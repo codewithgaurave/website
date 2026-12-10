@@ -4,6 +4,7 @@ import { Check, ArrowRight, ArrowLeft, Calendar as CalendarIcon, Clock, Sparkles
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import { notifyHiringAdmin } from '@/lib/notifyHiring';
+import BookingSuccessModal from '@/components/modals/BookingSuccessModal';
 
 interface DailyStaffItem {
   category: string;
@@ -48,6 +49,7 @@ export default function DailyBasisBookingForm() {
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [bookingRefId, setBookingRefId] = useState('WEB-DAILY');
 
   const API_BASE = getApiBaseUrl();
 
@@ -161,8 +163,10 @@ export default function DailyBasisBookingForm() {
 
       const resData = await response.json();
       if (resData.success) {
+        const refCode = resData.jobs?.[0]?.jobCode || 'WEB-DAILY';
+        setBookingRefId(refCode);
         notifyHiringAdmin({
-          refCode: resData.jobs?.[0]?.jobCode || 'WEB-DAILY',
+          refCode,
           serviceType: 'daily',
           name,
           phone,
@@ -762,6 +766,30 @@ export default function DailyBasisBookingForm() {
 
       </div>
 
+      <BookingSuccessModal
+        isOpen={isSuccess}
+        data={{
+          serviceType: 'Daily / Urgent Staff Booking',
+          bookingId: bookingRefId,
+          receiptNo: bookingRefId,
+          customerName: name,
+          customerMobile: phone,
+          customerEmail: email,
+          paymentStatus: advanceAmount > 0 ? 'PAID' : 'PENDING',
+          subtotal: totalStaffSalary,
+          gstAmount,
+          totalAmount: totalBookingAmount,
+          serviceLocation: address,
+          serviceDate: dateOfEvent,
+          serviceTime: `${startTime} – ${endTime} (${shift})`,
+          requirements: `${category} × ${count} (${days} day${days > 1 ? 's' : ''})`,
+          notes: message,
+        }}
+        onClose={() => {
+          setIsSuccess(false);
+          setStep(1);
+        }}
+      />
     </div>
   );
 }
