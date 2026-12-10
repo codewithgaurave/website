@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import OtpPhoneField from "@/components/forms/OtpPhoneField";
+import { getApiBaseUrl } from "@/lib/apiConfig";
 
 type ProjectStatus = "Upcoming" | "Running" | "Closed";
 
@@ -296,6 +297,40 @@ export default function ProjectsPage() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [toastMsg, setToastMsg] = useState("");
+  const [projectsList, setProjectsList] = useState<ProjectItem[]>(PROJECTS);
+  const [isLiveLoaded, setIsLiveLoaded] = useState(false);
+
+  const loadLiveProjects = async () => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/projects`);
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.projects) && data.projects.length > 0) {
+        const mapped: ProjectItem[] = data.projects.map((p: any) => ({
+          id: String(p._id || p.id),
+          name: p.name || "Hospitality Project",
+          type: p.type || "Restaurant",
+          city: p.city || "",
+          state: p.state || "",
+          address: `${p.city || ""}${p.state ? `, ${p.state}` : ""}`,
+          covers: parseInt(String(p.capacity || "50").replace(/[^\d]/g, ""), 10) || 50,
+          opening: p.opening || new Date().toISOString().split("T")[0],
+          status: (["Upcoming", "Running", "Closed"].includes(p.status) ? p.status : "Upcoming") as ProjectStatus,
+          positions: Array.isArray(p.req) && p.req.length > 0 ? p.req : ["Kitchen Staffing"],
+          photo:
+            p.bannerPhoto ||
+            "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80",
+        }));
+        setProjectsList(mapped);
+        setIsLiveLoaded(true);
+      }
+    } catch {
+      // Fallback to initial directory list if API is unreachable
+    }
+  };
+
+  useEffect(() => {
+    loadLiveProjects();
+  }, []);
 
   // List Your Project 2-step wizard modal state
   const [listingOpen, setListingOpen] = useState(false);
@@ -349,25 +384,25 @@ export default function ProjectsPage() {
 
   const availableYears = useMemo(
     () =>
-      [...new Set(PROJECTS.map((p) => new Date(`${p.opening}T00:00:00`).getFullYear()))].sort(
+      [...new Set(projectsList.map((p) => new Date(`${p.opening}T00:00:00`).getFullYear()).filter((y) => !isNaN(y)))].sort(
         (a, b) => b - a
       ),
-    []
+    [projectsList]
   );
 
   const availableStates = useMemo(
-    () => [...new Set(PROJECTS.map((p) => p.state))].sort(),
-    []
+    () => [...new Set(projectsList.map((p) => p.state).filter(Boolean))].sort(),
+    [projectsList]
   );
 
   const availableRoles = useMemo(
-    () => [...new Set(PROJECTS.flatMap((p) => p.positions))].sort((a, b) => a.localeCompare(b)),
-    []
+    () => [...new Set(projectsList.flatMap((p) => p.positions))].sort((a, b) => a.localeCompare(b)),
+    [projectsList]
   );
 
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return PROJECTS.filter((p) => {
+    return projectsList.filter((p) => {
       const date = new Date(`${p.opening}T00:00:00`);
       const text = [p.name, p.type, p.city, p.state, p.address, ...p.positions]
         .join(" ")
@@ -381,7 +416,7 @@ export default function ProjectsPage() {
         (!status || p.status === status)
       );
     });
-  }, [search, year, month, stateFilter, role, status]);
+  }, [projectsList, search, year, month, stateFilter, role, status]);
 
   const upcomingCount = useMemo(
     () => filteredProjects.filter((p) => p.status === "Upcoming").length,
@@ -472,7 +507,28 @@ export default function ProjectsPage() {
 
     setListingSubmitting(true);
     try {
-      const res = await fetch("/api/contact", {
+      const projectRes = await fetch(`${getApiBaseUrl()}/api/projects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: listingBusinessName.trim(),
+          type: listingPropertyType,
+          contactName: listingContactName.trim(),
+          contactNo: listingMobile.trim(),
+          state: listingState,
+          city: listingCity.trim(),
+          req: listingReqs,
+          opening: listingOpeningDate,
+          capacity: listingSeating,
+          cuisine: listingCuisines,
+          status: "Upcoming",
+          description: listingAdditional.trim(),
+          source: "website",
+        }),
+      });
+
+      // Also send admin email / lead backup non-blocking
+      fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -492,8 +548,10 @@ export default function ProjectsPage() {
             .filter(Boolean)
             .join("\n"),
         }),
-      });
-      if (!res.ok) throw new Error("Failed to submit project");
+      }).catch(() => {});
+
+      if (!projectRes.ok) throw new Error("Failed to submit project");
+      await loadLiveProjects();
       setListingSuccess(true);
       setListingContactName("");
       setListingState("");
@@ -678,7 +736,7 @@ export default function ProjectsPage() {
                 <small className="text-xs text-[#70809a]">
                   {hasFilters
                     ? `Filters applied · ${filteredProjects.length} matches`
-                    : "Showing all sample projects"}
+                    : "Showing all live projects"}
                 </small>
               </div>
 
@@ -838,7 +896,7 @@ export default function ProjectsPage() {
                   <strong className="text-[#193957]">{filteredProjects.length}</strong> project
                   records found
                 </span>
-                <span>Sample listing data · Replace with verified live projects</span>
+                <span>{isLiveLoaded ? "Live hospitality projects synced with Admin" : "Hospitality project directory"}</span>
               </div>
 
               {filteredProjects.length > 0 ? (
