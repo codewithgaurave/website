@@ -292,7 +292,7 @@ export default function SeoLandingView({ page }: { page: SeoPageEntry }) {
   return (
     <div className="min-h-screen bg-white text-[#132b4b]">
       {/* ================= 1. HERO ================= */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#eef5ff] via-[#f8fbff] to-[#fff7f2] pt-28 pb-16 lg:pt-32 lg:pb-20">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#eef5ff] via-[#f8fbff] to-[#fff7f2] pt-32 sm:pt-36 pb-16 lg:pt-40 lg:pb-20">
         <div className="absolute w-[500px] h-[500px] rounded-full border border-[#15549a]/10 -right-36 -top-60 pointer-events-none" />
 
         <div className="relative z-10 max-w-6xl mx-auto px-5 grid lg:grid-cols-[1.08fr_0.92fr] gap-12 items-center">

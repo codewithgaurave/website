@@ -262,7 +262,7 @@ export default function PlacementsPage() {
   return (
     <div className="min-h-screen bg-white text-[#14233d]">
       {/* ================= HERO ================= */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0b3977] via-[#08254e] to-[#061b38] text-white pt-32 pb-20 lg:pt-36 lg:pb-24">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0b3977] via-[#08254e] to-[#061b38] text-white pt-32 sm:pt-36 pb-20 lg:pt-40 lg:pb-24">
         <div
           className="absolute inset-0 opacity-35 pointer-events-none"
           style={{

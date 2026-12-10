@@ -613,7 +613,7 @@ export default function ProjectsPage() {
   return (
     <div className="min-h-screen bg-[#f5f8fc] text-[#172b49]">
       {/* ================= HERO ================= */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0c3772] to-[#061c3b] text-white pt-32 pb-14 lg:pt-36 lg:pb-16">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0c3772] to-[#061c3b] text-white pt-32 sm:pt-36 pb-14 lg:pt-40 lg:pb-16">
         <div
           className="absolute inset-0 opacity-50 pointer-events-none"
           style={{

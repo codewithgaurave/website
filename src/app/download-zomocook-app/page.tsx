@@ -203,7 +203,7 @@ export default function DownloadZomocookAppPage() {
   };
 
   return (
-    <div className="zc-app-page pt-[74px] md:pt-[108px]">
+    <div className="zc-app-page pt-[84px] md:pt-[116px]">
       <style jsx global>{`
         .zc-app-page {
           --navy: #08284f;

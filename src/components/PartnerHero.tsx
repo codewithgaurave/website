@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function PartnerHero() {
   return (
-    <section className="relative bg-gradient-to-br from-[#024a9d] via-[#103061] to-[#0a1a36] pt-24 pb-16 sm:pt-28 sm:pb-20 lg:pt-36 lg:pb-28 overflow-hidden">
+    <section className="relative bg-gradient-to-br from-[#024a9d] via-[#103061] to-[#0a1a36] pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-40 lg:pb-28 overflow-hidden">
       {/* Abstract Background Orbs */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
         <div className="absolute -top-[20%] -left-[10%] w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] rounded-full bg-blue-500/20 blur-[120px]"></div>

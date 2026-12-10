@@ -3,7 +3,7 @@ import { ArrowRight, BadgeIndianRupee, TrendingUp } from 'lucide-react';
 
 export default function AgentHero() {
   return (
-    <section className="relative pt-20 pb-12 lg:pt-28 lg:pb-16 bg-gradient-to-br from-blue-600 via-[#024a9d] to-blue-900 overflow-hidden">
+    <section className="relative pt-28 sm:pt-32 pb-12 lg:pt-36 lg:pb-16 bg-gradient-to-br from-blue-600 via-[#024a9d] to-blue-900 overflow-hidden">
       
       {/* Premium Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">

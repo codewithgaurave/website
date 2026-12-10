@@ -3,7 +3,7 @@ import { ArrowDown } from "lucide-react";
 
 export default function AboutHero() {
   return (
-    <section className="relative bg-gradient-to-br from-[#1e3a8a] via-[#024a9d] to-blue-900 pt-20 pb-16 lg:pt-28 lg:pb-24 overflow-hidden border-b-[8px] border-[#d62423]">
+    <section className="relative bg-gradient-to-br from-[#1e3a8a] via-[#024a9d] to-blue-900 pt-28 sm:pt-32 pb-16 lg:pt-36 lg:pb-24 overflow-hidden border-b-[8px] border-[#d62423]">
       {/* Background Abstract Shapes for Premium Feel (Squared) */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute top-[-10%] right-[-5%] w-[400px] h-[400px] rounded-none bg-blue-400/10 blur-[80px]"></div>
