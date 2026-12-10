@@ -10,6 +10,7 @@ import {
   ArrowRight, User
 } from "lucide-react";
 import HotelStaffHiringModal from "@/components/modals/HotelStaffHiringModal";
+import QuickHiringModal from "@/components/modals/QuickHiringModal";
 
 // Massive Services Data Array for Megamenu
 const servicesData = [
@@ -114,6 +115,7 @@ export default function Navbar() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
+  const [isQuickHireOpen, setIsQuickHireOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
@@ -402,7 +404,18 @@ export default function Navbar() {
             </div>
 
             {/* Right Action Buttons */}
-            <div className="hidden lg:flex items-center space-x-3">
+            <div className="hidden lg:flex items-center space-x-2.5">
+              {/* Urgent Hiring Button */}
+              <button
+                type="button"
+                onClick={() => setIsQuickHireOpen(true)}
+                className="bg-gradient-to-r from-[#064e3b] to-[#047857] hover:from-[#043f30] hover:to-[#065f46] text-white px-4 py-2.5 rounded-full font-extrabold text-[13.5px] flex items-center gap-2 shadow-[0_4px_14px_rgba(4,120,87,0.32)] transition-all transform hover:scale-105 cursor-pointer"
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                <span>Urgent Hiring</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
               {/* Hire Staff Now Button */}
               <button
                 type="button"
@@ -416,7 +429,15 @@ export default function Navbar() {
             </div>
 
             {/* Mobile Hamburger Button */}
-            <div className="lg:hidden flex items-center gap-2">
+            <div className="lg:hidden flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsQuickHireOpen(true)}
+                className="bg-[#047857] text-white px-2.5 py-1.5 rounded-full font-bold text-[11px] flex items-center gap-1 shadow-sm"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                <span>Urgent</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setIsHireModalOpen(true)}
@@ -507,6 +528,12 @@ export default function Navbar() {
       <HotelStaffHiringModal 
         isOpen={isHireModalOpen} 
         onClose={() => setIsHireModalOpen(false)} 
+      />
+
+      {/* Urgent / Quick Hiring Custom Package Modal */}
+      <QuickHiringModal
+        isOpen={isQuickHireOpen}
+        onClose={() => setIsQuickHireOpen(false)}
       />
     </header>
   );

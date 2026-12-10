@@ -1,0 +1,1922 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  ArrowRight,
+  Home as HomeIcon,
+  UtensilsCrossed,
+  Zap,
+  Users,
+  Check,
+  Loader2,
+  MapPin,
+} from 'lucide-react';
+import Swal from 'sweetalert2';
+import { getApiBaseUrl } from '@/lib/apiConfig';
+import { notifyHiringAdmin } from '@/lib/notifyHiring';
+import BookingSuccessModal, { BookingSuccessData } from './BookingSuccessModal';
+
+interface QuickHiringModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialFlow?: 'selector' | 'homecook' | 'commercial';
+}
+
+type FlowMode = 'selector' | 'homecook' | 'commercial';
+
+interface CommercialStaffReq {
+  category: string;
+  role: string;
+  count: number;
+  salary: string;
+}
+
+const COMMERCIAL_CATEGORIES = [
+  'Kitchen Staff',
+  'Service Staff',
+  'Management Staff',
+  'Housekeeping Staff',
+];
+
+const COMMERCIAL_ROLES: Record<string, string[]> = {
+  'Kitchen Staff': [
+    'Executive Chef',
+    'Head Chef',
+    'Sous Chef',
+    'Chef de Cuisine',
+    'CDP (Chef de Partie)',
+    'DCDP',
+    'Commis 1',
+    'Commis 2',
+    'Commis 3',
+    'Indian Chef',
+    'North Indian Chef',
+    'South Indian Chef',
+    'Chinese Chef',
+    'Continental Chef',
+    'Tandoor Chef',
+    'Bakery Chef',
+    'Pastry Chef',
+    'Kitchen Helper',
+  ],
+  'Service Staff': [
+    'Restaurant Captain',
+    'Waiter / Steward',
+    'Senior Steward',
+    'Bartender',
+    'Barista',
+    'Hostess',
+    'Cashier',
+    'Room Service Attendant',
+    'Banquet Service Staff',
+    'F&B Associate',
+  ],
+  'Management Staff': [
+    'General Manager',
+    'Restaurant Manager',
+    'Hotel Manager',
+    'F&B Manager',
+    'Operations Manager',
+    'Floor Manager',
+    'Outlet Manager',
+    'Front Office Manager',
+    'Store Manager',
+    'Purchase Manager',
+    'Housekeeping Manager',
+  ],
+  'Housekeeping Staff': [
+    'Housekeeping Manager',
+    'Housekeeping Supervisor',
+    'Housekeeping Executive',
+    'Room Attendant',
+    'Public Area Attendant',
+    'Laundry Attendant',
+    'Deep Cleaning Staff',
+    'Housekeeping Helper',
+  ],
+};
+
+const SALARY_RANGES = [
+  '₹10,000 – ₹15,000 / month',
+  '₹15,000 – ₹20,000 / month',
+  '₹20,000 – ₹25,000 / month',
+  '₹25,000 – ₹30,000 / month',
+  '₹30,000 – ₹40,000 / month',
+  '₹40,000 – ₹60,000 / month',
+  'Above ₹60,000 / month',
+  'Negotiable',
+];
+
+const FACILITY_OPTIONS = [
+  'Both Food & Accommodation',
+  'Only Food',
+  'Only Accommodation',
+  'Neither Food nor Accommodation',
+];
+
+const HOME_PICK_CONFIG: Record<
+  'category' | 'gender' | 'duration' | 'food' | 'facility',
+  {
+    title: string;
+    layout: 'list' | 'grid';
+    items: Array<{
+      value: string;
+      icon: string;
+      priceTag?: string;
+      desc: string;
+      pills?: string[];
+      badge?: string;
+    }>;
+  }
+> = {
+  category: {
+    title: 'Select Cook Preference',
+    layout: 'list',
+    items: [
+      {
+        value: 'Basic Cook',
+        icon: '👩‍🍳',
+        priceTag: '₹15,000 – ₹18,000',
+        desc: 'Ideal for everyday home cooking and regular family meals.',
+        pills: ['🍽️ Daily Meals', '🏡 Home-style', '🥗 Basic Prep'],
+      },
+      {
+        value: 'Standard Cook',
+        icon: '👨‍🍳',
+        priceTag: '₹18,000 – ₹25,000',
+        desc: 'Experienced cook for multi-cuisine household needs.',
+        pills: ['🍛 North Indian', '🥣 South Indian', '🍜 Chinese', '🔥 Tandoor'],
+        badge: 'Most Popular',
+      },
+      {
+        value: 'Premium Chef',
+        icon: '🧑‍🍳',
+        priceTag: 'Above ₹25,000',
+        desc: 'Professional chef for specialty dishes and curated menus.',
+        pills: ['🍲 Multicuisine', '🍴 Continental', '⭐ Specialty Cuisine'],
+      },
+    ],
+  },
+  gender: {
+    title: 'Select Gender Preference',
+    layout: 'grid',
+    items: [
+      { value: 'Anyone', icon: '👨‍🍳👩‍🍳', desc: 'No gender preference' },
+      { value: 'Male', icon: '👨‍🍳', desc: 'Require male staff' },
+      { value: 'Female', icon: '👩‍🍳', desc: 'Require female staff' },
+    ],
+  },
+  duration: {
+    title: 'Select Service Timing',
+    layout: 'list',
+    items: [
+      {
+        value: '10 Hours (Day Shift)',
+        icon: '🌞',
+        priceTag: 'Day shift',
+        desc: 'Morning to evening (e.g. 8 AM – 6 PM)',
+      },
+      {
+        value: '24 Hours (Live-in)',
+        icon: '🌙',
+        priceTag: 'Live-in',
+        desc: 'Full-day service with accommodation',
+      },
+    ],
+  },
+  food: {
+    title: 'Select Food Preference',
+    layout: 'grid',
+    items: [
+      { value: 'Pure Veg', icon: '🥘', desc: 'Only vegetarian food' },
+      { value: 'Non Veg', icon: '🍗', desc: 'Only non-vegetarian food' },
+      { value: 'Veg + Non Veg', icon: '🍲', desc: 'Both vegetarian and non-vegetarian food' },
+    ],
+  },
+  facility: {
+    title: 'Select Food & Accommodation',
+    layout: 'grid',
+    items: [
+      { value: 'Both Food & Room', icon: '🏡', desc: 'Food and accommodation provided' },
+      { value: 'Only Food', icon: '🍱', desc: 'Food provided; room not provided' },
+      { value: 'Only Room', icon: '🛏️', desc: 'Room provided; food not provided' },
+    ],
+  },
+};
+
+const LOCATION_SAMPLES = [
+  { city: 'Lucknow', address: 'Gomti Nagar, Lucknow, Uttar Pradesh, India', label: 'Gomti Nagar, Lucknow' },
+  { city: 'Lucknow', address: 'Indira Nagar, Lucknow, Uttar Pradesh, India', label: 'Indira Nagar, Lucknow' },
+  { city: 'Lucknow', address: 'Hazratganj, Lucknow, Uttar Pradesh, India', label: 'Hazratganj, Lucknow' },
+  { city: 'Noida', address: 'Sector 18, Noida, Uttar Pradesh, India', label: 'Sector 18, Noida' },
+  { city: 'Delhi', address: 'Connaught Place, New Delhi, India', label: 'Connaught Place, New Delhi' },
+  { city: 'Gurgaon', address: 'DLF Phase 3, Gurugram, Haryana, India', label: 'DLF Phase 3, Gurugram' },
+  { city: 'Mumbai', address: 'Andheri West, Mumbai, Maharashtra, India', label: 'Andheri West, Mumbai' },
+  { city: 'Bengaluru', address: 'Indiranagar, Bengaluru, Karnataka, India', label: 'Indiranagar, Bengaluru' },
+];
+
+const formatMoney = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+export default function QuickHiringModal({
+  isOpen,
+  onClose,
+  initialFlow = 'selector',
+}: QuickHiringModalProps) {
+  const [flow, setFlow] = useState<FlowMode>(initialFlow);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  // Home Cook State
+  const [homeCategory, setHomeCategory] = useState('Basic Cook');
+  const [homeGender, setHomeGender] = useState('Anyone');
+  const [homeDuration, setHomeDuration] = useState('10 Hours (Day Shift)');
+  const [homeFood, setHomeFood] = useState('Pure Veg');
+  const [homeFacility, setHomeFacility] = useState('Both Food & Room');
+  const [homeCity, setHomeCity] = useState('');
+  const [homeAddress, setHomeAddress] = useState('');
+  const [showCitySug, setShowCitySug] = useState(false);
+  const [showAddrSug, setShowAddrSug] = useState(false);
+
+  // Commercial State
+  const [commStaff, setCommStaff] = useState<CommercialStaffReq[]>([
+    { category: 'Kitchen Staff', role: COMMERCIAL_ROLES['Kitchen Staff'][0], count: 1, salary: SALARY_RANGES[1] },
+  ]);
+  const [commFacility, setCommFacility] = useState(FACILITY_OPTIONS[0]);
+
+  // Package Customisation State (Shared structure, independent quantities)
+  const [trialsQty, setTrialsQty] = useState(1);
+  const [replacementsQty, setReplacementsQty] = useState(1);
+  const [monthsQty, setMonthsQty] = useState(1);
+
+  // Coupon State
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [couponMsg, setCouponMsg] = useState('');
+
+  // Login / OTP Modal State
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginStage, setLoginStage] = useState<'phone' | 'otp' | 'details'>('phone');
+  const [mobile, setMobile] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+  const [isLogged, setIsLogged] = useState(false);
+
+  // Picker Sheet State
+  const [pickerState, setPickerState] = useState<
+    | { type: 'home'; field: 'category' | 'gender' | 'duration' | 'food' | 'facility'; tempValue: string }
+    | { type: 'comm-staff'; index: number; field: 'category' | 'role' | 'salary'; tempValue: string }
+    | { type: 'comm-facility'; tempValue: string }
+    | null
+  >(null);
+
+  // Submission & Success Modal
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successData, setSuccessData] = useState<BookingSuccessData | null>(null);
+
+  const API_BASE = getApiBaseUrl();
+
+  useEffect(() => {
+    if (isOpen) {
+      setFlow(initialFlow);
+      setStep(1);
+    }
+  }, [isOpen, initialFlow]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
+
+  if (!isOpen && !successData) return null;
+
+  // Package math
+  const packageRows = [
+    { label: 'Multiple Profile Shortlisting', qty: 1, unitPrice: 499 },
+    { label: 'Interview & Trials Coordination', qty: trialsQty, unitPrice: 999 },
+    { label: 'Document Verification', qty: 1, unitPrice: 999 },
+    { label: 'Replacement Support', qty: replacementsQty, unitPrice: 499 },
+    { label: 'Zomocook Support Duration', qty: monthsQty, unitPrice: 999 },
+  ];
+  const subtotal = packageRows.reduce((sum, r) => sum + r.qty * r.unitPrice, 0);
+  const discountRate = appliedCoupon === 'ZOMO10' ? 0.1 : appliedCoupon === 'ZOMO15' ? 0.15 : 0;
+  const discountAmount = Math.round(subtotal * discountRate);
+  const netCharges = subtotal - discountAmount;
+  const gstAmount = Math.round(netCharges * 0.18);
+  const totalPayable = netCharges + gstAmount;
+
+  const switchFlow = (target: FlowMode) => {
+    setFlow(target);
+    setStep(1);
+    setTrialsQty(1);
+    setReplacementsQty(1);
+    setMonthsQty(1);
+    setAppliedCoupon('');
+    setCouponInput('');
+    setCouponMsg('');
+  };
+
+  const handleApplyCoupon = (code?: string) => {
+    const c = (code ?? couponInput).trim().toUpperCase();
+    if (!['ZOMO10', 'ZOMO15'].includes(c)) {
+      setAppliedCoupon('');
+      setCouponMsg('Invalid coupon code.');
+    } else {
+      setAppliedCoupon(c);
+      setCouponInput(c);
+      setCouponMsg(`${c} applied successfully.`);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    const cleanPhone = mobile.trim().replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      Swal.fire({ icon: 'warning', title: 'Invalid Number', text: 'Enter a valid 10-digit mobile number.' });
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setLoginStage('otp');
+      } else {
+        Swal.fire({ icon: 'error', title: 'OTP Failed', text: data.message || 'Could not send OTP.' });
+      }
+    } catch {
+      Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to send OTP. Please try again.' });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    const cleanPhone = mobile.trim().replace(/\D/g, '');
+    if (otp.trim().length < 4) {
+      Swal.fire({ icon: 'warning', title: 'Invalid OTP', text: 'Please enter the OTP sent to your mobile.' });
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone, otp: otp.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setLoginStage('details');
+      } else {
+        Swal.fire({ icon: 'error', title: 'Invalid OTP', text: data.message || 'Please check the OTP and try again.' });
+      }
+    } catch {
+      Swal.fire({ icon: 'error', title: 'Error', text: 'OTP verification failed.' });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleSaveDetails = () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (flow === 'homecook') {
+      if (!customerName.trim()) {
+        Swal.fire({ icon: 'warning', title: 'Name Required', text: 'Please enter your full name.' });
+        return;
+      }
+      if (!emailRegex.test(customerEmail.trim())) {
+        Swal.fire({ icon: 'warning', title: 'Email Required', text: 'Please enter a valid email address for booking confirmation.' });
+        return;
+      }
+    } else {
+      if (!businessName.trim()) {
+        Swal.fire({ icon: 'warning', title: 'Name Required', text: 'Please enter restaurant or party name.' });
+        return;
+      }
+      if (!businessAddress.trim()) {
+        Swal.fire({ icon: 'warning', title: 'Address Required', text: 'Please enter the complete venue address.' });
+        return;
+      }
+      if (!emailRegex.test(customerEmail.trim())) {
+        Swal.fire({ icon: 'warning', title: 'Email Required', text: 'Please enter a valid email address for booking confirmation.' });
+        return;
+      }
+    }
+    setIsLogged(true);
+    setShowLoginModal(false);
+  };
+
+  const handleUseMyLocation = (target: 'home' | 'commercial') => {
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const res = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`
+            );
+            const data = await res.json();
+            const cityVal =
+              data.address?.city || data.address?.town || data.address?.state_district || 'Lucknow';
+            const addrVal = data.display_name || `${cityVal}, India`;
+            if (target === 'home') {
+              setHomeCity(cityVal);
+              setHomeAddress(addrVal);
+            } else {
+              setBusinessAddress(addrVal);
+            }
+          } catch {
+            if (target === 'home') {
+              setHomeCity('Lucknow');
+              setHomeAddress('Gomti Nagar, Lucknow, Uttar Pradesh, India');
+            }
+          }
+        },
+        () => {
+          if (target === 'home') {
+            setHomeCity('Lucknow');
+            setHomeAddress('Gomti Nagar, Lucknow, Uttar Pradesh, India');
+          }
+        }
+      );
+    } else if (target === 'home') {
+      setHomeCity('Lucknow');
+      setHomeAddress('Gomti Nagar, Lucknow, Uttar Pradesh, India');
+    }
+  };
+
+  const handleProceedPayment = async () => {
+    setIsSubmitting(true);
+    const cleanPhone = mobile.trim().replace(/\D/g, '');
+    const isHome = flow === 'homecook';
+
+    const staffRequirements = isHome
+      ? [
+          {
+            role: 'Domestic Cook',
+            category: homeCategory,
+            count: 1,
+            cookPreference: homeCategory,
+            genderPref: homeGender,
+            serviceDuration: homeDuration,
+            foodPreference: homeFood,
+            accommodation: homeFacility,
+          },
+        ]
+      : commStaff.map((s) => ({
+          role: s.role,
+          category: s.category,
+          count: s.count,
+          salary: s.salary,
+          accommodation: commFacility,
+        }));
+
+    const requestPayload = {
+      jobCategory: isHome ? 'home' : 'hotel',
+      category: isHome ? 'domestic' : 'hotel',
+      bookingType: 'regular',
+      hiringPurpose: isHome ? 'domestic' : 'commercial',
+      hiringType: isHome ? 'Quick Hiring - Home Cook' : 'Quick Hiring - Commercial',
+      title: isHome
+        ? `Quick Hiring: ${homeCategory} (${homeDuration})`
+        : `Quick Hiring: ${commStaff.map((s) => `${s.role} × ${s.count}`).join(', ')}`,
+      name: isHome ? customerName.trim() : businessName.trim(),
+      contactName: isHome ? customerName.trim() : businessName.trim(),
+      phone: cleanPhone,
+      contactPhone: cleanPhone,
+      email: customerEmail.trim(),
+      contactEmail: customerEmail.trim(),
+      city: isHome ? homeCity.trim() || 'Lucknow' : '',
+      address: isHome ? homeAddress.trim() : businessAddress.trim(),
+      location: isHome
+        ? `${homeAddress.trim()}, ${homeCity.trim()}`
+        : businessAddress.trim(),
+      outletName: isHome ? 'Home / Residence' : businessName.trim(),
+      appliedCoupon,
+      staffRequirements,
+      selectedPlan: {
+        name: 'Quick Hiring Custom Package',
+        trials: trialsQty,
+        replacements: replacementsQty,
+        supportMonths: monthsQty,
+      },
+      pricing: {
+        staffCharges: subtotal,
+        discount: discountAmount,
+        subtotal: netCharges,
+        gst: gstAmount,
+        total: totalPayable,
+        totalAmount: totalPayable,
+        advance: totalPayable,
+        advancePayable: totalPayable,
+      },
+      source: 'web-quick-hiring',
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/api/jobs/web-commercial-booking`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestPayload),
+      });
+      const data = await res.json();
+
+      const refCode =
+        data.jobs?.[0]?.jobCode ||
+        `ZOMO-QH-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      notifyHiringAdmin({
+        ...requestPayload,
+        serviceType: isHome ? 'homecook' : 'commercial',
+        refCode,
+      });
+
+      const buildSuccess = (isPaid: boolean): BookingSuccessData => ({
+        serviceType: isHome ? 'Quick Hiring · Home Cook' : 'Quick Hiring · Commercial Staff',
+        bookingId: refCode,
+        receiptNo: refCode,
+        customerName: requestPayload.name,
+        customerMobile: cleanPhone,
+        customerEmail: customerEmail.trim(),
+        bookingDateTime: new Date().toISOString(),
+        paymentStatus: isPaid ? 'PAID' : 'PENDING',
+        paymentDateTime: isPaid ? new Date().toISOString() : '',
+        paymentMethod: isPaid ? 'Online (Cashfree)' : '',
+        subtotal,
+        discountAmount,
+        gstAmount,
+        totalAmount: totalPayable,
+        serviceLocation: requestPayload.location,
+        requirements: isHome
+          ? `${homeCategory} · ${homeDuration} · ${homeFood}`
+          : commStaff.map((s) => `${s.role} × ${s.count}`).join(', '),
+      });
+
+      if (data.paymentSessionId) {
+        if (typeof window !== 'undefined' && !(window as any).Cashfree) {
+          await new Promise<void>((resolve) => {
+            const script = document.createElement('script');
+            script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => resolve();
+            document.body.appendChild(script);
+          });
+        }
+        if (typeof (window as any).Cashfree !== 'undefined') {
+          const cfEnv =
+            data.environment === 'SANDBOX' || data.environment === 'TEST'
+              ? 'sandbox'
+              : 'production';
+          const cashfree = (window as any).Cashfree({ mode: cfEnv });
+          const result = await cashfree.checkout({
+            paymentSessionId: data.paymentSessionId,
+            redirectTarget: '_modal',
+          });
+          if (result?.error) {
+            Swal.fire({
+              icon: 'error',
+              title: 'Payment Not Completed',
+              text:
+                result.error?.message ||
+                `Your requirement (${refCode}) was saved, but payment was cancelled.`,
+            });
+          } else {
+            setSuccessData(buildSuccess(true));
+          }
+        } else {
+          setSuccessData(buildSuccess(false));
+        }
+      } else {
+        setSuccessData(buildSuccess(false));
+      }
+    } catch (err: any) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Submission Failed',
+        text: err?.message || 'Could not submit booking. Please try again.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const filteredCitySuggestions = LOCATION_SAMPLES.filter(
+    (x) => !homeCity.trim() || x.city.toLowerCase().includes(homeCity.trim().toLowerCase())
+  ).slice(0, 4);
+
+  const filteredAddrSuggestions = LOCATION_SAMPLES.filter(
+    (x) =>
+      !homeAddress.trim() ||
+      (x.address + ' ' + x.label).toLowerCase().includes(homeAddress.trim().toLowerCase())
+  ).slice(0, 4);
+
+  return (
+    <>
+      {isOpen && !successData && (
+        <div
+          className="fixed inset-0 z-[9990] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          {/* ================= STAGE 0: URGENT HIRING SELECTOR ================= */}
+          {flow === 'selector' && (
+            <div className="relative w-full max-w-[780px] rounded-[24px] bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-auto">
+              {/* Dark Green Header */}
+              <div className="relative bg-gradient-to-br from-[#023e27] via-[#045d3b] to-[#067a4e] px-5 sm:px-8 pt-7 pb-8 text-center">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="absolute right-4 top-4 w-9 h-9 rounded-full bg-white text-[#064e3b] flex items-center justify-center shadow-md hover:scale-105 transition cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <div className="inline-flex items-center gap-2 bg-white text-[#08284f] px-6 py-2.5 rounded-full font-extrabold text-xl sm:text-2xl shadow-lg">
+                  <Zap className="w-5 h-5 text-amber-500 fill-amber-500" />
+                  <span>Urgent Hiring</span>
+                </div>
+
+                <div className="mt-4">
+                  <span className="inline-flex items-center gap-2 bg-[#11a367]/70 border border-white/30 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-sm">
+                    <Users className="w-4 h-4" />
+                    <span>
+                      Most Popular <strong className="font-black text-base">78.37%</strong> of
+                      Customers Choose Quick Hiring
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              {/* 2 Choice Cards */}
+              <div className="p-5 sm:p-7 grid grid-cols-1 sm:grid-cols-2 gap-5 bg-[#f8fafc]">
+                {/* Card 1: Home cook / Domestic cook */}
+                <button
+                  type="button"
+                  onClick={() => switchFlow('homecook')}
+                  className="group text-left bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:border-[#078f80] transition-all cursor-pointer flex flex-col"
+                >
+                  <div className="relative h-44 w-full overflow-hidden">
+                    <img
+                      src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80"
+                      alt="Home cook / Domestic cook"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <span className="absolute top-3 left-3 w-9 h-9 rounded-xl bg-[#077f54] text-white flex items-center justify-center shadow-md">
+                      <HomeIcon className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <div className="p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-extrabold text-[#0b2545] text-[17px]">
+                        Home cook / Domestic cook
+                      </h3>
+                      <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                        Male and Female · 10/24 hr
+                      </p>
+                    </div>
+                    <span className="w-9 h-9 rounded-full bg-[#077f54] text-white flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition">
+                      <ArrowRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </button>
+
+                {/* Card 2: Commercial Staff Hiring */}
+                <button
+                  type="button"
+                  onClick={() => switchFlow('commercial')}
+                  className="group text-left bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:border-[#078f80] transition-all cursor-pointer flex flex-col"
+                >
+                  <div className="relative h-44 w-full overflow-hidden">
+                    <img
+                      src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=800&q=80"
+                      alt="Commercial Staff Hiring"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <span className="absolute top-3 left-3 w-9 h-9 rounded-xl bg-[#077f54] text-white flex items-center justify-center shadow-md">
+                      <UtensilsCrossed className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <div className="p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-extrabold text-[#0b2545] text-[17px]">
+                        Commercial Staff Hiring
+                      </h3>
+                      <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                        Chef | Helper | Waiter | Captain
+                      </p>
+                    </div>
+                    <span className="w-9 h-9 rounded-full bg-[#077f54] text-white flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition">
+                      <ArrowRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ================= STAGE 1 & 2: 3-STEP QUICK HIRING WIZARD ================= */}
+          {(flow === 'homecook' || flow === 'commercial') && (
+            <div className="relative w-full max-w-[960px] max-h-[94dvh] bg-[#f4f7fc] rounded-[24px] shadow-2xl flex flex-col overflow-hidden">
+              {/* Topbar */}
+              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 shrink-0">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => switchFlow('selector')}
+                    className="border border-slate-200 bg-white hover:bg-slate-50 rounded-xl px-3.5 py-2 text-[#194078] font-extrabold text-xs sm:text-[13px] cursor-pointer"
+                  >
+                    ← All Services
+                  </button>
+                  <span className="bg-[#078f80] text-white rounded-xl px-3.5 py-2 font-extrabold text-xs sm:text-[13px]">
+                    {flow === 'homecook' ? '⚡ Quick Hiring' : '🏨 Commercial Hiring'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-lg cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="flex-1 overflow-y-auto px-4 sm:px-7 py-5 space-y-5">
+                {/* Intro */}
+                <div className="text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-[#e5edff] grid place-items-center text-2xl mx-auto mb-2">
+                    👋
+                  </div>
+                  <h2 className="text-2xl font-extrabold text-[#172554]">
+                    {flow === 'homecook' ? 'Quick Hiring' : "Let's build your team!"}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#7d8aa5] mt-1">
+                    {flow === 'homecook'
+                      ? 'Tell us what kind of home cook you need and customise your service support.'
+                      : 'Tell us about your commercial staff requirements.'}
+                  </p>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="flex max-w-[680px] mx-auto pt-1 pb-2">
+                  {(flow === 'homecook'
+                    ? ['Cook Requirement', 'Customise Package', 'Login & Summary']
+                    : ['Staff Requirements', 'Customise Package', 'Review & Booking']
+                  ).map((label, idx) => {
+                    const num = (idx + 1) as 1 | 2 | 3;
+                    const active = step === num;
+                    const done = step > num;
+                    return (
+                      <div key={label} className="w-1/3 text-center relative">
+                        {idx > 0 && (
+                          <div
+                            className={`absolute h-[3px] top-5 -left-1/2 w-full ${
+                              done || active ? 'bg-[#078f80]' : 'bg-[#dce3ed]'
+                            }`}
+                          />
+                        )}
+                        <div
+                          className={`relative z-10 w-10 h-10 rounded-full border-2 mx-auto mb-1.5 grid place-items-center text-sm font-extrabold ${
+                            active || done
+                              ? 'bg-[#078f80] border-[#078f80] text-white'
+                              : 'bg-white border-[#dce3ed] text-[#96a1b5]'
+                          }`}
+                        >
+                          {done ? '✓' : num}
+                        </div>
+                        <span
+                          className={`block text-[11px] font-extrabold ${
+                            active || done ? 'text-[#08796f]' : 'text-[#96a1b5]'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* ================= STEP 1: HOME COOK ================= */}
+                {flow === 'homecook' && step === 1 && (
+                  <section className="bg-white border border-[#e0e7f1] rounded-[22px] p-5 sm:p-6 shadow-xs">
+                    <div className="flex items-center justify-between border-b border-[#e8edf5] pb-3.5 mb-5">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-[#172554]">
+                        Cook Requirement Details
+                      </h3>
+                      <span className="bg-[#effbf8] text-[#08796f] rounded-full px-3 py-1.5 text-[11px] font-extrabold">
+                        STEP 01 / 03
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {[
+                        { label: 'Cook Category', field: 'category' as const, val: homeCategory },
+                        { label: 'Gender Preference', field: 'gender' as const, val: homeGender },
+                        { label: 'Service Duration', field: 'duration' as const, val: homeDuration },
+                        { label: 'Food Preference', field: 'food' as const, val: homeFood },
+                        { label: 'Food Facility', field: 'facility' as const, val: homeFacility },
+                      ].map((item) => (
+                        <div key={item.field}>
+                          <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                            {item.label} <span className="text-red-500">*</span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPickerState({
+                                type: 'home',
+                                field: item.field,
+                                tempValue: item.val,
+                              })
+                            }
+                            className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] bg-white px-4 py-3 flex items-center justify-between text-left text-sm font-bold text-[#1f2d49] hover:border-[#078f80] cursor-pointer"
+                          >
+                            <span>{item.val}</span>
+                            <span className="text-slate-400 text-lg leading-none">⌄</span>
+                          </button>
+                        </div>
+                      ))}
+
+                      {/* City */}
+                      <div className="relative">
+                        <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                          City <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          value={homeCity}
+                          onChange={(e) => {
+                            setHomeCity(e.target.value);
+                            setShowCitySug(true);
+                          }}
+                          onFocus={() => setShowCitySug(true)}
+                          onBlur={() => setTimeout(() => setShowCitySug(false), 180)}
+                          placeholder="Search city / area"
+                          className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] px-4 py-3 text-sm font-semibold text-[#1f2d49] outline-none focus:border-[#5277ff]"
+                        />
+                        {showCitySug && filteredCitySuggestions.length > 0 && (
+                          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-[#dce4f0] rounded-xl shadow-lg p-1.5">
+                            {filteredCitySuggestions.map((s) => (
+                              <button
+                                key={s.address}
+                                type="button"
+                                onMouseDown={() => {
+                                  setHomeCity(s.city);
+                                  if (!homeAddress) setHomeAddress(s.address);
+                                  setShowCitySug(false);
+                                }}
+                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#f0fbf8] text-xs font-semibold text-[#263653]"
+                              >
+                                📍 {s.city}
+                                <span className="block text-[11px] text-slate-400 font-normal">
+                                  {s.address}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Complete Address */}
+                      <div className="sm:col-span-2 relative">
+                        <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                          Complete Address <span className="text-red-500">*</span>
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            value={homeAddress}
+                            onChange={(e) => {
+                              setHomeAddress(e.target.value);
+                              setShowAddrSug(true);
+                            }}
+                            onFocus={() => setShowAddrSug(true)}
+                            onBlur={() => setTimeout(() => setShowAddrSug(false), 180)}
+                            placeholder="Enter house no., street, locality"
+                            className="flex-1 min-w-0 min-h-[50px] border border-[#d8e1ee] rounded-[14px] px-4 py-3 text-sm font-semibold text-[#1f2d49] outline-none focus:border-[#5277ff]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleUseMyLocation('home')}
+                            className="border border-[#cbd9ea] bg-[#f7fbff] hover:bg-[#eaf3ff] text-[#24518c] rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                          >
+                            ◎ Use my location
+                          </button>
+                        </div>
+                        {showAddrSug && filteredAddrSuggestions.length > 0 && (
+                          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-[#dce4f0] rounded-xl shadow-lg p-1.5">
+                            {filteredAddrSuggestions.map((s) => (
+                              <button
+                                key={s.address}
+                                type="button"
+                                onMouseDown={() => {
+                                  setHomeCity(s.city);
+                                  setHomeAddress(s.address);
+                                  setShowAddrSug(false);
+                                }}
+                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#f0fbf8] text-xs font-semibold text-[#263653]"
+                              >
+                                📍 {s.label}
+                                <span className="block text-[11px] text-slate-400 font-normal">
+                                  {s.address}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 bg-[#f0f7ff] border border-[#c9ddff] text-[#31549c] rounded-xl px-4 py-3 text-xs leading-relaxed">
+                      Zomocook provides full-time domestic cook hiring for 10-hour day shifts and
+                      24-hour live-in requirements.
+                    </div>
+                  </section>
+                )}
+
+                {/* ================= STEP 1: COMMERCIAL ================= */}
+                {flow === 'commercial' && step === 1 && (
+                  <section className="bg-white border border-[#e0e7f1] rounded-[22px] p-5 sm:p-6 shadow-xs">
+                    <div className="flex items-center justify-between border-b border-[#e8edf5] pb-3.5 mb-5">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-[#172554]">
+                        Commercial Staff Requirements
+                      </h3>
+                      <span className="bg-[#effbf8] text-[#08796f] rounded-full px-3 py-1.5 text-[11px] font-extrabold">
+                        STEP 01 / 03
+                      </span>
+                    </div>
+
+                    <div className="space-y-4">
+                      {commStaff.map((s, idx) => (
+                        <div
+                          key={idx}
+                          className="border border-[#dce5f2] rounded-2xl p-4 bg-[#fbfcff]"
+                        >
+                          <div className="flex items-center justify-between bg-[#111827] text-white px-4 py-2.5 rounded-xl mb-4 text-xs font-extrabold">
+                            <span>🏨 Staff Requirement {idx + 1}</span>
+                            {commStaff.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCommStaff((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="bg-[#364152] hover:bg-rose-600 text-white rounded-lg px-2.5 py-1 text-[11px] font-extrabold cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                                Service Category <span className="text-red-500">*</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPickerState({
+                                    type: 'comm-staff',
+                                    index: idx,
+                                    field: 'category',
+                                    tempValue: s.category,
+                                  })
+                                }
+                                className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] bg-white px-4 py-3 flex items-center justify-between text-left text-sm font-bold text-[#1f2d49] cursor-pointer"
+                              >
+                                <span>{s.category}</span>
+                                <span className="text-slate-400 text-lg">⌄</span>
+                              </button>
+                            </div>
+
+                            <div>
+                              <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                                Choose Staff Role / Position <span className="text-red-500">*</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPickerState({
+                                    type: 'comm-staff',
+                                    index: idx,
+                                    field: 'role',
+                                    tempValue: s.role,
+                                  })
+                                }
+                                className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] bg-white px-4 py-3 flex items-center justify-between text-left text-sm font-bold text-[#1f2d49] cursor-pointer"
+                              >
+                                <span>{s.role}</span>
+                                <span className="text-slate-400 text-lg">⌄</span>
+                              </button>
+                            </div>
+
+                            <div>
+                              <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                                No. of Staff <span className="text-red-500">*</span>
+                              </label>
+                              <div className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] bg-white px-4 py-2 flex items-center justify-between text-sm font-bold text-[#1f2d49]">
+                                <span>Number of staff</span>
+                                <div className="flex items-center gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCommStaff((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx
+                                            ? { ...item, count: Math.max(1, item.count - 1) }
+                                            : item
+                                        )
+                                      )
+                                    }
+                                    className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                                  >
+                                    −
+                                  </button>
+                                  <strong className="min-w-[18px] text-center">{s.count}</strong>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCommStaff((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx
+                                            ? { ...item, count: Math.min(100, item.count + 1) }
+                                            : item
+                                        )
+                                      )
+                                    }
+                                    className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                                Salary Range <span className="text-red-500">*</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPickerState({
+                                    type: 'comm-staff',
+                                    index: idx,
+                                    field: 'salary',
+                                    tempValue: s.salary,
+                                  })
+                                }
+                                className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] bg-white px-4 py-3 flex items-center justify-between text-left text-sm font-bold text-[#1f2d49] cursor-pointer"
+                              >
+                                <span>{s.salary}</span>
+                                <span className="text-slate-400 text-lg">⌄</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCommStaff((prev) => [
+                          ...prev,
+                          {
+                            category: 'Kitchen Staff',
+                            role: COMMERCIAL_ROLES['Kitchen Staff'][0],
+                            count: 1,
+                            salary: SALARY_RANGES[1],
+                          },
+                        ])
+                      }
+                      className="w-full mt-4 border border-dashed border-[#0aa38e] bg-[#f5fffc] hover:bg-[#eaf9f6] text-[#08796f] rounded-2xl py-3.5 font-extrabold text-sm cursor-pointer"
+                    >
+                      ＋ Add More Staff Requirement
+                    </button>
+
+                    <div className="mt-4">
+                      <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
+                        Food / Stay Facility <span className="text-red-500">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPickerState({ type: 'comm-facility', tempValue: commFacility })
+                        }
+                        className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] bg-white px-4 py-3 flex items-center justify-between text-left text-sm font-bold text-[#1f2d49] cursor-pointer"
+                      >
+                        <span>{commFacility}</span>
+                        <span className="text-slate-400 text-lg">⌄</span>
+                      </button>
+                    </div>
+
+                    <div className="mt-4 bg-[#f0f7ff] border border-[#c9ddff] text-[#31549c] rounded-xl px-4 py-3 text-xs leading-relaxed">
+                      Add each position separately. You can select a different staff category, role,
+                      quantity and salary range for every requirement.
+                    </div>
+                  </section>
+                )}
+
+                {/* ================= STEP 2: CUSTOMISE PACKAGE ================= */}
+                {step === 2 && (
+                  <section className="bg-white border border-[#e0e7f1] rounded-[22px] p-5 sm:p-6 shadow-xs">
+                    <div className="flex items-center justify-between border-b border-[#e8edf5] pb-3.5 mb-3">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-[#172554]">
+                        {flow === 'homecook'
+                          ? 'Activate Service Support Package'
+                          : 'Customise Your Service Package'}
+                      </h3>
+                      <span className="bg-[#effbf8] text-[#08796f] rounded-full px-3 py-1.5 text-[11px] font-extrabold">
+                        STEP 02 / 03
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#7d8aa5] mb-4">
+                      Select the services you need. You can add the number of trials, replacements
+                      and support duration below.
+                    </p>
+
+                    <div className="space-y-3">
+                      {/* 1. Profile Shortlisting */}
+                      <div className="border-2 border-[#078f80] bg-[#f3fbf9] rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="w-11 h-11 rounded-xl bg-[#edf3ff] grid place-items-center text-xl shrink-0">
+                            {flow === 'homecook' ? '👥' : '📋'}
+                          </span>
+                          <div>
+                            <h4 className="font-extrabold text-[#172554] text-sm sm:text-base">
+                              Multiple Profile Shortlisting
+                            </h4>
+                            <p className="text-xs text-[#7d8aa5]">
+                              Receive suitable profiles based on your requirement.
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="inline-flex items-center gap-1 bg-[#eaf9f6] text-[#08796f] border border-[#cceee5] rounded-full px-2.5 py-1 text-[10px] font-extrabold">
+                            ✓ Compulsory
+                          </span>
+                          <div className="font-extrabold text-[#08796f] text-base mt-1">₹499</div>
+                        </div>
+                      </div>
+
+                      {/* 2. Trials */}
+                      <div className="border border-[#dce5f2] bg-white rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <span className="w-11 h-11 rounded-xl bg-[#edf3ff] grid place-items-center text-xl shrink-0">
+                              🤝
+                            </span>
+                            <div>
+                              <h4 className="font-extrabold text-[#172554] text-sm sm:text-base">
+                                Interview &amp; Trials Coordination
+                              </h4>
+                              <p className="text-xs text-[#7d8aa5]">
+                                Coordination for candidate interviews and skill trials.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between mt-3 sm:ml-14">
+                            <span className="text-[11px] font-bold text-[#7d8aa5]">
+                              ₹999 per trial
+                            </span>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setTrialsQty((q) => Math.max(1, q - 1))}
+                                className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                              >
+                                −
+                              </button>
+                              <strong className="min-w-[18px] text-center text-sm">
+                                {trialsQty}
+                              </strong>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setTrialsQty((q) =>
+                                    Math.min(flow === 'homecook' ? 12 : 30, q + 1)
+                                  )
+                                }
+                                className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="font-extrabold text-[#08796f] text-base shrink-0">
+                          {formatMoney(trialsQty * 999)}
+                        </div>
+                      </div>
+
+                      {/* 3. Document Verification */}
+                      <div className="border-2 border-[#078f80] bg-[#f3fbf9] rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="w-11 h-11 rounded-xl bg-[#edf3ff] grid place-items-center text-xl shrink-0">
+                            📄
+                          </span>
+                          <div>
+                            <h4 className="font-extrabold text-[#172554] text-sm sm:text-base">
+                              Document Verification
+                            </h4>
+                            <p className="text-xs text-[#7d8aa5]">
+                              Basic identity and document verification coordination.
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="inline-flex items-center gap-1 bg-[#eaf9f6] text-[#08796f] border border-[#cceee5] rounded-full px-2.5 py-1 text-[10px] font-extrabold">
+                            ✓ Compulsory
+                          </span>
+                          <div className="font-extrabold text-[#08796f] text-base mt-1">₹999</div>
+                        </div>
+                      </div>
+
+                      {/* 4. Replacement Support */}
+                      <div className="border border-[#dce5f2] bg-white rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <span className="w-11 h-11 rounded-xl bg-[#edf3ff] grid place-items-center text-xl shrink-0">
+                              🔁
+                            </span>
+                            <div>
+                              <h4 className="font-extrabold text-[#172554] text-sm sm:text-base">
+                                Replacement Support
+                              </h4>
+                              <p className="text-xs text-[#7d8aa5]">
+                                Choose how many replacement support requests you want.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between mt-3 sm:ml-14">
+                            <span className="text-[11px] font-bold text-[#7d8aa5]">
+                              ₹499 per replacement
+                            </span>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setReplacementsQty((q) => Math.max(1, q - 1))}
+                                className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                              >
+                                −
+                              </button>
+                              <strong className="min-w-[18px] text-center text-sm">
+                                {replacementsQty}
+                              </strong>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReplacementsQty((q) =>
+                                    Math.min(flow === 'homecook' ? 12 : 30, q + 1)
+                                  )
+                                }
+                                className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="font-extrabold text-[#08796f] text-base shrink-0">
+                          {formatMoney(replacementsQty * 499)}
+                        </div>
+                      </div>
+
+                      {/* 5. Support Duration */}
+                      <div className="border border-[#dce5f2] bg-white rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <span className="w-11 h-11 rounded-xl bg-[#edf3ff] grid place-items-center text-xl shrink-0">
+                              🛡️
+                            </span>
+                            <div>
+                              <h4 className="font-extrabold text-[#172554] text-sm sm:text-base">
+                                Zomocook Support Duration
+                              </h4>
+                              <p className="text-xs text-[#7d8aa5]">
+                                Ongoing assistance during your selected support period.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between mt-3 sm:ml-14">
+                            <span className="text-[11px] font-bold text-[#7d8aa5]">
+                              ₹999 per month
+                            </span>
+                            {flow === 'commercial' ? (
+                              <select
+                                value={monthsQty}
+                                onChange={(e) => setMonthsQty(Number(e.target.value))}
+                                className="border border-[#cdd9e8] rounded-lg px-3 py-1.5 text-xs font-extrabold text-[#1f2d49]"
+                              >
+                                {[1, 2, 3, 6, 9, 12].map((m) => (
+                                  <option key={m} value={m}>
+                                    {m} Month{m > 1 ? 's' : ''}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <div className="flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => setMonthsQty((q) => Math.max(1, q - 1))}
+                                  className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                                >
+                                  −
+                                </button>
+                                <strong className="min-w-[18px] text-center text-sm">
+                                  {monthsQty}
+                                </strong>
+                                <button
+                                  type="button"
+                                  onClick={() => setMonthsQty((q) => Math.min(12, q + 1))}
+                                  className="w-8 h-8 border border-[#cdd9e8] rounded-lg font-extrabold text-[#08796f]"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="font-extrabold text-[#08796f] text-base shrink-0">
+                          {formatMoney(monthsQty * 999)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 bg-[#f0f7ff] border border-[#c9ddff] text-[#31549c] rounded-xl px-4 py-3 text-xs leading-relaxed">
+                      <b>Compulsory services:</b> Multiple Profile Shortlisting and Document
+                      Verification are included in every Quick Hiring package. Profile shortlisting
+                      will begin within 30 minutes of successful package activation.
+                    </div>
+                  </section>
+                )}
+
+                {/* ================= STEP 3: LOGIN & SUMMARY ================= */}
+                {step === 3 && (
+                  <section className="bg-white border border-[#e0e7f1] rounded-[22px] p-5 sm:p-6 shadow-xs">
+                    <div className="flex items-center justify-between border-b border-[#e8edf5] pb-3.5 mb-4">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-[#172554]">
+                        {flow === 'homecook' ? 'Login to View Booking Summary' : 'Review & Booking'}
+                      </h3>
+                      <span className="bg-[#effbf8] text-[#08796f] rounded-full px-3 py-1.5 text-[11px] font-extrabold">
+                        STEP 03 / 03
+                      </span>
+                    </div>
+
+                    {!isLogged ? (
+                      <div className="border border-[#e0e8f3] rounded-2xl p-5 bg-[#fbfcff]">
+                        <h4 className="font-extrabold text-[#172554] text-base mb-1">
+                          Login to view your booking summary
+                        </h4>
+                        <p className="text-xs sm:text-sm text-[#7d8aa5] mb-4">
+                          Verify your mobile number and enter your details to unlock the complete
+                          booking summary and final package amount.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowLoginModal(true);
+                            setLoginStage('phone');
+                          }}
+                          className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm shadow-md cursor-pointer"
+                        >
+                          Login / Verify Mobile →
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {/* Booking Summary */}
+                        <div className="border border-[#e0e8f3] rounded-2xl p-4 bg-[#fbfcff]">
+                          <div className="flex items-center justify-between border-b border-[#e8edf5] pb-2.5 mb-2">
+                            <h4 className="font-extrabold text-[#172554] text-base">
+                              Booking Summary
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => setStep(1)}
+                              className="border border-[#cfe2dd] bg-[#f3fbf9] text-[#08796f] rounded-lg px-2.5 py-1 text-xs font-extrabold cursor-pointer"
+                            >
+                              ✎ Edit
+                            </button>
+                          </div>
+                          {(flow === 'homecook'
+                            ? [
+                                ['Customer Name', customerName],
+                                ['Mobile Number', `+91 ${mobile}`],
+                                ['Email Address', customerEmail],
+                                ['Cook Category', homeCategory],
+                                ['Gender Preference', homeGender],
+                                ['Service Duration', homeDuration],
+                                ['Food Preference', homeFood],
+                                ['Food & Accommodation', homeFacility],
+                                ['City', homeCity || 'Lucknow'],
+                                ['Complete Address', homeAddress || '—'],
+                              ]
+                            : [
+                                ['Mobile Number', `+91 ${mobile}`],
+                                ['Email Address', customerEmail],
+                                ['Restaurant / Party Name', businessName],
+                                ['Complete Address', businessAddress],
+                                ...commStaff.map((s, i) => [
+                                  `Requirement ${i + 1}`,
+                                  `${s.category} · ${s.role} · ${s.count} staff · ${s.salary}`,
+                                ]),
+                                ['Food / Stay Facility', commFacility],
+                              ]
+                          ).map(([k, v]) => (
+                            <div
+                              key={k}
+                              className="flex justify-between gap-3 py-2 border-b border-[#edf0f5] last:border-0 text-xs sm:text-[13px]"
+                            >
+                              <span className="text-[#7d8aa5]">{k}</span>
+                              <strong className="text-right text-[#172554]">{v}</strong>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Package Summary */}
+                        <div className="border border-[#e0e8f3] rounded-2xl p-4 bg-[#fbfcff]">
+                          <div className="flex items-center justify-between border-b border-[#e8edf5] pb-2.5 mb-2">
+                            <h4 className="font-extrabold text-[#172554] text-base">
+                              Package Summary
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => setStep(2)}
+                              className="border border-[#cfe2dd] bg-[#f3fbf9] text-[#08796f] rounded-lg px-2.5 py-1 text-xs font-extrabold cursor-pointer"
+                            >
+                              ✎ Edit
+                            </button>
+                          </div>
+                          {packageRows.map((r) => (
+                            <div
+                              key={r.label}
+                              className="flex justify-between gap-3 py-2 border-b border-[#edf0f5] last:border-0 text-xs sm:text-[13px]"
+                            >
+                              <span className="text-[#7d8aa5]">
+                                {r.label} × {r.qty}
+                              </span>
+                              <strong className="text-[#172554]">
+                                {formatMoney(r.qty * r.unitPrice)}
+                              </strong>
+                            </div>
+                          ))}
+                          <div className="bg-[#effaf7] border border-[#cceee5] rounded-xl p-3.5 mt-3">
+                            <span className="block text-xs font-bold text-[#52776e]">
+                              Total Service Package Value
+                            </span>
+                            <strong className="block text-2xl font-extrabold text-[#08796f] mt-0.5">
+                              {formatMoney(subtotal)}
+                            </strong>
+                          </div>
+                        </div>
+
+                        {/* Coupons */}
+                        <div className="border border-dashed border-[#8bcfc1] bg-[#f5fffc] rounded-2xl p-4">
+                          <h4 className="font-extrabold text-[#172554] text-sm">
+                            🎁 Offers &amp; Coupons
+                          </h4>
+                          <p className="text-xs text-[#7d8aa5] mt-0.5 mb-3">
+                            Apply an eligible coupon to get a discount on service charges.
+                          </p>
+                          <div className="flex gap-2">
+                            <input
+                              value={couponInput}
+                              onChange={(e) => setCouponInput(e.target.value)}
+                              placeholder="Enter coupon code"
+                              className="flex-1 min-w-0 border border-[#d8e1ee] rounded-xl px-3.5 py-2.5 text-sm font-semibold bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleApplyCoupon()}
+                              className="bg-[#078f80] text-white rounded-xl px-4 font-extrabold text-xs cursor-pointer"
+                            >
+                              Apply
+                            </button>
+                          </div>
+                          <div className="flex gap-2 flex-wrap mt-2.5">
+                            {['ZOMO10', 'ZOMO15'].map((c) => (
+                              <button
+                                key={c}
+                                type="button"
+                                onClick={() => handleApplyCoupon(c)}
+                                className="border border-[#cde8e1] bg-white text-[#08796f] rounded-full px-3 py-1 text-[11px] font-extrabold cursor-pointer"
+                              >
+                                {c} · {c === 'ZOMO10' ? '10%' : '15%'} OFF
+                              </button>
+                            ))}
+                          </div>
+                          {couponMsg && (
+                            <p className="text-xs font-bold text-[#08796f] mt-2">{couponMsg}</p>
+                          )}
+                        </div>
+
+                        {/* Payment Breakdown */}
+                        <div className="border border-[#e0e8f3] rounded-2xl p-4 bg-[#fbfcff]">
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">Service package value</span>
+                            <strong className="text-[#172554]">{formatMoney(subtotal)}</strong>
+                          </div>
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">Coupon discount</span>
+                            <strong className="text-emerald-700">
+                              − {formatMoney(discountAmount)}
+                            </strong>
+                          </div>
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">Net service charges</span>
+                            <strong className="text-[#172554]">{formatMoney(netCharges)}</strong>
+                          </div>
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">GST (18%)</span>
+                            <strong className="text-[#172554]">{formatMoney(gstAmount)}</strong>
+                          </div>
+                          <div className="flex justify-between py-2.5 text-sm font-extrabold">
+                            <span className="text-[#172554]">Net payable including GST</span>
+                            <strong className="text-[#08796f] text-base">
+                              {formatMoney(totalPayable)}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <div className="bg-[#f0f7ff] border border-[#c9ddff] text-[#31549c] rounded-xl px-4 py-3 text-xs leading-relaxed">
+                          <b>📋 Hiring Timeline:</b> Profile shortlisting will begin within 30
+                          minutes of successful package activation.
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={handleProceedPayment}
+                          className="w-full py-4 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm sm:text-base shadow-lg cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" /> Processing Booking...
+                            </>
+                          ) : (
+                            'Proceed to Booking & Payment →'
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                )}
+              </div>
+
+              {/* Bottom Sticky Nav */}
+              <div className="px-4 sm:px-7 py-3 bg-white border-t border-slate-200 flex justify-end gap-3 shrink-0">
+                {step > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
+                    className="border border-[#dce4ef] bg-white text-[#52617b] rounded-xl px-5 py-3 font-extrabold text-sm cursor-pointer"
+                  >
+                    ← Back
+                  </button>
+                )}
+                {step < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
+                    className="bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white rounded-xl px-6 py-3 font-extrabold text-sm min-w-[160px] shadow-md cursor-pointer"
+                  >
+                    Continue →
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ================= VISUAL PICKER SHEET ================= */}
+          {pickerState && (
+            <div
+              className="fixed inset-0 z-[9995] bg-[#0d162a]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setPickerState(null);
+              }}
+            >
+              <div className="w-full sm:max-w-[640px] max-h-[86vh] bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                  <h3 className="font-extrabold text-lg text-[#172554]">
+                    {pickerState.type === 'home'
+                      ? HOME_PICK_CONFIG[pickerState.field].title
+                      : pickerState.type === 'comm-facility'
+                      ? 'Select Food / Stay Facility'
+                      : pickerState.field === 'category'
+                      ? 'Select Service Category'
+                      : pickerState.field === 'role'
+                      ? 'Select Staff Role / Position'
+                      : 'Select Salary Range'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setPickerState(null)}
+                    className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold text-lg flex items-center justify-center cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div
+                  className={`p-4 overflow-y-auto grid gap-2.5 ${
+                    pickerState.type === 'home' &&
+                    HOME_PICK_CONFIG[pickerState.field].layout === 'grid'
+                      ? 'grid-cols-3'
+                      : 'grid-cols-1'
+                  }`}
+                >
+                  {pickerState.type === 'home'
+                    ? HOME_PICK_CONFIG[pickerState.field].items.map((opt) => {
+                        const selected = pickerState.tempValue === opt.value;
+                        const isGrid = HOME_PICK_CONFIG[pickerState.field].layout === 'grid';
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() =>
+                              setPickerState({ ...pickerState, tempValue: opt.value })
+                            }
+                            className={`relative border rounded-2xl p-3 text-left transition cursor-pointer ${
+                              selected
+                                ? 'border-2 border-[#078f80] bg-[#f0fbf8]'
+                                : 'border-[#dce4ef] bg-white'
+                            } ${
+                              isGrid
+                                ? 'flex flex-col items-center text-center min-h-[140px]'
+                                : 'flex items-center gap-3.5'
+                            }`}
+                          >
+                            <span
+                              className={`${
+                                isGrid ? 'w-full h-14' : 'w-14 h-14 shrink-0'
+                              } rounded-xl bg-[#eef4ff] grid place-items-center text-2xl`}
+                            >
+                              {opt.icon}
+                            </span>
+                            <div className="flex-1">
+                              <strong className="block text-sm font-extrabold text-[#172554]">
+                                {opt.value}{' '}
+                                {opt.badge && (
+                                  <span className="text-[10px] text-amber-600">{opt.badge}</span>
+                                )}
+                              </strong>
+                              {opt.priceTag && (
+                                <span className="inline-block bg-[#087d50] text-white rounded-full px-2 py-0.5 text-[10px] font-extrabold mt-1">
+                                  {opt.priceTag}
+                                </span>
+                              )}
+                              <small className="block text-[11px] text-slate-500 mt-1">
+                                {opt.desc}
+                              </small>
+                              {opt.pills && (
+                                <div className="text-[10px] text-[#08796f] font-bold mt-1.5">
+                                  {opt.pills.join(' · ')}
+                                </div>
+                              )}
+                            </div>
+                            <span
+                              className={`w-5 h-5 rounded-full shrink-0 ${
+                                isGrid ? 'absolute top-2.5 right-2.5' : ''
+                              } ${
+                                selected ? 'border-[6px] border-[#078f80]' : 'border-2 border-slate-300'
+                              }`}
+                            />
+                          </button>
+                        );
+                      })
+                    : (pickerState.type === 'comm-facility'
+                        ? FACILITY_OPTIONS
+                        : pickerState.field === 'category'
+                        ? COMMERCIAL_CATEGORIES
+                        : pickerState.field === 'role'
+                        ? COMMERCIAL_ROLES[commStaff[pickerState.index].category] || []
+                        : SALARY_RANGES
+                      ).map((val) => {
+                        const selected = pickerState.tempValue === val;
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setPickerState({ ...pickerState, tempValue: val })}
+                            className={`border rounded-xl p-3.5 text-left font-bold text-sm flex items-center justify-between cursor-pointer ${
+                              selected
+                                ? 'border-2 border-[#078f80] bg-[#f0fbf8]'
+                                : 'border-[#dce4ef] bg-white'
+                            }`}
+                          >
+                            <span>{val}</span>
+                            <span
+                              className={`w-5 h-5 rounded-full ${
+                                selected ? 'border-[6px] border-[#078f80]' : 'border-2 border-slate-300'
+                              }`}
+                            />
+                          </button>
+                        );
+                      })}
+                </div>
+
+                <div className="p-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (pickerState.type === 'home') {
+                        const v = pickerState.tempValue;
+                        if (pickerState.field === 'category') setHomeCategory(v);
+                        if (pickerState.field === 'gender') setHomeGender(v);
+                        if (pickerState.field === 'duration') setHomeDuration(v);
+                        if (pickerState.field === 'food') setHomeFood(v);
+                        if (pickerState.field === 'facility') setHomeFacility(v);
+                      } else if (pickerState.type === 'comm-facility') {
+                        setCommFacility(pickerState.tempValue);
+                      } else {
+                        const { index, field, tempValue } = pickerState;
+                        setCommStaff((prev) =>
+                          prev.map((item, i) => {
+                            if (i !== index) return item;
+                            if (field === 'category') {
+                              return {
+                                ...item,
+                                category: tempValue,
+                                role: COMMERCIAL_ROLES[tempValue]?.[0] || item.role,
+                              };
+                            }
+                            return { ...item, [field]: tempValue };
+                          })
+                        );
+                      }
+                      setPickerState(null);
+                    }}
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer"
+                  >
+                    ✓ &nbsp; Apply Selection
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= LOGIN / OTP MODAL ================= */}
+          {showLoginModal && (
+            <div className="fixed inset-0 z-[9996] bg-[#0d162a]/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="w-full max-w-[440px] bg-white rounded-3xl p-6 shadow-2xl">
+                <h3 className="text-xl font-extrabold text-[#172554] mb-1">Login to Continue</h3>
+                <p className="text-xs sm:text-sm text-[#7d8aa5] mb-4">
+                  Verify your mobile number and enter your details to unlock the booking summary.
+                </p>
+
+                {loginStage === 'phone' && (
+                  <div className="space-y-3">
+                    <label className="block text-xs font-extrabold text-[#31415f]">
+                      Mobile Number
+                    </label>
+                    <input
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      maxLength={10}
+                      inputMode="numeric"
+                      placeholder="10-digit mobile number"
+                      className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-bold"
+                    />
+                    <button
+                      type="button"
+                      disabled={otpLoading}
+                      onClick={handleSendOtp}
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer disabled:opacity-60"
+                    >
+                      {otpLoading ? 'Sending OTP...' : 'Send OTP'}
+                    </button>
+                  </div>
+                )}
+
+                {loginStage === 'otp' && (
+                  <div className="space-y-3">
+                    <label className="block text-xs font-extrabold text-[#31415f]">Enter OTP</label>
+                    <input
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value)}
+                      maxLength={6}
+                      inputMode="numeric"
+                      placeholder="••••••"
+                      className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-lg font-bold tracking-[6px] text-center"
+                    />
+                    <button
+                      type="button"
+                      disabled={otpLoading}
+                      onClick={handleVerifyOtp}
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer disabled:opacity-60"
+                    >
+                      {otpLoading ? 'Verifying...' : 'Verify Mobile Number'}
+                    </button>
+                  </div>
+                )}
+
+                {loginStage === 'details' && (
+                  <div className="space-y-3">
+                    {flow === 'homecook' ? (
+                      <div>
+                        <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                          Your Full Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold"
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                            Restaurant Name / Party Name <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            value={businessName}
+                            onChange={(e) => setBusinessName(e.target.value)}
+                            placeholder="Enter restaurant, hotel, cafe or party name"
+                            className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                            Complete Address <span className="text-red-500">*</span>
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              value={businessAddress}
+                              onChange={(e) => setBusinessAddress(e.target.value)}
+                              placeholder="Enter complete venue address"
+                              className="flex-1 min-w-0 border border-[#d8e1ee] rounded-xl px-3.5 py-3 text-sm font-semibold"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleUseMyLocation('commercial')}
+                              className="border border-[#cfe2dd] bg-[#f5fffc] text-[#08796f] rounded-xl px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                            >
+                              ⌖ Use Location
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    <div>
+                      <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                        Email Address <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="email"
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        placeholder="Enter email for booking confirmation"
+                        className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveDetails}
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer"
+                    >
+                      Continue to Booking Summary
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowLoginModal(false)}
+                  className="w-full mt-2.5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <BookingSuccessModal
+        isOpen={Boolean(successData)}
+        data={successData}
+        onClose={() => {
+          setSuccessData(null);
+          onClose();
+        }}
+      />
+    </>
+  );
+}
