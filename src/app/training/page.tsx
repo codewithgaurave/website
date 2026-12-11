@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Swal from 'sweetalert2';
 import {
   GraduationCap,
   ChefHat,
@@ -141,12 +142,19 @@ export default function TrainingPage() {
       });
       const data = await res.json();
       if (data.success) {
+        const submittedName = name.trim();
         setStatus('success');
         setName('');
         setPhone('');
         setPhoneVerified(false);
         setCity('');
         setNotes('');
+        Swal.fire({
+          icon: 'success',
+          title: 'Training Enquiry Received!',
+          text: `Thank you ${submittedName}. Our culinary training counsellor will contact you shortly.`,
+          confirmButtonColor: '#2563eb'
+        });
       } else {
         setStatus('error');
         setErrorMsg(data.message || 'Failed to submit enquiry.');

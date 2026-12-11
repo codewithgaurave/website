@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Swal from "sweetalert2";
 import {
   ArrowRight,
   Check,
@@ -564,7 +565,15 @@ export default function ProjectsPage() {
       if (projectOk) {
         loadLiveProjects().catch(() => {});
       }
+      const submittedBusiness = listingBusinessName.trim();
       setListingSuccess(true);
+      setListingOpen(false);
+      Swal.fire({
+        icon: "success",
+        title: "Project Listing Received!",
+        text: `Thank you! Your project "${submittedBusiness}" has been submitted. Our team will contact you shortly.`,
+        confirmButtonColor: "#2563eb",
+      });
       setListingContactName("");
       setListingState("");
       setListingCity("");
@@ -614,7 +623,15 @@ export default function ProjectsPage() {
         }),
       });
       if (!res.ok) throw new Error("Failed to submit enquiry");
+      const submittedName = enquiryName.trim();
       setEnquirySuccess(true);
+      setEnquiryOpen(false);
+      Swal.fire({
+        icon: "success",
+        title: "Staff Enquiry Received!",
+        text: `Thank you ${submittedName}. Our recruitment team will contact you shortly.`,
+        confirmButtonColor: "#2563eb",
+      });
     } catch {
       showToast("Unable to submit enquiry right now. Please try again.");
     } finally {

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Swal from "sweetalert2";
 import { ArrowRight, Check, ChevronDown, Search, X } from "lucide-react";
 import OtpPhoneField from "@/components/forms/OtpPhoneField";
 import HotelStaffHiringModal, {
@@ -334,6 +335,12 @@ export default function PricingPage() {
         type: "success",
         message:
           "Thank you! Your hiring package enquiry has been received. Our team will contact you shortly.",
+      });
+      Swal.fire({
+        icon: "success",
+        title: "Package Enquiry Received!",
+        text: `Thank you ${name.trim()}. Our staffing team will call you shortly with verified options.`,
+        confirmButtonColor: "#2563eb",
       });
       setName("");
       setCity("");

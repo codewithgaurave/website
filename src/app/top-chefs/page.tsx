@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
+import Swal from 'sweetalert2';
 import {
   Search,
   SlidersHorizontal,
@@ -645,11 +646,18 @@ export default function TopChefsPage() {
       });
       const data = await res.json();
       if (data.success) {
+        const submittedName = enquiryName.trim();
+        const targetName = enquiryTarget.name;
         setEnquiryTarget(null);
         setEnquiryName('');
         setEnquiryMobile('');
         setEnquiryRequirement('');
-        showToast('Enquiry submitted! Our team will contact you shortly.');
+        Swal.fire({
+          icon: 'success',
+          title: 'Profile Enquiry Submitted!',
+          text: `Thank you ${submittedName}. Our team will coordinate with ${targetName} and contact you shortly.`,
+          confirmButtonColor: '#2563eb'
+        });
       } else {
         showToast(data.message || 'Failed to submit enquiry.');
       }
@@ -683,6 +691,12 @@ export default function TopChefsPage() {
       });
       setReportRefCode(refCode);
       setReportStep('success');
+      Swal.fire({
+        icon: 'success',
+        title: 'Profile Report Submitted!',
+        text: `Your report (${refCode}) has been received. Our trust & safety team will review it shortly.`,
+        confirmButtonColor: '#2563eb'
+      });
     } catch {
       showToast('Could not submit report. Please try again.');
     } finally {

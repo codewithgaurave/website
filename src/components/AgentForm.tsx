@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import Swal from 'sweetalert2';
 import {
   Send,
   CheckCircle2,
@@ -94,6 +95,7 @@ export default function AgentForm() {
 
       const data = await response.json();
       if (data.success) {
+        const submittedName = name.trim();
         setStatus('success');
         setName('');
         setPhone('');
@@ -101,6 +103,12 @@ export default function AgentForm() {
         setAddress('');
         setProfession('');
         setAgreed(false);
+        Swal.fire({
+          icon: 'success',
+          title: 'Application Submitted!',
+          text: `Thank you ${submittedName}. Our partnership team will reach out to you shortly.`,
+          confirmButtonColor: '#2563eb'
+        });
       } else {
         setStatus('error');
         setErrorMessage(data.message || 'Failed to submit application.');

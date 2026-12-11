@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
+import Swal from 'sweetalert2';
 import {
   MapPin,
   Mail,
@@ -107,12 +108,19 @@ export default function ContactPage() {
 
       const data = await response.json();
       if (data.success) {
+        const submittedName = name.trim();
         setStatus('success');
         setName('');
         setPhone('');
         setPhoneVerified(false);
         setQueryCategory('');
         setNotes('');
+        Swal.fire({
+          icon: 'success',
+          title: 'Enquiry Submitted!',
+          text: `Thank you ${submittedName}. Our team will get back to you shortly.`,
+          confirmButtonColor: '#2563eb'
+        });
       } else {
         setStatus('error');
         setErrorMessage(data.message || 'Failed to submit query.');

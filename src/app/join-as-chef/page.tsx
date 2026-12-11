@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Swal from 'sweetalert2';
 import {
   ChefHat,
   Utensils,
@@ -79,12 +80,19 @@ export default function JoinAsChefPage() {
       });
       const data = await res.json();
       if (data.success) {
+        const submittedName = name.trim();
         setStatus('success');
         setName('');
         setPhone('');
         setPhoneVerified(false);
         setCity('');
         setExpectedSalary('');
+        Swal.fire({
+          icon: 'success',
+          title: 'Registration Submitted!',
+          text: `Thank you ${submittedName}. Our HR team will review your profile and reach out to you soon.`,
+          confirmButtonColor: '#2563eb'
+        });
       } else {
         setStatus('error');
         setErrorMsg(data.message || 'Could not submit registration.');

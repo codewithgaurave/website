@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Swal from 'sweetalert2';
 import {
   Trash2,
   ShieldAlert,
@@ -81,6 +82,7 @@ export default function DeleteAccountPage() {
       });
       const data = await res.json();
       if (data.success) {
+        const submittedName = name.trim();
         setStatus('success');
         setName('');
         setPhone('');
@@ -88,6 +90,12 @@ export default function DeleteAccountPage() {
         setEmail('');
         setReason('');
         setConfirmed(false);
+        Swal.fire({
+          icon: 'success',
+          title: 'Account Deletion Request Received!',
+          text: `Thank you ${submittedName}. Our support team will verify and process your request within 7 business days.`,
+          confirmButtonColor: '#2563eb'
+        });
       } else {
         setStatus('error');
         setErrorMsg(data.message || 'Could not submit request.');

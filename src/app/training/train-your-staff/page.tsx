@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Swal from 'sweetalert2';
 import {
   Building2,
   ChefHat,
@@ -80,12 +81,19 @@ export default function TrainYourStaffPage() {
       });
       const data = await res.json();
       if (data.success) {
+        const submittedName = name.trim();
         setStatus('success');
         setName('');
         setOutletName('');
         setPhone('');
         setPhoneVerified(false);
         setNotes('');
+        Swal.fire({
+          icon: 'success',
+          title: 'Staff Training Enquiry Received!',
+          text: `Thank you ${submittedName}. Our corporate training team will reach out to you shortly.`,
+          confirmButtonColor: '#2563eb'
+        });
       } else {
         setStatus('error');
         setErrorMsg(data.message || 'Failed to submit enquiry.');
