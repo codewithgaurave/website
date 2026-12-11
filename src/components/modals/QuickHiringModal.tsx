@@ -1480,13 +1480,32 @@ export default function QuickHiringModal({
                               </strong>
                             </div>
                           ))}
-                          <div className="bg-[#effaf7] border border-[#cceee5] rounded-xl p-3.5 mt-3">
-                            <span className="block text-xs font-bold text-[#52776e]">
-                              Total Service Charge{' '}
-                              {flow === 'commercial' ? `(for ${staffMultiplier} Staff)` : ''}
-                            </span>
-                            <strong className="block text-2xl font-extrabold text-[#08796f] mt-0.5">
-                              {formatMoney(subtotal)}
+                        </div>
+
+                        {/* Payment Breakdown */}
+                        <div className="border border-[#e0e8f3] rounded-2xl p-4 bg-[#fbfcff]">
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">Service package value</span>
+                            <strong className="text-[#172554]">{formatMoney(subtotal)}</strong>
+                          </div>
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">Coupon discount</span>
+                            <strong className="text-emerald-700">
+                              − {formatMoney(discountAmount)}
+                            </strong>
+                          </div>
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">Net service charges</span>
+                            <strong className="text-[#172554]">{formatMoney(netCharges)}</strong>
+                          </div>
+                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
+                            <span className="text-[#7d8aa5]">GST (18%)</span>
+                            <strong className="text-[#172554]">{formatMoney(gstAmount)}</strong>
+                          </div>
+                          <div className="flex justify-between py-2.5 text-sm font-extrabold">
+                            <span className="text-[#172554]">Net payable including GST</span>
+                            <strong className="text-[#08796f] text-base">
+                              {formatMoney(totalPayable)}
                             </strong>
                           </div>
                         </div>
@@ -1529,34 +1548,6 @@ export default function QuickHiringModal({
                           {couponMsg && (
                             <p className="text-xs font-bold text-[#08796f] mt-2">{couponMsg}</p>
                           )}
-                        </div>
-
-                        {/* Payment Breakdown */}
-                        <div className="border border-[#e0e8f3] rounded-2xl p-4 bg-[#fbfcff]">
-                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
-                            <span className="text-[#7d8aa5]">Service package value</span>
-                            <strong className="text-[#172554]">{formatMoney(subtotal)}</strong>
-                          </div>
-                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
-                            <span className="text-[#7d8aa5]">Coupon discount</span>
-                            <strong className="text-emerald-700">
-                              − {formatMoney(discountAmount)}
-                            </strong>
-                          </div>
-                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
-                            <span className="text-[#7d8aa5]">Net service charges</span>
-                            <strong className="text-[#172554]">{formatMoney(netCharges)}</strong>
-                          </div>
-                          <div className="flex justify-between py-2 border-b border-[#edf0f5] text-xs sm:text-[13px]">
-                            <span className="text-[#7d8aa5]">GST (18%)</span>
-                            <strong className="text-[#172554]">{formatMoney(gstAmount)}</strong>
-                          </div>
-                          <div className="flex justify-between py-2.5 text-sm font-extrabold">
-                            <span className="text-[#172554]">Net payable including GST</span>
-                            <strong className="text-[#08796f] text-base">
-                              {formatMoney(totalPayable)}
-                            </strong>
-                          </div>
                         </div>
 
                         <div className="bg-[#f0f7ff] border border-[#c9ddff] text-[#31549c] rounded-xl px-4 py-3 text-xs leading-relaxed">
