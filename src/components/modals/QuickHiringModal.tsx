@@ -15,6 +15,7 @@ import {
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import { notifyHiringAdmin } from '@/lib/notifyHiring';
+import { INDIA_STATES_AND_DISTRICTS } from '@/lib/indiaData';
 import BookingSuccessModal, { BookingSuccessData } from './BookingSuccessModal';
 
 interface QuickHiringModalProps {
@@ -205,13 +206,15 @@ const HOME_PICK_CONFIG: Record<
   },
 };
 
-const LOCATION_SAMPLES = [
+const ALL_INDIAN_CITIES: Array<{ city: string; state: string }> = Object.entries(
+  INDIA_STATES_AND_DISTRICTS
+).flatMap(([state, cities]) => cities.map((city) => ({ city, state })));
+
+const POPULAR_FALLBACK_ADDRESSES = [
   { city: 'Lucknow', address: 'Gomti Nagar, Lucknow, Uttar Pradesh, India', label: 'Gomti Nagar, Lucknow' },
-  { city: 'Lucknow', address: 'Indira Nagar, Lucknow, Uttar Pradesh, India', label: 'Indira Nagar, Lucknow' },
-  { city: 'Lucknow', address: 'Hazratganj, Lucknow, Uttar Pradesh, India', label: 'Hazratganj, Lucknow' },
   { city: 'Noida', address: 'Sector 18, Noida, Uttar Pradesh, India', label: 'Sector 18, Noida' },
-  { city: 'Delhi', address: 'Connaught Place, New Delhi, India', label: 'Connaught Place, New Delhi' },
-  { city: 'Gurgaon', address: 'DLF Phase 3, Gurugram, Haryana, India', label: 'DLF Phase 3, Gurugram' },
+  { city: 'New Delhi', address: 'Connaught Place, New Delhi, Delhi, India', label: 'Connaught Place, New Delhi' },
+  { city: 'Gurugram', address: 'DLF Phase 3, Gurugram, Haryana, India', label: 'DLF Phase 3, Gurugram' },
   { city: 'Mumbai', address: 'Andheri West, Mumbai, Maharashtra, India', label: 'Andheri West, Mumbai' },
   { city: 'Bengaluru', address: 'Indiranagar, Bengaluru, Karnataka, India', label: 'Indiranagar, Bengaluru' },
 ];
@@ -241,6 +244,10 @@ export default function QuickHiringModal({
   const [homeAddress, setHomeAddress] = useState('');
   const [showCitySug, setShowCitySug] = useState(false);
   const [showAddrSug, setShowAddrSug] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [liveAddressResults, setLiveAddressResults] = useState<
+    Array<{ city: string; address: string; label: string }>
+  >([]);
 
   // Commercial State
   const [commStaff, setCommStaff] = useState<CommercialStaffReq[]>([
@@ -433,42 +440,101 @@ export default function QuickHiringModal({
     setShowLoginModal(false);
   };
 
-  const handleUseMyLocation = (target: 'home' | 'commercial') => {
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          try {
-            const res = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`
-            );
-            const data = await res.json();
-            const cityVal =
-              data.address?.city || data.address?.town || data.address?.state_district || 'Lucknow';
-            const addrVal = data.display_name || `${cityVal}, India`;
-            if (target === 'home') {
-              setHomeCity(cityVal);
-              setHomeAddress(addrVal);
-            } else {
-              setBusinessAddress(addrVal);
-            }
-          } catch {
-            if (target === 'home') {
-              setHomeCity('Lucknow');
-              setHomeAddress('Gomti Nagar, Lucknow, Uttar Pradesh, India');
-            }
-          }
-        },
-        () => {
-          if (target === 'home') {
-            setHomeCity('Lucknow');
-            setHomeAddress('Gomti Nagar, Lucknow, Uttar Pradesh, India');
-          }
-        }
-      );
-    } else if (target === 'home') {
-      setHomeCity('Lucknow');
-      setHomeAddress('Gomti Nagar, Lucknow, Uttar Pradesh, India');
+  useEffect(() => {
+    const q = homeAddress.trim();
+    if (q.length < 3) {
+      setLiveAddressResults([]);
+      return;
     }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const query = homeCity.trim() ? `${q}, ${homeCity.trim()}, India` : `${q}, India`;
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&addressdetails=1&q=${encodeURIComponent(
+            query
+          )}`,
+          { signal: controller.signal }
+        );
+        const list = await res.json();
+        if (Array.isArray(list)) {
+          setLiveAddressResults(
+            list.map((item: any) => ({
+              city:
+                item.address?.city ||
+                item.address?.town ||
+                item.address?.village ||
+                item.address?.state_district ||
+                homeCity.trim() ||
+                '',
+              address: item.display_name || q,
+              label:
+                [item.address?.suburb || item.address?.neighbourhood || item.name, item.address?.city || item.address?.town || item.address?.state_district]
+                  .filter(Boolean)
+                  .join(', ') || item.display_name,
+            }))
+          );
+        }
+      } catch {
+        // ignore abort/network error
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [homeAddress, homeCity]);
+
+  const handleUseMyLocation = (target: 'home' | 'commercial') => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      Swal.fire({
+        icon: 'info',
+        title: 'Location Not Supported',
+        text: 'Please type your city and complete address manually.',
+      });
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`
+          );
+          const data = await res.json();
+          const cityVal =
+            data.address?.city ||
+            data.address?.town ||
+            data.address?.village ||
+            data.address?.state_district ||
+            '';
+          const addrVal = data.display_name || cityVal;
+          if (target === 'home') {
+            if (cityVal) setHomeCity(cityVal);
+            if (addrVal) setHomeAddress(addrVal);
+          } else {
+            if (addrVal) setBusinessAddress(addrVal);
+          }
+        } catch {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Location Lookup Failed',
+            text: 'Could not fetch address from GPS. Please enter your address manually.',
+          });
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => {
+        setLocating(false);
+        Swal.fire({
+          icon: 'info',
+          title: 'Location Permission Denied',
+          text: 'Please allow location access or type your city and address manually.',
+        });
+      },
+      { timeout: 10000 }
+    );
   };
 
   const handleProceedPayment = async () => {
@@ -627,15 +693,22 @@ export default function QuickHiringModal({
     }
   };
 
-  const filteredCitySuggestions = LOCATION_SAMPLES.filter(
-    (x) => !homeCity.trim() || x.city.toLowerCase().includes(homeCity.trim().toLowerCase())
-  ).slice(0, 4);
+  const filteredCitySuggestions = ALL_INDIAN_CITIES.filter((x) => {
+    const q = homeCity.trim().toLowerCase();
+    if (!q) {
+      return ['Lucknow', 'New Delhi', 'Noida', 'Gurugram', 'Mumbai', 'Bengaluru', 'Jaipur', 'Pune'].includes(x.city);
+    }
+    return x.city.toLowerCase().includes(q) || x.state.toLowerCase().includes(q);
+  }).slice(0, 8);
 
-  const filteredAddrSuggestions = LOCATION_SAMPLES.filter(
-    (x) =>
-      !homeAddress.trim() ||
-      (x.address + ' ' + x.label).toLowerCase().includes(homeAddress.trim().toLowerCase())
-  ).slice(0, 4);
+  const filteredAddrSuggestions =
+    liveAddressResults.length > 0
+      ? liveAddressResults
+      : POPULAR_FALLBACK_ADDRESSES.filter(
+          (x) =>
+            !homeAddress.trim() ||
+            (x.address + ' ' + x.label).toLowerCase().includes(homeAddress.trim().toLowerCase())
+        ).slice(0, 4);
 
   return (
     <>
@@ -884,21 +957,20 @@ export default function QuickHiringModal({
                           className="w-full min-h-[50px] border border-[#d8e1ee] rounded-[14px] px-4 py-3 text-sm font-semibold text-[#1f2d49] outline-none focus:border-[#5277ff]"
                         />
                         {showCitySug && filteredCitySuggestions.length > 0 && (
-                          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-[#dce4f0] rounded-xl shadow-lg p-1.5">
+                          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-[#dce4f0] rounded-xl shadow-lg p-1.5 max-h-56 overflow-y-auto">
                             {filteredCitySuggestions.map((s) => (
                               <button
-                                key={s.address}
+                                key={`${s.city}-${s.state}`}
                                 type="button"
                                 onMouseDown={() => {
                                   setHomeCity(s.city);
-                                  if (!homeAddress) setHomeAddress(s.address);
                                   setShowCitySug(false);
                                 }}
                                 className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#f0fbf8] text-xs font-semibold text-[#263653]"
                               >
                                 📍 {s.city}
                                 <span className="block text-[11px] text-slate-400 font-normal">
-                                  {s.address}
+                                  {s.state}
                                 </span>
                               </button>
                             ))}
@@ -925,20 +997,21 @@ export default function QuickHiringModal({
                           />
                           <button
                             type="button"
+                            disabled={locating}
                             onClick={() => handleUseMyLocation('home')}
-                            className="border border-[#cbd9ea] bg-[#f7fbff] hover:bg-[#eaf3ff] text-[#24518c] rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                            className="border border-[#cbd9ea] bg-[#f7fbff] hover:bg-[#eaf3ff] text-[#24518c] rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap cursor-pointer disabled:opacity-60"
                           >
-                            ◎ Use my location
+                            {locating ? '◎ Locating...' : '◎ Use my location'}
                           </button>
                         </div>
                         {showAddrSug && filteredAddrSuggestions.length > 0 && (
-                          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-[#dce4f0] rounded-xl shadow-lg p-1.5">
-                            {filteredAddrSuggestions.map((s) => (
+                          <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-[#dce4f0] rounded-xl shadow-lg p-1.5 max-h-56 overflow-y-auto">
+                            {filteredAddrSuggestions.map((s, idx) => (
                               <button
-                                key={s.address}
+                                key={`${s.address}-${idx}`}
                                 type="button"
                                 onMouseDown={() => {
-                                  setHomeCity(s.city);
+                                  if (s.city) setHomeCity(s.city);
                                   setHomeAddress(s.address);
                                   setShowAddrSug(false);
                                 }}
@@ -1589,7 +1662,19 @@ export default function QuickHiringModal({
                 {step < 3 && (
                   <button
                     type="button"
-                    onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
+                    onClick={() => {
+                      if (flow === 'homecook' && step === 1) {
+                        if (!homeCity.trim()) {
+                          Swal.fire({ icon: 'warning', title: 'City Required', text: 'Please enter or select your City.' });
+                          return;
+                        }
+                        if (!homeAddress.trim()) {
+                          Swal.fire({ icon: 'warning', title: 'Address Required', text: 'Please enter your Complete Address.' });
+                          return;
+                        }
+                      }
+                      setStep((s) => (s === 1 ? 2 : 3));
+                    }}
                     className="bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white rounded-xl px-6 py-3 font-extrabold text-sm min-w-[160px] shadow-md cursor-pointer"
                   >
                     Continue →
