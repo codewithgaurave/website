@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { sendAdminNotificationEmail, sendCustomerEmail } from '@/lib/mailer';
 
 function esc(value: unknown): string {
@@ -376,11 +376,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const results = await Promise.allSettled(emailTasks);
-    results.forEach((res, idx) => {
-      if (res.status === 'rejected') {
-        console.error(idx === 0 ? 'Admin email failed:' : 'Customer confirmation email failed:', res.reason);
-      }
+    after(async () => {
+      const results = await Promise.allSettled(emailTasks);
+      results.forEach((res, idx) => {
+        if (res.status === 'rejected') {
+          console.error(idx === 0 ? 'Admin email failed:' : 'Customer confirmation email failed:', res.reason);
+        }
+      });
     });
 
     return NextResponse.json({
