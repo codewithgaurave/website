@@ -1887,6 +1887,12 @@ export default function QuickHiringModal({
 
                 {loginStage === 'otp' && (
                   <div className="space-y-3">
+                    <div className="bg-[#f0faf5] border border-[#cceee0] text-[#08796f] rounded-xl px-3.5 py-2.5 text-xs font-bold">
+                      We have sent a 6-digit OTP to{' '}
+                      <span className="font-extrabold">
+                        +91 {mobile.trim().slice(0, 3)}*****{mobile.trim().slice(-2)}
+                      </span>
+                    </div>
                     <label className="block text-xs font-extrabold text-[#31415f]">Enter OTP</label>
                     <input
                       value={otp}
