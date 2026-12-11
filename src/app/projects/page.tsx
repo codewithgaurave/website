@@ -507,51 +507,63 @@ export default function ProjectsPage() {
 
     setListingSubmitting(true);
     try {
-      const projectRes = await fetch(`${getApiBaseUrl()}/api/projects`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: listingBusinessName.trim(),
-          type: listingPropertyType,
-          contactName: listingContactName.trim(),
-          contactNo: listingMobile.trim(),
-          state: listingState,
-          city: listingCity.trim(),
-          req: listingReqs,
-          opening: listingOpeningDate,
-          capacity: listingSeating,
-          cuisine: listingCuisines,
-          status: "Upcoming",
-          description: listingAdditional.trim(),
-          source: "website",
+      const [projectResult, contactResult] = await Promise.allSettled([
+        fetch(`${getApiBaseUrl()}/api/projects`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: listingBusinessName.trim(),
+            type: listingPropertyType,
+            contactName: listingContactName.trim(),
+            contactNo: listingMobile.trim(),
+            state: listingState,
+            city: listingCity.trim(),
+            req: listingReqs,
+            opening: listingOpeningDate,
+            capacity: listingSeating,
+            cuisine: listingCuisines,
+            status: "Upcoming",
+            description: listingAdditional.trim(),
+            source: "website",
+          }),
         }),
-      });
-
-      // Also send admin email / lead backup non-blocking
-      fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: listingContactName.trim(),
-          phone: listingMobile.trim(),
-          city: `${listingCity.trim()}, ${listingState}`,
-          subject: `New Project Listing - ${listingBusinessName.trim()} (${listingPropertyType})`,
-          message: [
-            `Business / Project: ${listingBusinessName.trim()}`,
-            `Property Type: ${listingPropertyType}`,
-            `Seating Capacity: ${listingSeating}`,
-            `Requirements: ${listingReqs.join(", ")}`,
-            `Cuisines: ${listingCuisines.join(", ")}`,
-            `Expected Opening: ${listingOpeningDate}`,
-            listingAdditional.trim() ? `Additional Details: ${listingAdditional.trim()}` : null,
-          ]
-            .filter(Boolean)
-            .join("\n"),
+        fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: listingContactName.trim(),
+            phone: listingMobile.trim(),
+            sourceType: "List Project Form",
+            sourceUrl: "/projects",
+            city: `${listingCity.trim()}, ${listingState}`,
+            queryCategory: "Project Listing",
+            message: [
+              `Business / Project: ${listingBusinessName.trim()}`,
+              `Property Type: ${listingPropertyType}`,
+              `Seating Capacity: ${listingSeating}`,
+              `Requirements: ${listingReqs.join(", ")}`,
+              `Cuisines: ${listingCuisines.join(", ")}`,
+              `Expected Opening: ${listingOpeningDate}`,
+              listingAdditional.trim() ? `Additional Details: ${listingAdditional.trim()}` : null,
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          }),
         }),
-      }).catch(() => {});
+      ]);
 
-      if (!projectRes.ok) throw new Error("Failed to submit project");
-      await loadLiveProjects();
+      const projectOk =
+        projectResult.status === "fulfilled" && projectResult.value.ok;
+      const contactOk =
+        contactResult.status === "fulfilled" && contactResult.value.ok;
+
+      if (!projectOk && !contactOk) {
+        throw new Error("Failed to submit project");
+      }
+
+      if (projectOk) {
+        loadLiveProjects().catch(() => {});
+      }
       setListingSuccess(true);
       setListingContactName("");
       setListingState("");
