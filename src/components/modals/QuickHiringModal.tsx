@@ -274,6 +274,7 @@ export default function QuickHiringModal({
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [businessName, setBusinessName] = useState('');
+  const [businessCity, setBusinessCity] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [isLogged, setIsLogged] = useState(false);
 
@@ -427,6 +428,10 @@ export default function QuickHiringModal({
         Swal.fire({ icon: 'warning', title: 'Name Required', text: 'Please enter restaurant or party name.' });
         return;
       }
+      if (!businessCity.trim()) {
+        Swal.fire({ icon: 'warning', title: 'City Required', text: 'Please enter your city.' });
+        return;
+      }
       if (!businessAddress.trim()) {
         Swal.fire({ icon: 'warning', title: 'Address Required', text: 'Please enter the complete venue address.' });
         return;
@@ -513,6 +518,7 @@ export default function QuickHiringModal({
             if (cityVal) setHomeCity(cityVal);
             if (addrVal) setHomeAddress(addrVal);
           } else {
+            if (cityVal) setBusinessCity(cityVal);
             if (addrVal) setBusinessAddress(addrVal);
           }
         } catch {
@@ -578,11 +584,11 @@ export default function QuickHiringModal({
       contactPhone: cleanPhone,
       email: customerEmail.trim(),
       contactEmail: customerEmail.trim(),
-      city: isHome ? homeCity.trim() || 'Lucknow' : '',
+      city: isHome ? homeCity.trim() : businessCity.trim(),
       address: isHome ? homeAddress.trim() : businessAddress.trim(),
       location: isHome
         ? `${homeAddress.trim()}, ${homeCity.trim()}`
-        : businessAddress.trim(),
+        : `${businessAddress.trim()}, ${businessCity.trim()}`,
       outletName: isHome ? 'Home / Residence' : businessName.trim(),
       appliedCoupon,
       staffRequirements,
@@ -1937,6 +1943,17 @@ export default function QuickHiringModal({
                             value={businessName}
                             onChange={(e) => setBusinessName(e.target.value)}
                             placeholder="Enter restaurant, hotel, cafe or party name"
+                            className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                            City <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            value={businessCity}
+                            onChange={(e) => setBusinessCity(e.target.value)}
+                            placeholder="Enter city (e.g. Lucknow, Delhi, Mumbai)"
                             className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold"
                           />
                         </div>
