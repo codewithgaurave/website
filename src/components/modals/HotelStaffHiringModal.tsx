@@ -582,6 +582,13 @@ export default function HotelStaffHiringModal({
     Array<{ _id?: string; code: string; title?: string; subtitle?: string; offerType?: string; discountValue?: number; minOrderValue?: number }>
   >([]);
   const [partyCouponLoading, setPartyCouponLoading] = useState(false);
+  const [dynDailyRolesList, setDynDailyRolesList] = useState<DailyRoleDef[]>(dailyRolesList);
+  const [dynDailyOffers, setDynDailyOffers] = useState<
+    Array<{ _id?: string; code: string; title?: string; subtitle?: string; offerType?: string; discountValue?: number; minOrderValue?: number }>
+  >([]);
+  const [dailyCouponLoading, setDailyCouponLoading] = useState(false);
+  const [dynDailyGstPct, setDynDailyGstPct] = useState<number>(18);
+  const [dynDailyAdvancePct, setDynDailyAdvancePct] = useState<number>(25);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -718,12 +725,35 @@ export default function HotelStaffHiringModal({
 
     loadAllMasterData();
 
-    // Fetch dynamic party add-ons & per-person rate from Admin Web Settings
+    // Fetch dynamic party add-ons, daily staff categories & rates from Admin Web Settings
     fetch(`${API_BASE}/api/settings`)
       .then((r) => r.json())
       .then((json) => {
         if (cancelled) return;
-        const pc = json?.settings?.dailyCharges?.partyCharges;
+        const dc = json?.settings?.dailyCharges;
+        if (dc) {
+          if (Number(dc.gstPercentage) > 0) setDynDailyGstPct(Number(dc.gstPercentage));
+          if (Number(dc.advancePercentage) > 0) setDynDailyAdvancePct(Number(dc.advancePercentage));
+          if (Array.isArray(dc.staffCategories) && dc.staffCategories.length > 0) {
+            const activeCats: DailyRoleDef[] = dc.staffCategories
+              .filter((c: any) => c.isActive !== false && c.label)
+              .map((c: any) => ({
+                role: String(c.label).trim(),
+                rate: Number(c.rate) || 999,
+                description: c.description ? String(c.description) : '',
+              }));
+            if (activeCats.length > 0) {
+              setDynDailyRolesList(activeCats);
+              setDailyStaffList((prev) =>
+                prev.map((item) => {
+                  const found = activeCats.find((c) => c.role === item.role);
+                  return found ? { ...item, ratePerDay: found.rate } : item;
+                })
+              );
+            }
+          }
+        }
+        const pc = dc?.partyCharges;
         if (pc) {
           if (Number(pc.perPersonCookingCharge) > 0) {
             setDynPartyPerPersonRate(Number(pc.perPersonCookingCharge));
@@ -746,13 +776,23 @@ export default function HotelStaffHiringModal({
       })
       .catch(() => {});
 
-    // Fetch dynamic active Party Offers from Admin Offers section
+    // Fetch dynamic active Party & Daily Offers from Admin Offers section
     fetch(`${API_BASE}/api/offers?activeOnly=true&platform=Website&applicableOn=Chef%20for%20Party`)
       .then((r) => r.json())
       .then((json) => {
         if (cancelled) return;
         if (json?.success && Array.isArray(json.offers)) {
           setDynPartyOffers(json.offers);
+        }
+      })
+      .catch(() => {});
+
+    fetch(`${API_BASE}/api/offers?activeOnly=true&platform=Website&applicableOn=Daily%20Basis%20Staff`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        if (json?.success && Array.isArray(json.offers)) {
+          setDynDailyOffers(json.offers);
         }
       })
       .catch(() => {});
@@ -966,25 +1006,56 @@ export default function HotelStaffHiringModal({
 
   const dailyStaffTotal = dailyStaffList.reduce((sum, item) => sum + (item.ratePerDay * item.count * item.days), 0);
   const dailyTaxable = Math.max(0, dailyStaffTotal - dailyDiscountAmount);
-  const dailyGst = Math.round(dailyTaxable * 0.18);
+  const dailyGst = Math.round(dailyTaxable * (dynDailyGstPct / 100));
   const dailyTotalAmount = dailyTaxable + dailyGst;
-  const dailyAdvancePayable = Math.round(dailyTotalAmount * 0.25);
+  const dailyAdvancePayable = Math.round(dailyTotalAmount * (dynDailyAdvancePct / 100));
 
-  const handleApplyDailyCoupon = (code: string) => {
+  const handleApplyDailyCoupon = async (code: string) => {
     const clean = code.trim().toUpperCase();
-    if (!clean) return;
-    if (clean === 'FIRST50') {
-      const disc = Math.min(500, dailyStaffTotal);
-      setDailyAppliedCoupon('FIRST50');
-      setDailyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: 'Flat ₹500 discount applied.', timer: 1800, showConfirmButton: false });
-    } else if (clean === 'ZOMO20') {
-      const disc = Math.round(dailyStaffTotal * 0.20);
-      setDailyAppliedCoupon('ZOMO20');
-      setDailyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: '20% discount applied.', timer: 1800, showConfirmButton: false });
-    } else {
-      Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: 'Please enter a valid coupon code (FIRST50 or ZOMO20).', timer: 2000, showConfirmButton: false });
+    if (!clean) {
+      Swal.fire({ icon: 'warning', title: 'Enter Coupon Code', text: 'Please enter a coupon code first.', timer: 1800, showConfirmButton: false });
+      return;
+    }
+    setDailyCouponLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/offers/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: clean,
+          orderAmount: dailyStaffTotal,
+          platform: 'Website',
+          applicableOn: 'Daily Basis Staff',
+        }),
+      });
+      const data = await res.json();
+      if (data?.success && data?.valid && data?.offer) {
+        const disc = Math.min(Number(data.offer.discountAmount) || 0, dailyStaffTotal);
+        setDailyAppliedCoupon(data.offer.code || clean);
+        setDailyCouponInput(data.offer.code || clean);
+        setDailyDiscountAmount(disc);
+        Swal.fire({
+          icon: 'success',
+          title: 'Coupon Applied!',
+          text: data.message || `₹${disc} discount applied.`,
+          timer: 2000,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Invalid Coupon',
+          text: data?.message || 'This coupon code is invalid or not applicable.',
+        });
+      }
+    } catch {
+      Swal.fire({
+        icon: 'error',
+        title: 'Verification Failed',
+        text: 'Could not verify coupon right now. Please try again.',
+      });
+    } finally {
+      setDailyCouponLoading(false);
     }
   };
 
@@ -995,7 +1066,7 @@ export default function HotelStaffHiringModal({
   };
 
   const addDailyStaffCard = () => {
-    const defaultRole = dailyRolesList[0];
+    const defaultRole = dynDailyRolesList[0] || dailyRolesList[0];
     setDailyStaffList([
       ...dailyStaffList,
       {
@@ -1028,7 +1099,7 @@ export default function HotelStaffHiringModal({
         next.days = isNaN(diffDays) ? 1 : diffDays;
       }
       if (updates.role) {
-        const matched = dailyRolesList.find(r => r.role === updates.role);
+        const matched = dynDailyRolesList.find(r => r.role === updates.role);
         if (matched) next.ratePerDay = matched.rate;
       }
       return next;
@@ -2699,7 +2770,7 @@ export default function HotelStaffHiringModal({
                   {activeTab === 'daily' && (
                     <div className="space-y-4">
                       {dailyStaffList.map((item, idx) => {
-                        const matchedRole = dailyRolesList.find(r => r.role === item.role);
+                        const matchedRole = dynDailyRolesList.find(r => r.role === item.role);
                         return (
                           <div key={item.id} className="bg-[#fbfcff] border border-[#e1e7f2] rounded-[15px] p-3.5 sm:p-4 space-y-3.5">
                             <div className="flex items-center justify-between gap-2 bg-[#111827] text-white px-3 py-2 rounded-[9px]">
@@ -2723,7 +2794,7 @@ export default function HotelStaffHiringModal({
                             {renderDropdownTrigger(
                               'Staff Role',
                               item.role,
-                              dailyRolesList.map(r => r.role),
+                              dynDailyRolesList.map(r => r.role),
                               (val) => updateDailyStaffCard(item.id, { role: val }),
                               true,
                               true,
@@ -3237,42 +3308,6 @@ export default function HotelStaffHiringModal({
                           className="w-full p-3 rounded-[11px] border border-[#dfe4ed] bg-white text-[#1d2942] font-medium text-sm focus:border-indigo-600 focus:outline-none resize-y min-h-[85px]"
                         />
                       </div>
-
-                      <div>
-                        <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
-                          Apply Promo / Coupon Code
-                        </label>
-                        {dailyAppliedCoupon ? (
-                          <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-[11px]">
-                            <div className="flex items-center gap-2">
-                              <Tag className="w-4 h-4 text-emerald-600" />
-                              <span className="text-xs font-extrabold text-emerald-900">
-                                {dailyAppliedCoupon} Applied (−₹{dailyDiscountAmount})
-                              </span>
-                            </div>
-                            <button type="button" onClick={handleRemoveDailyCoupon} className="text-xs font-bold text-rose-600 cursor-pointer">
-                              Remove
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={dailyCouponInput}
-                              onChange={(e) => setDailyCouponInput(e.target.value)}
-                              placeholder="Enter code (e.g. FIRST50)"
-                              className="flex-1 h-[44px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-xs font-bold uppercase tracking-wider text-[#1d2942] bg-white focus:outline-none focus:border-indigo-600"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleApplyDailyCoupon(dailyCouponInput)}
-                              className="px-4 h-[44px] rounded-[11px] bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs cursor-pointer"
-                            >
-                              Apply
-                            </button>
-                          </div>
-                        )}
-                      </div>
                     </>
                   )}
 
@@ -3604,30 +3639,34 @@ export default function HotelStaffHiringModal({
                     </div>
                   )}
 
-                  {/* Dynamic Apply Coupon Code (Chef for Party - synced with Admin Offers) */}
-                  {activeTab === 'party' && (
-                    <div className="p-4 rounded-[14px] border border-dashed border-purple-300 bg-purple-50/40 space-y-2.5">
+                  {/* Dynamic Apply Coupon Code (Daily Basis & Chef for Party - synced with Admin Offers) */}
+                  {(activeTab === 'party' || activeTab === 'daily') && (
+                    <div className={`p-4 rounded-[14px] border border-dashed space-y-2.5 ${activeTab === 'daily' ? 'border-indigo-300 bg-indigo-50/40' : 'border-purple-300 bg-purple-50/40'}`}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-[#172554] flex items-center gap-1.5">
-                          <Tag className="w-3.5 h-3.5 text-purple-700" />
+                          <Tag className={`w-3.5 h-3.5 ${activeTab === 'daily' ? 'text-indigo-700' : 'text-purple-700'}`} />
                           Apply Coupon Code
                         </span>
-                        {dynPartyOffers.length > 0 && (
-                          <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
-                            {dynPartyOffers.length} Offer{dynPartyOffers.length > 1 ? 's' : ''} Available
+                        {(activeTab === 'daily' ? dynDailyOffers : dynPartyOffers).length > 0 && (
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${activeTab === 'daily' ? 'text-indigo-700 bg-indigo-100' : 'text-purple-700 bg-purple-100'}`}>
+                            {(activeTab === 'daily' ? dynDailyOffers : dynPartyOffers).length} Offer{(activeTab === 'daily' ? dynDailyOffers : dynPartyOffers).length > 1 ? 's' : ''} Available
                           </span>
                         )}
                       </div>
 
-                      {partyAppliedCoupon ? (
+                      {(activeTab === 'daily' ? dailyAppliedCoupon : partyAppliedCoupon) ? (
                         <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-[11px]">
                           <div className="flex items-center gap-2">
                             <Tag className="w-4 h-4 text-emerald-600" />
                             <span className="text-xs font-extrabold text-emerald-900">
-                              {partyAppliedCoupon} Applied (−₹{partyDiscountAmount})
+                              {activeTab === 'daily' ? dailyAppliedCoupon : partyAppliedCoupon} Applied (−₹{activeTab === 'daily' ? dailyDiscountAmount : partyDiscountAmount})
                             </span>
                           </div>
-                          <button type="button" onClick={handleRemovePartyCoupon} className="text-xs font-bold text-rose-600 cursor-pointer">
+                          <button
+                            type="button"
+                            onClick={activeTab === 'daily' ? handleRemoveDailyCoupon : handleRemovePartyCoupon}
+                            className="text-xs font-bold text-rose-600 cursor-pointer"
+                          >
                             Remove
                           </button>
                         </div>
@@ -3636,31 +3675,36 @@ export default function HotelStaffHiringModal({
                           <div className="flex gap-2">
                             <input
                               type="text"
-                              value={partyCouponInput}
-                              onChange={(e) => setPartyCouponInput(e.target.value)}
+                              value={activeTab === 'daily' ? dailyCouponInput : partyCouponInput}
+                              onChange={(e) => activeTab === 'daily' ? setDailyCouponInput(e.target.value) : setPartyCouponInput(e.target.value)}
                               placeholder="Enter offer coupon code"
-                              className="flex-1 h-[42px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-xs font-bold uppercase tracking-wider text-[#1d2942] bg-white focus:outline-none focus:border-purple-600"
+                              className={`flex-1 h-[42px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-xs font-bold uppercase tracking-wider text-[#1d2942] bg-white focus:outline-none ${activeTab === 'daily' ? 'focus:border-indigo-600' : 'focus:border-purple-600'}`}
                             />
                             <button
                               type="button"
-                              disabled={partyCouponLoading}
-                              onClick={() => handleApplyPartyCoupon(partyCouponInput)}
-                              className="px-4 h-[42px] rounded-[11px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white font-bold text-xs cursor-pointer"
+                              disabled={activeTab === 'daily' ? dailyCouponLoading : partyCouponLoading}
+                              onClick={() => activeTab === 'daily' ? handleApplyDailyCoupon(dailyCouponInput) : handleApplyPartyCoupon(partyCouponInput)}
+                              className={`px-4 h-[42px] rounded-[11px] disabled:opacity-60 text-white font-bold text-xs cursor-pointer ${activeTab === 'daily' ? 'bg-indigo-700 hover:bg-indigo-800' : 'bg-purple-700 hover:bg-purple-800'}`}
                             >
-                              {partyCouponLoading ? 'Checking...' : 'Apply'}
+                              {(activeTab === 'daily' ? dailyCouponLoading : partyCouponLoading) ? 'Checking...' : 'Apply'}
                             </button>
                           </div>
-                          {dynPartyOffers.length > 0 && (
+                          {(activeTab === 'daily' ? dynDailyOffers : dynPartyOffers).length > 0 && (
                             <div className="flex flex-wrap gap-1.5 pt-0.5">
-                              {dynPartyOffers.map((off) => (
+                              {(activeTab === 'daily' ? dynDailyOffers : dynPartyOffers).map((off) => (
                                 <button
                                   key={off._id || off.code}
                                   type="button"
                                   onClick={() => {
-                                    setPartyCouponInput(off.code);
-                                    handleApplyPartyCoupon(off.code);
+                                    if (activeTab === 'daily') {
+                                      setDailyCouponInput(off.code);
+                                      handleApplyDailyCoupon(off.code);
+                                    } else {
+                                      setPartyCouponInput(off.code);
+                                      handleApplyPartyCoupon(off.code);
+                                    }
                                   }}
-                                  className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-purple-200 text-purple-800 hover:bg-purple-100 cursor-pointer"
+                                  className={`text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border cursor-pointer ${activeTab === 'daily' ? 'border-indigo-200 text-indigo-800 hover:bg-indigo-100' : 'border-purple-200 text-purple-800 hover:bg-purple-100'}`}
                                   title={off.subtitle || off.title || ''}
                                 >
                                   🏷️ {off.code}
