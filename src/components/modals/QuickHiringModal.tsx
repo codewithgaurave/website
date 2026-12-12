@@ -735,13 +735,6 @@ export default function QuickHiringModal({
         data.jobs?.[0]?.jobCode ||
         `ZOMO-QH-${Math.floor(100000 + Math.random() * 900000)}`;
 
-      notifyHiringAdmin({
-        ...requestPayload,
-        staffRequirements,
-        serviceType: isHome ? 'homecook' : 'commercial',
-        refCode,
-      });
-
       const buildSuccess = (isPaid: boolean): BookingSuccessData => ({
         serviceType: isHome ? 'Quick Hiring · Home Cook' : 'Quick Hiring · Commercial Staff',
         bookingId: refCode,
@@ -814,6 +807,13 @@ export default function QuickHiringModal({
               }
             }
             setSuccessData(buildSuccess(true));
+            notifyHiringAdmin({
+              ...requestPayload,
+              staffRequirements,
+              serviceType: isHome ? 'homecook' : 'commercial',
+              refCode,
+              paymentStatus: 'PAID',
+            });
           }
         } else {
           Swal.fire({

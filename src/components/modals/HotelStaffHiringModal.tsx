@@ -1834,12 +1834,6 @@ export default function HotelStaffHiringModal({
       }
       setGeneratedBookingId(refCode);
 
-      notifyHiringAdmin({
-        ...requestPayload,
-        serviceType: activeTab,
-        refCode,
-      });
-
       const buildSuccessPayload = (isPaid: boolean): BookingSuccessData => {
         const serviceLabelMap: Record<ServiceTabType, string> = {
           commercial: 'Hotel & Restaurant Staff Hiring',
@@ -1936,6 +1930,12 @@ export default function HotelStaffHiringModal({
             }
             setBookingSuccessData(buildSuccessPayload(true));
             setBookingSuccess(true);
+            notifyHiringAdmin({
+              ...requestPayload,
+              serviceType: activeTab,
+              refCode,
+              paymentStatus: 'PAID',
+            });
           }
         } else {
           Swal.fire({

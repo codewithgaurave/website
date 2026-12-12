@@ -285,6 +285,7 @@ export async function POST(request: Request) {
 
     const emailTrimmed = String(email || '').trim();
     const isValidCustomerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed);
+    const isPaymentConfirmed = String(body.paymentStatus || '').toUpperCase() === 'PAID';
 
     const emailTasks: Promise<unknown>[] = [
       sendAdminNotificationEmail({
@@ -294,7 +295,7 @@ export async function POST(request: Request) {
       }),
     ];
 
-    if (isValidCustomerEmail) {
+    if (isValidCustomerEmail && isPaymentConfirmed) {
       const customerHtml = `
         <div style="font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px;">
           <div style="max-w: 660px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
@@ -401,7 +402,7 @@ export async function POST(request: Request) {
         : 'Pending';
 
     let waPromise: Promise<unknown> | null = null;
-    if (phone && phone !== 'N/A') {
+    if (isPaymentConfirmed && phone && phone !== 'N/A') {
       if (isQuickHiring) {
         const plan = body.selectedPlan || {};
         const validityMonths = Number(plan.supportMonths || 1);
