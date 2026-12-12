@@ -1620,7 +1620,6 @@ export default function HotelStaffHiringModal({
           notes: cNotes.trim(),
           isUrgent: cIsUrgent,
           commercialStaffList: allCommercialStaff,
-          staffRequirements: allCommercialStaff,
           pricing: { processingFee: 299, advance: 299, total: 299 },
           source: 'web'
         };
@@ -1668,7 +1667,10 @@ export default function HotelStaffHiringModal({
           joiningType: dJoining,
           allowedLeave: dLeave,
           notes: dNotes.trim(),
-          staffRequirements: allDomesticStaff,
+          domesticStaffList: allDomesticStaff,
+          salaryRange: primary.cookPreference.includes('₹')
+            ? `${primary.cookPreference.split('@')[1]?.trim() || '₹15,000 - ₹25,000'}/month`
+            : '₹15,000 - ₹25,000/month',
           pricing: { processingFee: 299, advance: 299, total: 299 },
           source: 'web'
         };
@@ -1851,10 +1853,15 @@ export default function HotelStaffHiringModal({
         const gstAmt = Number(pricingObj.gst || 0);
         const subAmt = Number(pricingObj.staffCharges || pricingObj.processingFee || 0);
         const discountAmt = Number(pricingObj.discount || 0);
-        const reqSummary = Array.isArray(requestPayload.staffRequirements)
+        const staffArr = Array.isArray(requestPayload.staffRequirements)
           ? (requestPayload.staffRequirements as Array<Record<string, unknown>>)
-              .map((s) => `${s.role || 'Staff'} × ${s.count || 1}`)
-              .join(', ')
+          : Array.isArray(requestPayload.commercialStaffList)
+          ? (requestPayload.commercialStaffList as Array<Record<string, unknown>>)
+          : Array.isArray(requestPayload.domesticStaffList)
+          ? (requestPayload.domesticStaffList as Array<Record<string, unknown>>)
+          : [];
+        const reqSummary = staffArr.length > 0
+          ? staffArr.map((s) => `${s.role || s.cookPreference || 'Staff'} × ${s.count || 1}`).join(', ')
           : requestPayload.title
           ? String(requestPayload.title)
           : '';

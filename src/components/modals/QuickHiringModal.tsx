@@ -613,7 +613,18 @@ export default function QuickHiringModal({
         : `${businessAddress.trim()}, ${businessCity.trim()}`,
       outletName: isHome ? 'Home / Residence' : businessName.trim(),
       appliedCoupon,
-      staffRequirements,
+      ...(isHome
+        ? {
+            domesticStaffList: staffRequirements,
+            cookPreference: homeCategory,
+            genderPreference: homeGender,
+            serviceDuration: homeDuration,
+            foodPreference: homeFood,
+            accommodation: homeFacility,
+          }
+        : {
+            commercialStaffList: staffRequirements,
+          }),
       selectedPlan: {
         name: 'Quick Hiring Custom Package',
         trials: trialsQty,
@@ -650,6 +661,7 @@ export default function QuickHiringModal({
 
       notifyHiringAdmin({
         ...requestPayload,
+        staffRequirements,
         serviceType: isHome ? 'homecook' : 'commercial',
         refCode,
       });
