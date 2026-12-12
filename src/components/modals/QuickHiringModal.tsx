@@ -308,6 +308,51 @@ export default function QuickHiringModal({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    const q = homeAddress.trim();
+    if (q.length < 3) {
+      setLiveAddressResults([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const query = homeCity.trim() ? `${q}, ${homeCity.trim()}, India` : `${q}, India`;
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&addressdetails=1&q=${encodeURIComponent(
+            query
+          )}`,
+          { signal: controller.signal }
+        );
+        const list = await res.json();
+        if (Array.isArray(list)) {
+          setLiveAddressResults(
+            list.map((item: any) => ({
+              city:
+                item.address?.city ||
+                item.address?.town ||
+                item.address?.village ||
+                item.address?.state_district ||
+                homeCity.trim() ||
+                '',
+              address: item.display_name || q,
+              label:
+                [item.address?.suburb || item.address?.neighbourhood || item.name, item.address?.city || item.address?.town || item.address?.state_district]
+                  .filter(Boolean)
+                  .join(', ') || item.display_name,
+            }))
+          );
+        }
+      } catch {
+        // ignore abort/network error
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [homeAddress, homeCity]);
+
   if (!isOpen && !successData) return null;
 
   // Package math (per staff for Commercial)
@@ -444,51 +489,6 @@ export default function QuickHiringModal({
     setIsLogged(true);
     setShowLoginModal(false);
   };
-
-  useEffect(() => {
-    const q = homeAddress.trim();
-    if (q.length < 3) {
-      setLiveAddressResults([]);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const query = homeCity.trim() ? `${q}, ${homeCity.trim()}, India` : `${q}, India`;
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&addressdetails=1&q=${encodeURIComponent(
-            query
-          )}`,
-          { signal: controller.signal }
-        );
-        const list = await res.json();
-        if (Array.isArray(list)) {
-          setLiveAddressResults(
-            list.map((item: any) => ({
-              city:
-                item.address?.city ||
-                item.address?.town ||
-                item.address?.village ||
-                item.address?.state_district ||
-                homeCity.trim() ||
-                '',
-              address: item.display_name || q,
-              label:
-                [item.address?.suburb || item.address?.neighbourhood || item.name, item.address?.city || item.address?.town || item.address?.state_district]
-                  .filter(Boolean)
-                  .join(', ') || item.display_name,
-            }))
-          );
-        }
-      } catch {
-        // ignore abort/network error
-      }
-    }, 350);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [homeAddress, homeCity]);
 
   const handleUseMyLocation = (target: 'home' | 'commercial') => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
