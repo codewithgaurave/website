@@ -2837,17 +2837,27 @@ export default function HotelStaffHiringModal({
                                     <div className="flex items-center h-[42px] border border-[#dfe4ed] rounded-[10px] overflow-hidden bg-white">
                                       <button
                                         type="button"
-                                        onClick={() => updatePartyMeal(dayItem.id, meal.id, { guests: Math.max(5, meal.guests - 5) })}
+                                        onClick={() => updatePartyMeal(dayItem.id, meal.id, { guests: Math.max(1, meal.guests - 1) })}
                                         className="w-9 h-full bg-purple-50 text-purple-700 font-extrabold hover:bg-purple-100 cursor-pointer"
                                       >
                                         −
                                       </button>
-                                      <div className="flex-1 text-center font-extrabold text-[#172554] text-xs">
-                                        {meal.guests}
-                                      </div>
+                                      <input
+                                        type="number"
+                                        min={1}
+                                        max={500}
+                                        value={meal.guests}
+                                        onChange={(e) => {
+                                          const val = parseInt(e.target.value, 10);
+                                          if (!Number.isNaN(val)) {
+                                            updatePartyMeal(dayItem.id, meal.id, { guests: Math.max(1, Math.min(500, val)) });
+                                          }
+                                        }}
+                                        className="flex-1 w-full min-w-0 text-center font-extrabold text-[#172554] text-xs bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                      />
                                       <button
                                         type="button"
-                                        onClick={() => updatePartyMeal(dayItem.id, meal.id, { guests: Math.min(500, meal.guests + 5) })}
+                                        onClick={() => updatePartyMeal(dayItem.id, meal.id, { guests: Math.min(500, meal.guests + 1) })}
                                         className="w-9 h-full bg-purple-50 text-purple-700 font-extrabold hover:bg-purple-100 cursor-pointer"
                                       >
                                         +
