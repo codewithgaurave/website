@@ -960,7 +960,7 @@ export default function QuickHiringModal({
 
           {/* ================= STAGE 1 & 2: 3-STEP QUICK HIRING WIZARD ================= */}
           {(flow === 'homecook' || flow === 'commercial') && (
-            <div className="relative w-full max-w-[960px] max-h-[94dvh] bg-[#f4f7fc] rounded-[24px] shadow-2xl flex flex-col overflow-hidden">
+            <div className={`relative w-full max-w-[960px] bg-[#f4f7fc] rounded-[24px] shadow-2xl flex flex-col overflow-hidden ${inlinePage ? '' : 'max-h-[94dvh]'}`}>
               {/* Topbar */}
               <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 shrink-0">
                 <div className="flex items-center gap-2.5 flex-wrap">
