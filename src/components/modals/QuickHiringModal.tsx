@@ -271,6 +271,7 @@ export default function QuickHiringModal({
   const [mobile, setMobile] = useState('');
   const [otp, setOtp] = useState('');
   const [otpLoading, setOtpLoading] = useState(false);
+  const [otpError, setOtpError] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -406,9 +407,12 @@ export default function QuickHiringModal({
   };
 
   const handleSendOtp = async () => {
+    setOtpError('');
     const cleanPhone = mobile.trim().replace(/\D/g, '');
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      Swal.fire({ icon: 'warning', title: 'Invalid Number', text: 'Enter a valid 10-digit mobile number.' });
+      const msg = 'Enter a valid 10-digit mobile number.';
+      setOtpError(msg);
+      Swal.fire({ icon: 'warning', title: 'Invalid Number', text: msg });
       return;
     }
     setOtpLoading(true);
@@ -420,21 +424,29 @@ export default function QuickHiringModal({
       });
       const data = await res.json();
       if (data.success) {
+        setOtp('');
         setLoginStage('otp');
       } else {
-        Swal.fire({ icon: 'error', title: 'OTP Failed', text: data.message || 'Could not send OTP.' });
+        const msg = data.message || 'Could not send OTP.';
+        setOtpError(msg);
+        Swal.fire({ icon: 'error', title: 'OTP Failed', text: msg });
       }
     } catch {
-      Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to send OTP. Please try again.' });
+      const msg = 'Failed to send OTP. Please try again.';
+      setOtpError(msg);
+      Swal.fire({ icon: 'error', title: 'Error', text: msg });
     } finally {
       setOtpLoading(false);
     }
   };
 
   const handleVerifyOtp = async () => {
+    setOtpError('');
     const cleanPhone = mobile.trim().replace(/\D/g, '');
     if (otp.trim().length < 4) {
-      Swal.fire({ icon: 'warning', title: 'Invalid OTP', text: 'Please enter the OTP sent to your mobile.' });
+      const msg = 'Please enter the OTP sent to your mobile.';
+      setOtpError(msg);
+      Swal.fire({ icon: 'warning', title: 'Invalid OTP', text: msg });
       return;
     }
     setOtpLoading(true);
@@ -446,12 +458,17 @@ export default function QuickHiringModal({
       });
       const data = await res.json();
       if (data.success) {
+        setOtpError('');
         setLoginStage('details');
       } else {
-        Swal.fire({ icon: 'error', title: 'Invalid OTP', text: data.message || 'Please check the OTP and try again.' });
+        const msg = data.message || 'Please check the OTP and try again.';
+        setOtpError(msg);
+        Swal.fire({ icon: 'error', title: 'Invalid OTP', text: msg });
       }
     } catch {
-      Swal.fire({ icon: 'error', title: 'Error', text: 'OTP verification failed.' });
+      const msg = 'OTP verification failed.';
+      setOtpError(msg);
+      Swal.fire({ icon: 'error', title: 'Error', text: msg });
     } finally {
       setOtpLoading(false);
     }
@@ -720,7 +737,7 @@ export default function QuickHiringModal({
     <>
       {isOpen && !successData && (
         <div
-          className="fixed inset-0 z-[9990] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+          className="fixed inset-0 z-[900] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -1693,7 +1710,7 @@ export default function QuickHiringModal({
           {/* ================= VISUAL PICKER SHEET ================= */}
           {pickerState && (
             <div
-              className="fixed inset-0 z-[9995] bg-[#0d162a]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+              className="fixed inset-0 z-[940] bg-[#0d162a]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
               onClick={(e) => {
                 if (e.target === e.currentTarget) setPickerState(null);
               }}
@@ -1860,12 +1877,18 @@ export default function QuickHiringModal({
 
           {/* ================= LOGIN / OTP MODAL ================= */}
           {showLoginModal && (
-            <div className="fixed inset-0 z-[9996] bg-[#0d162a]/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-[950] bg-[#0d162a]/60 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="w-full max-w-[440px] bg-white rounded-3xl p-6 shadow-2xl">
                 <h3 className="text-xl font-extrabold text-[#172554] mb-1">Login to Continue</h3>
                 <p className="text-xs sm:text-sm text-[#7d8aa5] mb-4">
                   Verify your mobile number and enter your details to unlock the booking summary.
                 </p>
+
+                {otpError && (
+                  <div className="mb-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3.5 py-2.5 text-xs font-bold">
+                    {otpError}
+                  </div>
+                )}
 
                 {loginStage === 'phone' && (
                   <div className="space-y-3">
@@ -1915,6 +1938,14 @@ export default function QuickHiringModal({
                       className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer disabled:opacity-60"
                     >
                       {otpLoading ? 'Verifying...' : 'Verify Mobile Number'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={otpLoading}
+                      onClick={handleSendOtp}
+                      className="w-full py-2 text-xs font-bold text-[#078f80] hover:underline cursor-pointer disabled:opacity-50"
+                    >
+                      Resend OTP
                     </button>
                   </div>
                 )}
