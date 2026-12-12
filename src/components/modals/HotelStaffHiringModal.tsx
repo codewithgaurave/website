@@ -13,7 +13,8 @@ import BookingSuccessModal, { BookingSuccessData } from './BookingSuccessModal';
 import { INDIA_STATES_AND_DISTRICTS, ALL_INDIAN_STATES } from '@/lib/indiaData';
 import {
   menuCatalog,
-  primaryCuisineList
+  primaryCuisineList,
+  MenuItemCatalog,
 } from './partyMenuCatalog';
 
 export type ServiceTabType = 'commercial' | 'homecook' | 'daily' | 'party';
@@ -589,6 +590,8 @@ export default function HotelStaffHiringModal({
   const [dailyCouponLoading, setDailyCouponLoading] = useState(false);
   const [dynDailyGstPct, setDynDailyGstPct] = useState<number>(18);
   const [dynDailyAdvancePct, setDynDailyAdvancePct] = useState<number>(25);
+  const [dynMenuCatalog, setDynMenuCatalog] = useState<Array<MenuItemCatalog & { _id?: string }>>(menuCatalog);
+  const [dynCuisineList, setDynCuisineList] = useState(primaryCuisineList);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -793,6 +796,69 @@ export default function HotelStaffHiringModal({
         if (cancelled) return;
         if (json?.success && Array.isArray(json.offers)) {
           setDynDailyOffers(json.offers);
+        }
+      })
+      .catch(() => {});
+
+    // Fetch all active Party Menu items (360+ items) from Admin Menu Items API
+    fetch(`${API_BASE}/api/menu-items?limit=1000`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        const rawList = Array.isArray(json?.data)
+          ? json.data
+          : Array.isArray(json?.items)
+          ? json.items
+          : Array.isArray(json?.menuItems)
+          ? json.menuItems
+          : [];
+        const activeItems = rawList.filter((x: any) => x && x.isActive !== false && x.name);
+        if (activeItems.length > 0) {
+          const mapped = activeItems.map((x: any) => {
+            const rawImg = String(x.image || '').trim();
+            const imgUrl = rawImg.startsWith('http')
+              ? rawImg
+              : rawImg.startsWith('/')
+              ? `https://api.zomocook.in${rawImg}`
+              : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=60';
+            return {
+              _id: x._id ? String(x._id) : undefined,
+              name: String(x.name).trim(),
+              category: String(x.category || 'Main Course').trim(),
+              cuisine: String(x.cuisine || 'North Indian').trim(),
+              image: imgUrl,
+              isNonVeg: Boolean(x.isNonVeg || String(x.foodType || '').toLowerCase().includes('non')),
+            };
+          });
+          setDynMenuCatalog(mapped);
+
+          const iconMap: Record<string, string> = {
+            'North Indian': '🛎️',
+            'Chinese': '🍜',
+            'South Indian': '🍃',
+            'Continental': '🍴',
+            'Mughlai': '👨‍🍳',
+            'Punjabi': '🌾',
+            'Italian': '🍕',
+            'Mexican': '🌮',
+            'Thai': '🍲',
+            'Fast Food': '🍔',
+            'Tandoor & Grill': '🔥',
+            'Desserts': '🍨',
+            'Beverages': '🍹',
+            'Street Food': '🥟',
+            'Salads & Soups': '🥗',
+          };
+          const uniqueCuisines = Array.from(new Set(mapped.map((m: any) => m.cuisine))).filter(Boolean) as string[];
+          if (uniqueCuisines.length > 0) {
+            setDynCuisineList(
+              uniqueCuisines.map((c) => ({
+                id: c,
+                name: c,
+                icon: iconMap[c] || '🍽️',
+              }))
+            );
+          }
         }
       })
       .catch(() => {});
@@ -1357,7 +1423,7 @@ export default function HotelStaffHiringModal({
     setShowCatalogModal(false);
   };
 
-  const filteredCatalogDishes = menuCatalog.filter(item => {
+  const filteredCatalogDishes = dynMenuCatalog.filter(item => {
     if (catalogCuisineFilter !== 'all' && item.cuisine.toLowerCase() !== catalogCuisineFilter.toLowerCase()) {
       return false;
     }
@@ -3829,7 +3895,7 @@ export default function HotelStaffHiringModal({
 
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-bold">
                 <button type="button" onClick={() => setCatalogCuisineFilter('all')} className={`px-3 py-1 rounded-lg whitespace-nowrap cursor-pointer ${catalogCuisineFilter === 'all' ? 'bg-purple-700 text-white' : 'bg-white border text-slate-700'}`}>All Cuisines</button>
-                {primaryCuisineList.map(c => (
+                {dynCuisineList.map(c => (
                   <button key={c.id} type="button" onClick={() => setCatalogCuisineFilter(c.id)} className={`px-2.5 py-1 rounded-lg whitespace-nowrap cursor-pointer flex items-center gap-1 ${catalogCuisineFilter === c.id ? 'bg-purple-700 text-white' : 'bg-white border text-slate-700'}`}>
                     <span>{c.icon}</span><span>{c.name}</span>
                   </button>
@@ -3838,11 +3904,11 @@ export default function HotelStaffHiringModal({
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {filteredCatalogDishes.map(item => {
+              {filteredCatalogDishes.map((item, idx) => {
                 const isSelected = tempSelectedDishes.includes(item.name);
                 return (
                   <div
-                    key={item.name}
+                    key={item._id || `${item.name}-${idx}`}
                     onClick={() => toggleCatalogDish(item.name)}
                     className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
                       isSelected ? 'border-purple-600 bg-purple-50/60 ring-1 ring-purple-600/30' : 'border-slate-200 hover:bg-slate-50 bg-white'
