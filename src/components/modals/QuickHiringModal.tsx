@@ -291,6 +291,11 @@ export default function QuickHiringModal({
     | { type: 'comm-facility'; tempValue: string }
     | null
   >(null);
+  const [pickerSearch, setPickerSearch] = useState('');
+
+  useEffect(() => {
+    setPickerSearch('');
+  }, [pickerState?.type, (pickerState as any)?.field, (pickerState as any)?.index]);
 
   // Submission & Success Modal
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1859,6 +1864,26 @@ export default function QuickHiringModal({
                   </button>
                 </div>
 
+                {pickerState.type !== 'home' && (
+                  <div className="px-4 pt-3 pb-2 border-b border-slate-100 bg-slate-50/70">
+                    <input
+                      type="text"
+                      value={pickerSearch}
+                      onChange={(e) => setPickerSearch(e.target.value)}
+                      placeholder={
+                        pickerState.type === 'comm-facility'
+                          ? 'Search facility...'
+                          : pickerState.field === 'category'
+                          ? 'Search service category...'
+                          : pickerState.field === 'role'
+                          ? 'Search staff role / position...'
+                          : 'Search salary range...'
+                      }
+                      className="w-full min-h-[42px] rounded-xl border border-[#d8e1ee] bg-white px-3.5 py-2 text-sm font-semibold text-[#1f2d49] focus:outline-none focus:border-[#078f80]"
+                    />
+                  </div>
+                )}
+
                 <div
                   className={`p-4 overflow-y-auto grid gap-2.5 ${
                     pickerState.type === 'home' &&
@@ -1926,35 +1951,49 @@ export default function QuickHiringModal({
                           </button>
                         );
                       })
-                    : (pickerState.type === 'comm-facility'
-                        ? FACILITY_OPTIONS
-                        : pickerState.field === 'category'
-                        ? dynCommCategories
-                        : pickerState.field === 'role'
-                        ? dynCommRoles[commStaff[pickerState.index].category] || Object.values(dynCommRoles).flat()
-                        : dynSalaryRanges
-                      ).map((val) => {
-                        const selected = pickerState.tempValue === val;
-                        return (
-                          <button
-                            key={val}
-                            type="button"
-                            onClick={() => setPickerState({ ...pickerState, tempValue: val })}
-                            className={`border rounded-xl p-3.5 text-left font-bold text-sm flex items-center justify-between cursor-pointer ${
-                              selected
-                                ? 'border-2 border-[#078f80] bg-[#f0fbf8]'
-                                : 'border-[#dce4ef] bg-white'
-                            }`}
-                          >
-                            <span>{val}</span>
-                            <span
-                              className={`w-5 h-5 rounded-full ${
-                                selected ? 'border-[6px] border-[#078f80]' : 'border-2 border-slate-300'
+                    : (() => {
+                        const rawOptions =
+                          pickerState.type === 'comm-facility'
+                            ? FACILITY_OPTIONS
+                            : pickerState.field === 'category'
+                            ? dynCommCategories
+                            : pickerState.field === 'role'
+                            ? dynCommRoles[commStaff[pickerState.index].category] || Object.values(dynCommRoles).flat()
+                            : dynSalaryRanges;
+                        const q = pickerSearch.trim().toLowerCase();
+                        const filtered = q
+                          ? rawOptions.filter((val) => val.toLowerCase().includes(q))
+                          : rawOptions;
+                        if (filtered.length === 0) {
+                          return (
+                            <div className="py-8 text-center text-sm font-semibold text-slate-400">
+                              No matching option found for &ldquo;{pickerSearch}&rdquo;
+                            </div>
+                          );
+                        }
+                        return filtered.map((val) => {
+                          const selected = pickerState.tempValue === val;
+                          return (
+                            <button
+                              key={val}
+                              type="button"
+                              onClick={() => setPickerState({ ...pickerState, tempValue: val })}
+                              className={`border rounded-xl p-3.5 text-left font-bold text-sm flex items-center justify-between cursor-pointer ${
+                                selected
+                                  ? 'border-2 border-[#078f80] bg-[#f0fbf8]'
+                                  : 'border-[#dce4ef] bg-white'
                               }`}
-                            />
-                          </button>
-                        );
-                      })}
+                            >
+                              <span>{val}</span>
+                              <span
+                                className={`w-5 h-5 rounded-full ${
+                                  selected ? 'border-[6px] border-[#078f80]' : 'border-2 border-slate-300'
+                                }`}
+                              />
+                            </button>
+                          );
+                        });
+                      })()}
                 </div>
 
                 <div className="p-4 border-t border-slate-100">
