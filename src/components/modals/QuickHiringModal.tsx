@@ -22,6 +22,7 @@ interface QuickHiringModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialFlow?: 'selector' | 'homecook' | 'commercial';
+  inlinePage?: boolean;
 }
 
 type FlowMode = 'selector' | 'homecook' | 'commercial';
@@ -230,6 +231,7 @@ export default function QuickHiringModal({
   isOpen,
   onClose,
   initialFlow = 'selector',
+  inlinePage = false,
 }: QuickHiringModalProps) {
   const [flow, setFlow] = useState<FlowMode>(initialFlow);
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -767,9 +769,13 @@ export default function QuickHiringModal({
     <>
       {isOpen && !successData && (
         <div
-          className="fixed inset-0 z-[900] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+          className={
+            inlinePage
+              ? 'min-h-[calc(100vh-80px)] bg-[#f4f7fc] flex items-start sm:items-center justify-center p-3 sm:p-6 pt-24 sm:pt-28 pb-12'
+              : 'fixed inset-0 z-[900] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto'
+          }
           onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
+            if (!inlinePage && e.target === e.currentTarget) onClose();
           }}
         >
           {/* ================= STAGE 0: URGENT HIRING SELECTOR ================= */}
