@@ -8,14 +8,6 @@ const nextConfig: NextConfig = {
     // !! WARN !!
     ignoreBuildErrors: true,
   },
-  async rewrites() {
-    return [
-      {
-        source: '/backend-api/:path*',
-        destination: 'https://api.zomocook.in/:path*',
-      },
-    ];
-  },
 };
 
 export default nextConfig;
