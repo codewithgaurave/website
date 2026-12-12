@@ -11,6 +11,7 @@ import { getApiBaseUrl } from '@/lib/apiConfig';
 import { notifyHiringAdmin } from '@/lib/notifyHiring';
 import BookingSuccessModal, { BookingSuccessData } from './BookingSuccessModal';
 import { INDIA_STATES_AND_DISTRICTS, ALL_INDIAN_STATES } from '@/lib/indiaData';
+import { fetchSavedCustomerProfile, saveCustomerProfileLocal, SavedCustomerProfile } from '@/lib/customerProfileSync';
 import {
   menuCatalog,
   primaryCuisineList,
@@ -354,14 +355,29 @@ function PhoneOtpVerificationInput({
         setIsVerified(true);
         setOtpSent(false);
         setOtpCode('');
-        if (data.token) {
+        if (data.token && typeof window !== 'undefined') {
           localStorage.setItem('userToken', data.token);
+          localStorage.setItem('zomocook_token', data.token);
         }
+
+        const savedProfile = await fetchSavedCustomerProfile(
+          API_BASE,
+          cleanPhone,
+          data.token,
+          data.user
+        );
+
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('zomocook-profile-loaded', { detail: savedProfile }));
+        }
+
         Swal.fire({
           icon: 'success',
           title: 'Mobile Verified!',
-          text: 'Your phone number has been verified successfully.',
-          timer: 1800,
+          text: savedProfile.name
+            ? `Welcome back, ${savedProfile.name}! Your saved details have been auto-filled.`
+            : 'Your phone number has been verified successfully.',
+          timer: 2000,
           showConfirmButton: false
         });
       } else {
@@ -1183,6 +1199,52 @@ export default function HotelStaffHiringModal({
   const [partyState, setPartyState] = useState('Uttar Pradesh');
   const [partyCity, setPartyCity] = useState('Lucknow');
   const [partyAddress, setPartyAddress] = useState('');
+
+  useEffect(() => {
+    const handleProfileLoaded = (e: Event) => {
+      const profile = (e as CustomEvent<SavedCustomerProfile>)?.detail;
+      if (!profile) return;
+      if (profile.name) {
+        setCName((prev) => prev.trim() || profile.name || '');
+        setDName((prev) => prev.trim() || profile.name || '');
+        setDailyName((prev) => prev.trim() || profile.name || '');
+        setPartyName((prev) => prev.trim() || profile.name || '');
+      }
+      if (profile.email) {
+        setCEmail((prev) => prev.trim() || profile.email || '');
+        setDEmail((prev) => prev.trim() || profile.email || '');
+        setDailyEmail((prev) => prev.trim() || profile.email || '');
+        setPartyEmail((prev) => prev.trim() || profile.email || '');
+      }
+      if (profile.outletName) {
+        setCOutlet((prev) => prev.trim() || profile.outletName || '');
+        setDailyOutlet((prev) => prev.trim() || profile.outletName || '');
+      }
+      if (profile.address) {
+        setCAddress((prev) => prev.trim() || profile.address || '');
+        setDAddress((prev) => prev.trim() || profile.address || '');
+        setDailyAddress((prev) => prev.trim() || profile.address || '');
+        setPartyAddress((prev) => prev.trim() || profile.address || '');
+      }
+      if (profile.state) {
+        setCState(profile.state);
+        setDState(profile.state);
+        setDailyState(profile.state);
+        setPartyState(profile.state);
+      }
+      if (profile.city) {
+        const targetCity = profile.city;
+        setTimeout(() => {
+          setCCity(targetCity);
+          setDCity(targetCity);
+          setDailyCity(targetCity);
+          setPartyCity(targetCity);
+        }, 0);
+      }
+    };
+    window.addEventListener('zomocook-profile-loaded', handleProfileLoaded);
+    return () => window.removeEventListener('zomocook-profile-loaded', handleProfileLoaded);
+  }, []);
   const [partyDaysList, setPartyDaysList] = useState<PartyDayItem[]>([
     {
       id: 'day-1',
@@ -1883,6 +1945,15 @@ export default function HotelStaffHiringModal({
           source: 'web'
         };
       }
+
+      saveCustomerProfileLocal(String(requestPayload.phone || ''), {
+        name: String(requestPayload.name || ''),
+        email: String(requestPayload.email || ''),
+        state: String(requestPayload.state || ''),
+        city: String(requestPayload.city || ''),
+        address: String(requestPayload.address || ''),
+        outletName: String(requestPayload.outletName || ''),
+      });
 
       const res = await fetch(`${API_BASE}/api/jobs/web-commercial-booking`, {
         method: 'POST',

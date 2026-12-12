@@ -16,6 +16,7 @@ import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import { notifyHiringAdmin } from '@/lib/notifyHiring';
 import { INDIA_STATES_AND_DISTRICTS } from '@/lib/indiaData';
+import { fetchSavedCustomerProfile, saveCustomerProfileLocal } from '@/lib/customerProfileSync';
 import BookingSuccessModal, { BookingSuccessData } from './BookingSuccessModal';
 
 interface QuickHiringModalProps {
@@ -538,6 +539,30 @@ export default function QuickHiringModal({
       if (data.success) {
         if (data.token && typeof window !== 'undefined') {
           localStorage.setItem('zomocook_token', data.token);
+          localStorage.setItem('userToken', data.token);
+        }
+        const savedProfile = await fetchSavedCustomerProfile(
+          API_BASE,
+          cleanPhone,
+          data.token,
+          data.user
+        );
+        if (savedProfile.name) {
+          setCustomerName((prev) => prev.trim() || savedProfile.name || '');
+        }
+        if (savedProfile.email) {
+          setCustomerEmail((prev) => prev.trim() || savedProfile.email || '');
+        }
+        if (savedProfile.outletName) {
+          setBusinessName((prev) => prev.trim() || savedProfile.outletName || '');
+        }
+        if (savedProfile.city) {
+          setBusinessCity((prev) => prev.trim() || savedProfile.city || '');
+          setHomeCity((prev) => prev.trim() || savedProfile.city || '');
+        }
+        if (savedProfile.address) {
+          setBusinessAddress((prev) => prev.trim() || savedProfile.address || '');
+          setHomeAddress((prev) => prev.trim() || savedProfile.address || '');
         }
         setOtpError('');
         setLoginStage('details');
@@ -719,6 +744,14 @@ export default function QuickHiringModal({
       },
       source: 'web',
     };
+
+    saveCustomerProfileLocal(requestPayload.phone, {
+      name: requestPayload.name,
+      email: requestPayload.email,
+      city: requestPayload.city,
+      address: requestPayload.address,
+      outletName: requestPayload.outletName,
+    });
 
     try {
       const res = await fetch(`${API_BASE}/api/jobs/web-commercial-booking`, {
