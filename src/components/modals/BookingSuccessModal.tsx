@@ -87,6 +87,10 @@ function buildZomocookReceiptHtml(data: BookingSuccessData): string {
     : 'PAYMENT PENDING / NOT COLLECTED';
   const statusClass = paid ? 'paid' : 'pending';
   const issueDate = zcDateTime(new Date().toISOString());
+  const logoUrl =
+    (typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://zomocook.com') + '/logo.jpeg';
 
   const optionalRow = (label: string, value: unknown) =>
     zcHasValue(value)
@@ -111,7 +115,7 @@ function buildZomocookReceiptHtml(data: BookingSuccessData): string {
       @media print{body{padding:0;background:#fff}.receipt{border:0;border-radius:0;box-shadow:none;max-width:none}.top,.section,.next,.contact{break-inside:avoid}.printbar{display:none}.body{padding:20px 24px}.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}.status{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
     </style></head><body>
     <article class="receipt">
-      <header class="top"><div class="brand"><div class="logo">♨</div><div><div class="brandname">ZomoCook</div><div class="tagline">Your Hospitality Partner</div></div></div><div class="doc"><h1>SERVICE BOOKING RECEIPT</h1><p>Issued: ${zcEscape(issueDate)}<br>Receipt No: ${zcEscape(data.receiptNo || data.bookingId || '—')}</p></div></header>
+      <header class="top"><div class="brand"><div class="logo" style="overflow:hidden;padding:0;background:#fff"><img src="${zcEscape(logoUrl)}" alt="ZomoCook" style="width:100%;height:100%;object-fit:cover;display:block" /></div><div><div class="brandname">ZomoCook</div><div class="tagline">Your Hospitality Partner</div></div></div><div class="doc"><h1>SERVICE BOOKING RECEIPT</h1><p>Issued: ${zcEscape(issueDate)}<br>Receipt No: ${zcEscape(data.receiptNo || data.bookingId || '—')}</p></div></header>
       <main class="body">
         <div class="statusline"><span class="status ${statusClass}">${zcEscape(statusText)}</span><div class="refbox">BOOKING REFERENCE<br><strong>${zcEscape(data.bookingId || '—')}</strong></div></div>
         <p class="intro">Thank you for choosing Zomocook. This document confirms the service booking request recorded in our system. Please retain it for your reference.</p>
