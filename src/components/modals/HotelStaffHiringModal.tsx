@@ -1005,7 +1005,7 @@ export default function HotelStaffHiringModal({
           guests: 25,
           foodPreference: 'Veg + Non Veg',
           menuChoice: 'now',
-          selectedDishes: ['Paneer Butter Masala', 'Butter Naan', 'Dal Makhani', 'Jeera Rice', 'Gulab Jamun'],
+          selectedDishes: [],
           categoryDishCounts: defaultPartyCategoryCounts(),
           notes: ''
         }
