@@ -252,8 +252,11 @@ export default function QuickHiringModal({
   >([]);
 
   // Commercial State
+  const [dynCommCategories, setDynCommCategories] = useState<string[]>(COMMERCIAL_CATEGORIES);
+  const [dynCommRoles, setDynCommRoles] = useState<Record<string, string[]>>(COMMERCIAL_ROLES);
+  const [dynSalaryRanges, setDynSalaryRanges] = useState<string[]>(SALARY_RANGES);
   const [commStaff, setCommStaff] = useState<CommercialStaffReq[]>([
-    { category: 'Kitchen Staff', role: COMMERCIAL_ROLES['Kitchen Staff'][0], count: 1, salary: SALARY_RANGES[1] },
+    { category: COMMERCIAL_CATEGORIES[0], role: COMMERCIAL_ROLES['Kitchen Staff'][0], count: 1, salary: SALARY_RANGES[1] },
   ]);
   const [commFacility, setCommFacility] = useState(FACILITY_OPTIONS[0]);
 
@@ -303,13 +306,81 @@ export default function QuickHiringModal({
   }, [isOpen, initialFlow]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || inlinePage) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [isOpen]);
+  }, [isOpen, inlinePage]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+
+    const fetchMaster = async (cat: string): Promise<any[]> => {
+      try {
+        const res = await fetch(`${API_BASE}/api/masters/${cat}`);
+        const json = await res.json();
+        const list = Array.isArray(json?.masters) ? json.masters : (Array.isArray(json?.data) ? json.data : []);
+        if (json?.success && list.length > 0) {
+          return list.filter((item: any) => !item.status || item.status === 'active');
+        }
+      } catch {
+        // fallback to defaults
+      }
+      return [];
+    };
+
+    const loadMasters = async () => {
+      const [rawCats, rawPositions, rawSalaries] = await Promise.all([
+        fetchMaster('job-categories'),
+        fetchMaster('job-positions'),
+        fetchMaster('salaries'),
+      ]);
+      if (cancelled) return;
+
+      const toNames = (arr: any[]) =>
+        Array.from(new Set(arr.map((x: any) => String(x?.name || '').trim()).filter(Boolean)));
+
+      const catNames = toNames(rawCats);
+      if (catNames.length > 0) {
+        setDynCommCategories(catNames);
+      }
+
+      if (rawPositions.length > 0) {
+        const grouped: Record<string, string[]> = {};
+        for (const p of rawPositions) {
+          const pName = String(p?.name || '').trim();
+          if (!pName) continue;
+          let parentName = '';
+          if (p.parentId && typeof p.parentId === 'object') {
+            parentName = String(p.parentId.name || '').trim();
+          } else if (typeof p.parentId === 'string' && rawCats.length > 0) {
+            const foundCat = rawCats.find((c: any) => String(c._id) === p.parentId);
+            parentName = String(foundCat?.name || '').trim();
+          }
+          if (parentName) {
+            if (!grouped[parentName]) grouped[parentName] = [];
+            if (!grouped[parentName].includes(pName)) grouped[parentName].push(pName);
+          }
+        }
+        if (Object.keys(grouped).length > 0) {
+          setDynCommRoles((prev) => ({ ...prev, ...grouped }));
+        }
+      }
+
+      const salNames = toNames(rawSalaries);
+      if (salNames.length > 0) {
+        setDynSalaryRanges(salNames);
+      }
+    };
+
+    loadMasters();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, API_BASE]);
 
   useEffect(() => {
     const q = homeAddress.trim();
@@ -1251,17 +1322,20 @@ export default function QuickHiringModal({
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        const firstCat = dynCommCategories[0] || 'Kitchen Staff';
+                        const firstRole = dynCommRoles[firstCat]?.[0] || 'Executive Chef';
+                        const defaultSalary = dynSalaryRanges[1] || dynSalaryRanges[0] || '₹15,000 – ₹20,000 / month';
                         setCommStaff((prev) => [
                           ...prev,
                           {
-                            category: 'Kitchen Staff',
-                            role: COMMERCIAL_ROLES['Kitchen Staff'][0],
+                            category: firstCat,
+                            role: firstRole,
                             count: 1,
-                            salary: SALARY_RANGES[1],
+                            salary: defaultSalary,
                           },
-                        ])
-                      }
+                        ]);
+                      }}
                       className="w-full mt-4 border border-dashed border-[#0aa38e] bg-[#f5fffc] hover:bg-[#eaf9f6] text-[#08796f] rounded-2xl py-3.5 font-extrabold text-sm cursor-pointer"
                     >
                       ＋ Add More Staff Requirement
@@ -1855,10 +1929,10 @@ export default function QuickHiringModal({
                     : (pickerState.type === 'comm-facility'
                         ? FACILITY_OPTIONS
                         : pickerState.field === 'category'
-                        ? COMMERCIAL_CATEGORIES
+                        ? dynCommCategories
                         : pickerState.field === 'role'
-                        ? COMMERCIAL_ROLES[commStaff[pickerState.index].category] || []
-                        : SALARY_RANGES
+                        ? dynCommRoles[commStaff[pickerState.index].category] || Object.values(dynCommRoles).flat()
+                        : dynSalaryRanges
                       ).map((val) => {
                         const selected = pickerState.tempValue === val;
                         return (
@@ -1905,7 +1979,7 @@ export default function QuickHiringModal({
                               return {
                                 ...item,
                                 category: tempValue,
-                                role: COMMERCIAL_ROLES[tempValue]?.[0] || item.role,
+                                role: dynCommRoles[tempValue]?.[0] || item.role,
                               };
                             }
                             return { ...item, [field]: tempValue };
