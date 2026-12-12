@@ -1,5 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { sendAdminNotificationEmail, sendCustomerEmail } from '@/lib/mailer';
+import { sendOmixoWhatsAppTemplate } from '@/lib/whatsapp';
 
 function esc(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -376,11 +377,139 @@ export async function POST(request: Request) {
       );
     }
 
+    // Build WhatsApp Template notification based on booking type
+    const isQuickHiring =
+      String(body.source || '').toLowerCase() === 'web-quick-hiring' ||
+      String(body.hiringType || '').toLowerCase().includes('quick hiring');
+    const totalStaffCount =
+      staffList.reduce((sum: number, s: any) => sum + Number(s.count || s.noOfStaff || 1), 0) ||
+      Number(body.vacancies || 1);
+    const staffSummary =
+      staffList
+        .map((s: any) => s.role || s.category)
+        .filter(Boolean)
+        .join(', ') ||
+      body.jobPosition ||
+      'Cook / Staff';
+    const fullLocation =
+      [address, city, state].filter(Boolean).join(', ') || 'India';
+    const paymentStatusText =
+      String(body.paymentStatus || '').toUpperCase() === 'PAID'
+        ? 'Paid'
+        : advanceAmount > 0
+        ? 'Processing / Payable'
+        : 'Pending';
+
+    let waPromise: Promise<unknown> | null = null;
+    if (phone && phone !== 'N/A') {
+      if (isQuickHiring) {
+        const plan = body.selectedPlan || {};
+        const validityMonths = Number(plan.supportMonths || 1);
+        const replacementsCount = Number(plan.replacements || 1);
+        const pkgAmount = Number(pricing.subtotal || pricing.staffCharges || 0);
+        const gstVal = Number(pricing.gst || Math.round(pkgAmount * 0.18));
+        const totalVal = Number(pricing.totalAmount || pricing.total || pkgAmount + gstVal);
+        waPromise = sendOmixoWhatsAppTemplate({
+          to: phone,
+          template: 'quick_hiring_booking',
+          lang: 'en',
+          variables: [
+            customerName,
+            refCode,
+            rawType === 'homecook' || rawType === 'home' || rawType === 'domestic'
+              ? 'Home Cook'
+              : 'Commercial Staff',
+            staffSummary,
+            String(totalStaffCount),
+            `${validityMonths} Month${validityMonths > 1 ? 's' : ''}`,
+            String(replacementsCount),
+            String(pkgAmount),
+            String(gstVal),
+            String(totalVal),
+            paymentStatusText,
+          ],
+        });
+      } else if (rawType === 'party') {
+        const firstDay = eventDates[0] || {};
+        const firstMeal = Array.isArray(firstDay.meals) ? firstDay.meals[0] || {} : {};
+        waPromise = sendOmixoWhatsAppTemplate({
+          to: phone,
+          template: 'chef_for_party',
+          lang: 'en',
+          variables: [
+            customerName,
+            refCode,
+            body.occasion || firstDay.occasion || 'Party / Occasion',
+            String(body.guestCount || body.noOfGuests || firstMeal.guests || 'N/A'),
+            String(body.dateOfEvent || firstDay.date || 'To be confirmed'),
+            String(firstMeal.servingTime || 'As scheduled'),
+            fullLocation,
+            paymentStatusText,
+          ],
+        });
+      } else if (rawType === 'daily') {
+        const firstStaff = staffList[0] || {};
+        waPromise = sendOmixoWhatsAppTemplate({
+          to: phone,
+          template: 'zomocook_daily_basis_staff_hiring',
+          lang: 'en',
+          variables: [
+            customerName,
+            refCode,
+            staffSummary,
+            String(totalStaffCount),
+            String(firstStaff.startDate || body.dateOfEvent || 'To be confirmed'),
+            String(
+              firstStaff.timing ||
+                (firstStaff.startTime && firstStaff.endTime
+                  ? `${firstStaff.startTime} - ${firstStaff.endTime}`
+                  : 'Full Shift')
+            ),
+            fullLocation,
+            paymentStatusText,
+          ],
+        });
+      } else if (rawType === 'homecook' || rawType === 'home' || rawType === 'domestic') {
+        const firstStaff = staffList[0] || {};
+        waPromise = sendOmixoWhatsAppTemplate({
+          to: phone,
+          template: 'domestick_cook_hiring',
+          lang: 'en',
+          variables: [
+            customerName,
+            refCode,
+            firstStaff.cookPreference || body.cookPreference || staffSummary,
+            String(totalStaffCount),
+            firstStaff.genderPref || body.genderPreference || 'Anyone',
+            firstStaff.serviceDuration || body.serviceDuration || 'Full Time',
+            firstStaff.foodPreference || body.foodPreference || 'Veg / Non-Veg',
+            fullLocation,
+            paymentStatusText,
+          ],
+        });
+      } else {
+        waPromise = sendOmixoWhatsAppTemplate({
+          to: phone,
+          template: 'commercial_hiring_util',
+          lang: 'en',
+          variables: [
+            outletName || customerName,
+            refCode,
+            staffSummary,
+            String(totalStaffCount),
+            fullLocation,
+            paymentStatusText,
+          ],
+        });
+      }
+    }
+
     after(async () => {
-      const results = await Promise.allSettled(emailTasks);
+      const allTasks = waPromise ? [...emailTasks, waPromise] : emailTasks;
+      const results = await Promise.allSettled(allTasks);
       results.forEach((res, idx) => {
         if (res.status === 'rejected') {
-          console.error(idx === 0 ? 'Admin email failed:' : 'Customer confirmation email failed:', res.reason);
+          console.error(`Notification task #${idx} failed:`, res.reason);
         }
       });
     });

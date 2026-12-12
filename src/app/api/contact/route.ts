@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import connectToDatabase from '@/lib/mongoose';
 import Lead from '@/models/Lead';
 import { sendAdminNotificationEmail, sendCustomerEmail } from '@/lib/mailer';
+import { sendOmixoWhatsAppTemplate } from '@/lib/whatsapp';
 
 const BACKEND_API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') || 'https://api.zomocook.in';
@@ -153,6 +154,31 @@ export async function POST(request: Request) {
                   </div>
                 </div>
               `
+            })
+          );
+        }
+
+        const lowerSrc = String(sourceType || queryCategory || '').toLowerCase();
+        if (lowerSrc.includes('join as hospitality staff')) {
+          tasks.push(
+            sendOmixoWhatsAppTemplate({
+              to: String(phone),
+              template: 'app_download1stcomapin_util_v2',
+              lang: 'hi',
+              variables: [String(name).trim()],
+              mediaUrl: 'https://zomocook.com/logo.jpeg',
+            })
+          );
+        } else if (
+          !lowerSrc.includes('account deletion') &&
+          !lowerSrc.includes('profile report')
+        ) {
+          tasks.push(
+            sendOmixoWhatsAppTemplate({
+              to: String(phone),
+              template: 'zomocook_alert',
+              lang: 'en',
+              variables: [],
             })
           );
         }
