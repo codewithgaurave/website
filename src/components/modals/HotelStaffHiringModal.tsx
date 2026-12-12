@@ -568,6 +568,20 @@ export default function HotelStaffHiringModal({
   const [dynServiceDurations, setDynServiceDurations] = useState<string[]>(domesticServiceDurationsList);
   const [dynPartyOccasions, setDynPartyOccasions] = useState<string[]>(partyOccasionsList);
   const [dynPartyMealTypes, setDynPartyMealTypes] = useState<string[]>(partyMealTypesList);
+  const [dynPartyPerPersonRate, setDynPartyPerPersonRate] = useState<number>(65);
+  const [dynPartyPerDishRate, setDynPartyPerDishRate] = useState<number>(180);
+  const [dynPartyAddOns, setDynPartyAddOns] = useState<
+    Array<{ key: string; name: string; description?: string; rate: number; isActive: boolean }>
+  >([
+    { key: 'burnerStove', name: 'Burner & Stove', description: 'High flame burner for bulk party cooking', rate: 350, isActive: true },
+    { key: 'crockery', name: 'Crockery & Serving', description: 'Serving platters, plates & cutlery arrangements', rate: 500, isActive: true },
+    { key: 'kitchenCleaner', name: 'Kitchen Cleaner', description: 'Helper to clean counter & utensils after party', rate: 400, isActive: true },
+    { key: 'waiterStaff', name: 'Waiter Staff', description: 'Professional waiter for serving guests', rate: 600, isActive: true },
+  ]);
+  const [dynPartyOffers, setDynPartyOffers] = useState<
+    Array<{ _id?: string; code: string; title?: string; subtitle?: string; offerType?: string; discountValue?: number; minOrderValue?: number }>
+  >([]);
+  const [partyCouponLoading, setPartyCouponLoading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -703,6 +717,46 @@ export default function HotelStaffHiringModal({
     };
 
     loadAllMasterData();
+
+    // Fetch dynamic party add-ons & per-person rate from Admin Web Settings
+    fetch(`${API_BASE}/api/settings`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        const pc = json?.settings?.dailyCharges?.partyCharges;
+        if (pc) {
+          if (Number(pc.perPersonCookingCharge) > 0) {
+            setDynPartyPerPersonRate(Number(pc.perPersonCookingCharge));
+          }
+          if (Number(pc.perDishCookingCharge) > 0) {
+            setDynPartyPerDishRate(Number(pc.perDishCookingCharge));
+          }
+          if (Array.isArray(pc.addOns) && pc.addOns.length > 0) {
+            setDynPartyAddOns(
+              pc.addOns.map((a: any) => ({
+                key: String(a.key || ''),
+                name: String(a.name || ''),
+                description: a.description ? String(a.description) : '',
+                rate: Number(a.rate) || 0,
+                isActive: a.isActive !== false,
+              }))
+            );
+          }
+        }
+      })
+      .catch(() => {});
+
+    // Fetch dynamic active Party Offers from Admin Offers section
+    fetch(`${API_BASE}/api/offers?activeOnly=true&platform=Website&applicableOn=Chef%20for%20Party`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        if (json?.success && Array.isArray(json.offers)) {
+          setDynPartyOffers(json.offers);
+        }
+      })
+      .catch(() => {});
+
     return () => { cancelled = true; };
   }, [isOpen, API_BASE]);
 
@@ -1039,14 +1093,23 @@ export default function HotelStaffHiringModal({
   });
   if (totalPartyGuests === 0) totalPartyGuests = 25;
 
-  const partyGuestCookingCharge = totalPartyGuests * 65;
-  const partyDishesCookingCharge = Math.max(0, totalPartyDishes - (partyDaysList.length * 4)) * 180;
+  const getPartyAddon = (key: string, fallbackName: string, fallbackRate: number) => {
+    const found = dynPartyAddOns.find((a) => a.key === key);
+    return found || { key, name: fallbackName, rate: fallbackRate, isActive: true };
+  };
+  const burnerAddon = getPartyAddon('burnerStove', 'Burner & Stove', 350);
+  const crockeryAddon = getPartyAddon('crockery', 'Crockery & Serving', 500);
+  const cleanerAddon = getPartyAddon('kitchenCleaner', 'Kitchen Cleaner', 400);
+  const waiterAddon = getPartyAddon('waiterStaff', 'Waiter Staff', 600);
+
+  const partyGuestCookingCharge = totalPartyGuests * dynPartyPerPersonRate;
+  const partyDishesCookingCharge = Math.max(0, totalPartyDishes - (partyDaysList.length * 4)) * dynPartyPerDishRate;
 
   let partyAddOnsCharge = 0;
-  if (partyBurnerStove) partyAddOnsCharge += 350;
-  if (partyCrockery) partyAddOnsCharge += 500;
-  if (partyKitchenCleaner) partyAddOnsCharge += 400;
-  if (partyWaiterStaff) partyAddOnsCharge += (partyWaiterCount * 600);
+  if (partyBurnerStove && burnerAddon.isActive) partyAddOnsCharge += burnerAddon.rate;
+  if (partyCrockery && crockeryAddon.isActive) partyAddOnsCharge += crockeryAddon.rate;
+  if (partyKitchenCleaner && cleanerAddon.isActive) partyAddOnsCharge += cleanerAddon.rate;
+  if (partyWaiterStaff && waiterAddon.isActive) partyAddOnsCharge += (partyWaiterCount * waiterAddon.rate);
 
   const partySubtotal = partyGuestCookingCharge + partyDishesCookingCharge + partyAddOnsCharge;
   const partyTaxable = Math.max(0, partySubtotal - partyDiscountAmount);
@@ -1054,21 +1117,52 @@ export default function HotelStaffHiringModal({
   const partyTotalAmount = partyTaxable + partyGst;
   const partyAdvancePayable = Math.round(partyTotalAmount * 0.25);
 
-  const handleApplyPartyCoupon = (code: string) => {
+  const handleApplyPartyCoupon = async (code: string) => {
     const clean = code.trim().toUpperCase();
-    if (!clean) return;
-    if (clean === 'PARTY10') {
-      const disc = Math.round(partySubtotal * 0.10);
-      setPartyAppliedCoupon('PARTY10');
-      setPartyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: '10% party discount applied.', timer: 1800, showConfirmButton: false });
-    } else if (clean === 'FESTIVE500') {
-      const disc = Math.min(500, partySubtotal);
-      setPartyAppliedCoupon('FESTIVE500');
-      setPartyDiscountAmount(disc);
-      Swal.fire({ icon: 'success', title: 'Coupon Applied!', text: 'Flat ₹500 discount applied.', timer: 1800, showConfirmButton: false });
-    } else {
-      Swal.fire({ icon: 'error', title: 'Invalid Coupon', text: 'Please enter PARTY10 or FESTIVE500.', timer: 2000, showConfirmButton: false });
+    if (!clean) {
+      Swal.fire({ icon: 'warning', title: 'Enter Coupon Code', text: 'Please enter a coupon code first.', timer: 1800, showConfirmButton: false });
+      return;
+    }
+    setPartyCouponLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/offers/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: clean,
+          orderAmount: partySubtotal,
+          platform: 'Website',
+          applicableOn: 'Chef for Party',
+        }),
+      });
+      const data = await res.json();
+      if (data?.success && data?.valid && data?.offer) {
+        const disc = Math.min(Number(data.offer.discountAmount) || 0, partySubtotal);
+        setPartyAppliedCoupon(data.offer.code || clean);
+        setPartyCouponInput(data.offer.code || clean);
+        setPartyDiscountAmount(disc);
+        Swal.fire({
+          icon: 'success',
+          title: 'Coupon Applied!',
+          text: data.message || `₹${disc} discount applied.`,
+          timer: 2000,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Invalid Coupon',
+          text: data?.message || 'This coupon code is invalid or not applicable.',
+        });
+      }
+    } catch {
+      Swal.fire({
+        icon: 'error',
+        title: 'Verification Failed',
+        text: 'Could not verify coupon right now. Please try again.',
+      });
+    } finally {
+      setPartyCouponLoading(false);
     }
   };
 
@@ -3190,72 +3284,44 @@ export default function HotelStaffHiringModal({
                           Optional Party Add-ons
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyBurnerStove ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
-                            <input type="checkbox" checked={partyBurnerStove} onChange={(e) => setPartyBurnerStove(e.target.checked)} className="w-4 h-4 accent-purple-700" />
-                            <span>🔥 Burner &amp; Stove (+₹350)</span>
-                          </label>
-
-                          <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyCrockery ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
-                            <input type="checkbox" checked={partyCrockery} onChange={(e) => setPartyCrockery(e.target.checked)} className="w-4 h-4 accent-purple-700" />
-                            <span>🍽️ Crockery &amp; Serving (+₹500)</span>
-                          </label>
-
-                          <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyKitchenCleaner ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
-                            <input type="checkbox" checked={partyKitchenCleaner} onChange={(e) => setPartyKitchenCleaner(e.target.checked)} className="w-4 h-4 accent-purple-700" />
-                            <span>🧹 Kitchen Cleaner (+₹400)</span>
-                          </label>
-
-                          <div className={`p-3 rounded-[10px] border text-xs font-bold space-y-2 ${partyWaiterStaff ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
-                            <label className="flex items-center gap-2.5 cursor-pointer">
-                              <input type="checkbox" checked={partyWaiterStaff} onChange={(e) => setPartyWaiterStaff(e.target.checked)} className="w-4 h-4 accent-purple-700" />
-                              <span>🤵 Waiter Staff (₹600/each)</span>
+                          {burnerAddon.isActive && (
+                            <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyBurnerStove ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                              <input type="checkbox" checked={partyBurnerStove} onChange={(e) => setPartyBurnerStove(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                              <span>🔥 {burnerAddon.name} (+₹{burnerAddon.rate})</span>
                             </label>
-                            {partyWaiterStaff && (
-                              <div className="flex items-center gap-2 pt-1">
-                                <span className="text-[11px] text-purple-800">Count:</span>
-                                <button type="button" onClick={() => setPartyWaiterCount(Math.max(1, partyWaiterCount - 1))} className="w-6 h-6 rounded bg-white border border-purple-300 font-bold">−</button>
-                                <span className="font-extrabold px-1">{partyWaiterCount}</span>
-                                <button type="button" onClick={() => setPartyWaiterCount(Math.min(15, partyWaiterCount + 1))} className="w-6 h-6 rounded bg-white border border-purple-300 font-bold">+</button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
+                          )}
 
-                      <div>
-                        <label className="block text-[13px] font-bold text-[#283653] mb-1.5">
-                          Apply Party Coupon Code
-                        </label>
-                        {partyAppliedCoupon ? (
-                          <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-[11px]">
-                            <div className="flex items-center gap-2">
-                              <Tag className="w-4 h-4 text-emerald-600" />
-                              <span className="text-xs font-extrabold text-emerald-900">
-                                {partyAppliedCoupon} Applied (−₹{partyDiscountAmount})
-                              </span>
+                          {crockeryAddon.isActive && (
+                            <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyCrockery ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                              <input type="checkbox" checked={partyCrockery} onChange={(e) => setPartyCrockery(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                              <span>🍽️ {crockeryAddon.name} (+₹{crockeryAddon.rate})</span>
+                            </label>
+                          )}
+
+                          {cleanerAddon.isActive && (
+                            <label className={`flex items-center gap-2.5 p-3 rounded-[10px] border cursor-pointer text-xs font-bold ${partyKitchenCleaner ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                              <input type="checkbox" checked={partyKitchenCleaner} onChange={(e) => setPartyKitchenCleaner(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                              <span>🧹 {cleanerAddon.name} (+₹{cleanerAddon.rate})</span>
+                            </label>
+                          )}
+
+                          {waiterAddon.isActive && (
+                            <div className={`p-3 rounded-[10px] border text-xs font-bold space-y-2 ${partyWaiterStaff ? 'border-purple-600 bg-purple-50 text-purple-950' : 'border-[#e5eaf2] bg-white text-[#283653]'}`}>
+                              <label className="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" checked={partyWaiterStaff} onChange={(e) => setPartyWaiterStaff(e.target.checked)} className="w-4 h-4 accent-purple-700" />
+                                <span>🤵 {waiterAddon.name} (₹{waiterAddon.rate}/each)</span>
+                              </label>
+                              {partyWaiterStaff && (
+                                <div className="flex items-center gap-2 pt-1">
+                                  <span className="text-[11px] text-purple-800">Count:</span>
+                                  <button type="button" onClick={() => setPartyWaiterCount(Math.max(1, partyWaiterCount - 1))} className="w-6 h-6 rounded bg-white border border-purple-300 font-bold">−</button>
+                                  <span className="font-extrabold px-1">{partyWaiterCount}</span>
+                                  <button type="button" onClick={() => setPartyWaiterCount(Math.min(15, partyWaiterCount + 1))} className="w-6 h-6 rounded bg-white border border-purple-300 font-bold">+</button>
+                                </div>
+                              )}
                             </div>
-                            <button type="button" onClick={handleRemovePartyCoupon} className="text-xs font-bold text-rose-600 cursor-pointer">
-                              Remove
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={partyCouponInput}
-                              onChange={(e) => setPartyCouponInput(e.target.value)}
-                              placeholder="Enter code (PARTY10 or FESTIVE500)"
-                              className="flex-1 h-[44px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-xs font-bold uppercase tracking-wider text-[#1d2942] bg-white focus:outline-none focus:border-purple-600"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleApplyPartyCoupon(partyCouponInput)}
-                              className="px-4 h-[44px] rounded-[11px] bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs cursor-pointer"
-                            >
-                              Apply
-                            </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </>
                   )}
@@ -3471,15 +3537,15 @@ export default function HotelStaffHiringModal({
                         </SummaryGroup>
                       ))}
 
-                      <SummaryGroup title="✨ Add-ons & Coupon" onEdit={() => { setCurrentStep(3); scrollToTop(); }}>
+                      <SummaryGroup title="✨ Selected Add-ons" onEdit={() => { setCurrentStep(3); scrollToTop(); }}>
                         <SummaryRow
                           label="Selected Add-ons"
                           value={
                             [
-                              partyBurnerStove && 'Burner & Stove (₹350)',
-                              partyCrockery && 'Crockery & Serving (₹500)',
-                              partyKitchenCleaner && 'Kitchen Cleaner (₹400)',
-                              partyWaiterStaff && `Waiter Staff × ${partyWaiterCount} (₹${partyWaiterCount * 600})`
+                              partyBurnerStove && burnerAddon.isActive && `${burnerAddon.name} (₹${burnerAddon.rate})`,
+                              partyCrockery && crockeryAddon.isActive && `${crockeryAddon.name} (₹${crockeryAddon.rate})`,
+                              partyKitchenCleaner && cleanerAddon.isActive && `${cleanerAddon.name} (₹${cleanerAddon.rate})`,
+                              partyWaiterStaff && waiterAddon.isActive && `${waiterAddon.name} × ${partyWaiterCount} (₹${partyWaiterCount * waiterAddon.rate})`
                             ].filter(Boolean).join(', ') || 'None'
                           }
                         />
@@ -3535,6 +3601,76 @@ export default function HotelStaffHiringModal({
                         <span>Advance Payable (25%)</span>
                         <span>₹{activeTab === 'daily' ? dailyAdvancePayable : partyAdvancePayable}</span>
                       </div>
+                    </div>
+                  )}
+
+                  {/* Dynamic Apply Coupon Code (Chef for Party - synced with Admin Offers) */}
+                  {activeTab === 'party' && (
+                    <div className="p-4 rounded-[14px] border border-dashed border-purple-300 bg-purple-50/40 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[#172554] flex items-center gap-1.5">
+                          <Tag className="w-3.5 h-3.5 text-purple-700" />
+                          Apply Coupon Code
+                        </span>
+                        {dynPartyOffers.length > 0 && (
+                          <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
+                            {dynPartyOffers.length} Offer{dynPartyOffers.length > 1 ? 's' : ''} Available
+                          </span>
+                        )}
+                      </div>
+
+                      {partyAppliedCoupon ? (
+                        <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-[11px]">
+                          <div className="flex items-center gap-2">
+                            <Tag className="w-4 h-4 text-emerald-600" />
+                            <span className="text-xs font-extrabold text-emerald-900">
+                              {partyAppliedCoupon} Applied (−₹{partyDiscountAmount})
+                            </span>
+                          </div>
+                          <button type="button" onClick={handleRemovePartyCoupon} className="text-xs font-bold text-rose-600 cursor-pointer">
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={partyCouponInput}
+                              onChange={(e) => setPartyCouponInput(e.target.value)}
+                              placeholder="Enter offer coupon code"
+                              className="flex-1 h-[42px] px-3.5 rounded-[11px] border border-[#dfe4ed] text-xs font-bold uppercase tracking-wider text-[#1d2942] bg-white focus:outline-none focus:border-purple-600"
+                            />
+                            <button
+                              type="button"
+                              disabled={partyCouponLoading}
+                              onClick={() => handleApplyPartyCoupon(partyCouponInput)}
+                              className="px-4 h-[42px] rounded-[11px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white font-bold text-xs cursor-pointer"
+                            >
+                              {partyCouponLoading ? 'Checking...' : 'Apply'}
+                            </button>
+                          </div>
+                          {dynPartyOffers.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {dynPartyOffers.map((off) => (
+                                <button
+                                  key={off._id || off.code}
+                                  type="button"
+                                  onClick={() => {
+                                    setPartyCouponInput(off.code);
+                                    handleApplyPartyCoupon(off.code);
+                                  }}
+                                  className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-purple-200 text-purple-800 hover:bg-purple-100 cursor-pointer"
+                                  title={off.subtitle || off.title || ''}
+                                >
+                                  🏷️ {off.code}
+                                  {off.offerType === 'PERCENTAGE' && off.discountValue ? ` · ${off.discountValue}% OFF` : off.discountValue ? ` · ₹${off.discountValue} OFF` : ''}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
                     </div>
                   )}
 
