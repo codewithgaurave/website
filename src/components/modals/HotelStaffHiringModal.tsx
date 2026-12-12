@@ -1657,6 +1657,9 @@ export default function HotelStaffHiringModal({
         body: JSON.stringify(requestPayload)
       });
       const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Could not submit booking. Please try again.');
+      }
 
       let refCode = `ZOMO-${Math.floor(100000 + Math.random() * 900000)}`;
       if (data.jobs && data.jobs[0]?.jobCode) {
@@ -1739,6 +1742,26 @@ export default function HotelStaffHiringModal({
               confirmButtonColor: '#315bea'
             });
           } else {
+            if (data.orderId) {
+              try {
+                const token = typeof window !== 'undefined' ? localStorage.getItem('zomocook_token') || '' : '';
+                if (token) {
+                  await fetch(`${API_BASE}/api/payments/verify`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                      orderId: data.orderId,
+                      jobId: data.jobs?.[0]?._id,
+                    }),
+                  });
+                }
+              } catch {
+                // Non-blocking
+              }
+            }
             setBookingSuccessData(buildSuccessPayload(true));
             setBookingSuccess(true);
           }

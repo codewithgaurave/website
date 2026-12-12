@@ -458,6 +458,9 @@ export default function QuickHiringModal({
       });
       const data = await res.json();
       if (data.success) {
+        if (data.token && typeof window !== 'undefined') {
+          localStorage.setItem('zomocook_token', data.token);
+        }
         setOtpError('');
         setLoginStage('details');
       } else {
@@ -625,7 +628,7 @@ export default function QuickHiringModal({
         advance: totalPayable,
         advancePayable: totalPayable,
       },
-      source: 'web-quick-hiring',
+      source: 'web',
     };
 
     try {
@@ -635,6 +638,9 @@ export default function QuickHiringModal({
         body: JSON.stringify(requestPayload),
       });
       const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Could not create booking. Please try again.');
+      }
 
       const refCode =
         data.jobs?.[0]?.jobCode ||
@@ -697,10 +703,34 @@ export default function QuickHiringModal({
                 `Your requirement (${refCode}) was saved, but payment was cancelled.`,
             });
           } else {
+            if (data.orderId) {
+              try {
+                const token = typeof window !== 'undefined' ? localStorage.getItem('zomocook_token') || '' : '';
+                if (token) {
+                  await fetch(`${API_BASE}/api/payments/verify`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                      orderId: data.orderId,
+                      jobId: data.jobs?.[0]?._id,
+                    }),
+                  });
+                }
+              } catch {
+                // Non-blocking; Cashfree webhook/return_url also verifies
+              }
+            }
             setSuccessData(buildSuccess(true));
           }
         } else {
-          setSuccessData(buildSuccess(false));
+          Swal.fire({
+            icon: 'warning',
+            title: 'Payment Gateway Unavailable',
+            text: `Your requirement (${refCode}) is saved, but Cashfree SDK could not load. Please disable ad-blockers or retry.`,
+          });
         }
       } else {
         setSuccessData(buildSuccess(false));
