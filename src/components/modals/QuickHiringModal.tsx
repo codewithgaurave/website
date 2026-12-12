@@ -783,7 +783,7 @@ export default function QuickHiringModal({
         <div
           className={
             inlinePage
-              ? 'min-h-[calc(100vh-80px)] bg-[#f4f7fc] flex items-start sm:items-center justify-center p-3 sm:p-6 pt-24 sm:pt-28 pb-12'
+              ? 'min-h-[calc(100vh-80px)] bg-[#f4f7fc] flex items-start sm:items-center justify-center p-3 sm:p-6 pt-[152px] sm:pt-[136px] pb-12'
               : 'fixed inset-0 z-[900] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto'
           }
           onClick={(e) => {
