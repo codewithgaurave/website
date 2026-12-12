@@ -5,8 +5,45 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SEO_PAGES_MAP } from '@/lib/seoPagesData';
 
+const HELP_SERVICE_QUERIES = [
+  {
+    id: 'homecook',
+    label: 'Home Cook / Maid',
+    message: 'Hi Zomocook Team, I want to enquire about hiring a Home Cook / Domestic Cook.',
+  },
+  {
+    id: 'commercial',
+    label: 'Hotel & Restaurant Staff',
+    message: 'Hi Zomocook Team, I want to enquire about Hotel & Restaurant Staff hiring.',
+  },
+  {
+    id: 'party',
+    label: 'Chef for Party',
+    message: 'Hi Zomocook Team, I want to enquire about booking a Chef for Party / Event.',
+  },
+  {
+    id: 'daily',
+    label: 'Daily / Urgent Staff',
+    message: 'Hi Zomocook Team, I want to enquire about Daily Basis / Urgent Staff.',
+  },
+  {
+    id: 'quick',
+    label: 'Quick Hiring Package',
+    message: 'Hi Zomocook Team, I want to know more about Quick Hiring Service Packages.',
+  },
+  {
+    id: 'other',
+    label: 'Booking / Other Query',
+    message: 'Hi Zomocook Team, I need help regarding my booking / general query.',
+  },
+];
+
 export default function Footer() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [selectedHelpId, setSelectedHelpId] = useState<string>(HELP_SERVICE_QUERIES[0].id);
+  const activeHelpQuery =
+    HELP_SERVICE_QUERIES.find((q) => q.id === selectedHelpId) || HELP_SERVICE_QUERIES[0];
+  const whatsappHelpUrl = `https://wa.me/919519808734?text=${encodeURIComponent(activeHelpQuery.message)}`;
 
   const presenceLinks = [
     "Cook in Lucknow", "Cook in Delhi", "Cook in Noida", "Cook in Ghaziabad", "Cook in Mumbai",
@@ -458,9 +495,35 @@ export default function Footer() {
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0066ff] transition-colors shrink-0" />
                 </a>
 
+                {/* Service Topic Selector for WhatsApp */}
+                <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <div className="text-[11px] font-bold text-slate-600 mb-2">
+                    Select Service / Query Topic:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {HELP_SERVICE_QUERIES.map((item) => {
+                      const active = item.id === selectedHelpId;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedHelpId(item.id)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer border ${
+                            active
+                              ? 'bg-[#25D366] text-white border-[#25D366] shadow-xs'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-[#25D366]/60'
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* WhatsApp Zomocook Option */}
                 <a
-                  href="https://wa.me/919519808734"
+                  href={whatsappHelpUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-3 rounded-2xl border border-slate-200/90 hover:border-[#25D366] hover:bg-emerald-50/20 active:scale-[0.99] transition-all group"
@@ -473,7 +536,7 @@ export default function Footer() {
                     </div>
                     <div>
                       <div className="text-[14px] font-bold text-slate-900 group-hover:text-[#25D366] transition-colors">WhatsApp Zomocook</div>
-                      <div className="text-[11.5px] text-slate-500 font-medium">Chat with our team</div>
+                      <div className="text-[11px] text-emerald-700 font-semibold">Query: {activeHelpQuery.label}</div>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#25D366] transition-colors shrink-0" />
@@ -534,9 +597,35 @@ export default function Footer() {
                   <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#0066ff] transition-colors shrink-0" />
                 </a>
 
+                {/* Service Topic Selector for WhatsApp */}
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <div className="text-[12px] font-bold text-slate-700 mb-2">
+                    Select Service / Query Topic:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {HELP_SERVICE_QUERIES.map((item) => {
+                      const active = item.id === selectedHelpId;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedHelpId(item.id)}
+                          className={`px-3 py-1.5 rounded-full text-[11.5px] font-bold transition-all cursor-pointer border ${
+                            active
+                              ? 'bg-[#25D366] text-white border-[#25D366] shadow-xs'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-[#25D366]/60'
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* WhatsApp Zomocook Option */}
                 <a
-                  href="https://wa.me/919519808734"
+                  href={whatsappHelpUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#25D366] hover:bg-emerald-50/20 active:scale-[0.99] transition-all group"
@@ -549,7 +638,7 @@ export default function Footer() {
                     </div>
                     <div>
                       <div className="text-[15px] font-bold text-slate-900 group-hover:text-[#25D366] transition-colors">WhatsApp Zomocook</div>
-                      <div className="text-[12.5px] text-slate-500 font-medium">Chat with our team</div>
+                      <div className="text-[12px] text-emerald-700 font-semibold">Query: {activeHelpQuery.label}</div>
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#25D366] transition-colors shrink-0" />
