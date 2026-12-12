@@ -1221,6 +1221,11 @@ const BATCH_2_PAGES: SeoPageEntry[] = [
     'Hire a Complete Kitchen Team for a Hotel',
     'Hire a coordinated hotel culinary team—Executive Chef, Sous Chef, CDPs, Commis and Kitchen Helpers.'
   ),
+  makeCommercialRolePage(
+    'hotel-cafe-restaurant-staff',
+    'Hire Verified Hotel, Café & Restaurant Staff',
+    'Hire background-verified chefs, cooks, baristas, captains, waiters, stewards, and kitchen helpers for hotels, cafés, and restaurants across India.'
+  ),
   makeDomesticRolePage(
     'hire-cook-agreement-basis',
     'Hire a Cook on an Agreement Basis',
