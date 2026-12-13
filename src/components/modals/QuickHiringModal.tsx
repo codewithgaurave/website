@@ -732,6 +732,7 @@ export default function QuickHiringModal({
         replacements: replacementsQty,
         supportMonths: monthsQty,
       },
+      notes: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
       pricing: {
         staffCharges: subtotal,
         discount: discountAmount,
