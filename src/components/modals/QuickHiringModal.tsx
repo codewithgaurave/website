@@ -270,6 +270,7 @@ export default function QuickHiringModal({
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [couponMsg, setCouponMsg] = useState('');
+  const [paymentPlan, setPaymentPlan] = useState<'50' | '100'>('50');
 
   // Login / OTP Modal State
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -461,6 +462,13 @@ export default function QuickHiringModal({
   const netCharges = Number((subtotal - discountAmount).toFixed(2));
   const gstAmount = Number((netCharges * 0.18).toFixed(2));
   const totalPayable = Number((netCharges + gstAmount).toFixed(2));
+  const advance50Amount = Number((totalPayable * 0.5).toFixed(2));
+  const remaining50Amount = Number((totalPayable - advance50Amount).toFixed(2));
+  const fullPaySavings = Number((totalPayable * 0.1).toFixed(2));
+  const fullPayAmount = Number((totalPayable - fullPaySavings).toFixed(2));
+  const dueNow = paymentPlan === '50' ? advance50Amount : fullPayAmount;
+  const remainingAfterJoining = paymentPlan === '50' ? remaining50Amount : 0;
+  const effectiveTotal = paymentPlan === '50' ? totalPayable : fullPayAmount;
 
   const switchFlow = (target: FlowMode) => {
     setFlow(target);
@@ -471,6 +479,7 @@ export default function QuickHiringModal({
     setAppliedCoupon('');
     setCouponInput('');
     setCouponMsg('');
+    setPaymentPlan('50');
   };
 
   const handleApplyCoupon = (code?: string) => {
@@ -732,16 +741,17 @@ export default function QuickHiringModal({
         replacements: replacementsQty,
         supportMonths: monthsQty,
       },
-      notes: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
+      notes: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Payment Plan: ${paymentPlan === '50' ? `50% Advance (${formatMoney(advance50Amount)}) + 50% Post-Joining (${formatMoney(remaining50Amount)})` : `100% Full Payment (Extra 10% OFF, Saved ${formatMoney(fullPaySavings)})`} | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
       pricing: {
         staffCharges: subtotal,
-        discount: discountAmount,
+        discount: paymentPlan === '100' ? Number((discountAmount + fullPaySavings).toFixed(2)) : discountAmount,
         subtotal: netCharges,
         gst: gstAmount,
-        total: totalPayable,
-        totalAmount: totalPayable,
-        advance: totalPayable,
-        advancePayable: totalPayable,
+        total: effectiveTotal,
+        totalAmount: effectiveTotal,
+        advance: dueNow,
+        advancePayable: dueNow,
+        duePay: remainingAfterJoining,
       },
       source: 'web',
     };
@@ -781,9 +791,9 @@ export default function QuickHiringModal({
         paymentDateTime: isPaid ? new Date().toISOString() : '',
         paymentMethod: isPaid ? 'Online (Cashfree)' : '',
         subtotal,
-        discountAmount,
+        discountAmount: paymentPlan === '100' ? Number((discountAmount + fullPaySavings).toFixed(2)) : discountAmount,
         gstAmount,
-        totalAmount: totalPayable,
+        totalAmount: dueNow,
         serviceLocation: requestPayload.location,
         requirements: isHome
           ? `${homeCategory} · ${homeDuration} · ${homeFood}`
@@ -1812,20 +1822,144 @@ export default function QuickHiringModal({
                           minutes of successful package activation.
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={isSubmitting}
-                          onClick={handleProceedPayment}
-                          className="w-full py-4 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm sm:text-base shadow-lg cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-                        >
-                          {isSubmitting ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" /> Processing Booking...
-                            </>
-                          ) : (
-                            'Proceed to Booking & Payment →'
-                          )}
-                        </button>
+                        {/* Choose Your Payment Plan (50% Advance vs 100% Full with Extra 10% OFF) */}
+                        <div className="border border-[#e0e8f3] rounded-2xl p-4 sm:p-5 bg-white space-y-4">
+                          <div>
+                            <h4 className="font-extrabold text-[#172554] text-base sm:text-lg">
+                              💳 Choose Your Payment Plan
+                            </h4>
+                            <p className="text-xs text-[#7d8aa5] mt-0.5">
+                              Choose partial payment for flexibility or pay in full to unlock an additional 10% discount.
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <button
+                              type="button"
+                              onClick={() => setPaymentPlan('50')}
+                              className={`text-left rounded-2xl p-4 transition-all cursor-pointer border ${
+                                paymentPlan === '50'
+                                  ? 'border-2 border-[#079782] bg-[#f2fffc] shadow-xs'
+                                  : 'border-[#dce5ef] bg-white hover:border-[#079782]/50'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                    paymentPlan === '50'
+                                      ? 'border-[#079782] bg-[#079782]'
+                                      : 'border-slate-300 bg-white'
+                                  }`}
+                                >
+                                  {paymentPlan === '50' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                </span>
+                                <span className="font-extrabold text-[#172554] text-sm sm:text-[15px]">
+                                  50% Advance Payment
+                                </span>
+                              </div>
+                              <div className="text-2xl font-extrabold text-[#079782] mt-2.5">
+                                {formatMoney(advance50Amount)}
+                              </div>
+                              <p className="text-[11.5px] text-[#7d8aa5] mt-1 leading-relaxed">
+                                Pay 50% now to confirm your booking. Pay the remaining 50% after successful staff joining.
+                              </p>
+                              <span className="inline-block mt-2.5 bg-[#d8f8ee] text-[#008875] px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide">
+                                Flexible Payment
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setPaymentPlan('100')}
+                              className={`text-left rounded-2xl p-4 transition-all cursor-pointer border ${
+                                paymentPlan === '100'
+                                  ? 'border-2 border-[#079782] bg-[#f2fffc] shadow-xs'
+                                  : 'border-[#dce5ef] bg-white hover:border-[#079782]/50'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                    paymentPlan === '100'
+                                      ? 'border-[#079782] bg-[#079782]'
+                                      : 'border-slate-300 bg-white'
+                                  }`}
+                                >
+                                  {paymentPlan === '100' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                </span>
+                                <span className="font-extrabold text-[#172554] text-sm sm:text-[15px]">
+                                  100% Full Payment
+                                </span>
+                              </div>
+                              <div className="text-2xl font-extrabold text-[#079782] mt-2.5">
+                                {formatMoney(fullPayAmount)}
+                              </div>
+                              <p className="text-[11.5px] text-[#7d8aa5] mt-1 leading-relaxed">
+                                Pay the full discounted amount now. No balance will remain after joining.
+                              </p>
+                              <div className="mt-2.5 flex items-center gap-2 flex-wrap">
+                                <span className="inline-block bg-[#d8f8ee] text-[#008875] px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide">
+                                  Extra 10% OFF
+                                </span>
+                                <span className="text-[11px] font-extrabold text-[#079782]">
+                                  You save {formatMoney(fullPaySavings)}
+                                </span>
+                              </div>
+                            </button>
+                          </div>
+
+                          <div className="bg-[#f8fafc] border border-[#e5ebf3] rounded-xl p-3.5 space-y-2 text-xs sm:text-[13px]">
+                            <div className="flex justify-between gap-3 py-1 border-b border-[#e6ebf2]">
+                              <span className="text-[#64748b]">Total Service Charges (Including GST)</span>
+                              <strong className="text-[#172554]">{formatMoney(totalPayable)}</strong>
+                            </div>
+                            {paymentPlan === '100' && (
+                              <div className="flex justify-between gap-3 py-1 border-b border-[#e6ebf2]">
+                                <span className="text-emerald-700 font-semibold">Full Payment Extra Discount (10%)</span>
+                                <strong className="text-emerald-700">− {formatMoney(fullPaySavings)}</strong>
+                              </div>
+                            )}
+                            <div className="flex justify-between gap-3 py-1 border-b border-[#e6ebf2]">
+                              <span className="text-[#172554] font-bold">Payment Due Now</span>
+                              <strong className="text-[#079782] font-extrabold">{formatMoney(dueNow)}</strong>
+                            </div>
+                            <div className="flex justify-between gap-3 py-1">
+                              <span className="text-[#64748b]">Remaining After Staff Joining</span>
+                              <strong className="text-[#172554]">{formatMoney(remainingAfterJoining)}</strong>
+                            </div>
+                          </div>
+
+                          <div className="bg-[#eff6ff] border border-[#c9ddff] text-[#315a9c] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed">
+                            {paymentPlan === '50' ? (
+                              <>
+                                📌 <strong>Payment Terms:</strong> 50% advance is required to confirm the booking. The remaining 50% ({formatMoney(remaining50Amount)}) is payable after successful staff joining.
+                              </>
+                            ) : (
+                              <>
+                                📌 <strong>Payment Terms:</strong> You have selected 100% full payment with an extra 10% discount. No balance will remain after staff joining.
+                              </>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={handleProceedPayment}
+                            className="w-full py-4 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm sm:text-base shadow-lg cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                          >
+                            {isSubmitting ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" /> Processing Booking...
+                              </>
+                            ) : (
+                              `Proceed to Pay ${formatMoney(dueNow)} →`
+                            )}
+                          </button>
+
+                          <p className="text-[11px] text-[#8a96ad] text-center">
+                            By proceeding, you agree to Zomocook&apos;s Service Agreement and Payment Terms.
+                          </p>
+                        </div>
                       </div>
                     )}
                   </section>
