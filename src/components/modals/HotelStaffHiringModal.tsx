@@ -347,7 +347,7 @@ function PhoneOtpVerificationInput({
       const res = await fetch(`${API_BASE}/api/users/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: cleanPhone, otp: cleanOtp })
+        body: JSON.stringify({ phone: cleanPhone, otp: cleanOtp, source: 'web' })
       });
       const data = await res.json();
 

@@ -12,6 +12,7 @@ async function proxyRequest(
   const targetUrl = `${BACKEND_ORIGIN}/${targetPath}${search}`;
 
   const headers = new Headers();
+  headers.set('x-client-source', 'web');
   const contentType = req.headers.get('content-type');
   if (contentType) headers.set('content-type', contentType);
   const auth = req.headers.get('authorization');

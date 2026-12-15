@@ -165,7 +165,7 @@ export default function FastFoodMasterCoursePage() {
       const res = await fetch(`${API_BASE}/api/users/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: cleanPhone, otp: otp.trim() }),
+        body: JSON.stringify({ phone: cleanPhone, otp: otp.trim(), source: 'web' }),
       });
       const data = await res.json();
       if (data.success) {
