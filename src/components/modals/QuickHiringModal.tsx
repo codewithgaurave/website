@@ -620,6 +620,7 @@ export default function QuickHiringModal({
     }
     setIsLogged(true);
     setShowLoginModal(false);
+    setStep(3);
   };
 
   const handleUseMyLocation = (target: 'home' | 'commercial') => {
@@ -1991,7 +1992,16 @@ export default function QuickHiringModal({
                           return;
                         }
                       }
-                      setStep((s) => (s === 1 ? 2 : 3));
+                      if (step === 1) {
+                        setStep(2);
+                      } else if (step === 2) {
+                        if (isLogged) {
+                          setStep(3);
+                        } else {
+                          setShowLoginModal(true);
+                          setLoginStage('phone');
+                        }
+                      }
                     }}
                     className="bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white rounded-xl px-6 py-3 font-extrabold text-sm min-w-[160px] shadow-md cursor-pointer"
                   >
