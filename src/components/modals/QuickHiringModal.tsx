@@ -755,6 +755,9 @@ export default function QuickHiringModal({
         replacements: replacementsQty,
         supportMonths: monthsQty,
       },
+      jobPosition: isHome ? homeCategory : commStaff.map((s) => s.role).join(', '),
+      salaryRange: isHome ? '₹15,000 – ₹25,000 / month' : commStaff[0]?.salary || 'Negotiable',
+      message: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Payment Plan: ${paymentPlan === '50' ? `50% Advance (${formatMoney(advance50Amount)}) + 50% Post-Joining (${formatMoney(remaining50Amount)})` : `100% Full Payment (Extra 10% OFF, Saved ${formatMoney(fullPaySavings)})`} | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Family: ${homeFamily} | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
       notes: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Payment Plan: ${paymentPlan === '50' ? `50% Advance (${formatMoney(advance50Amount)}) + 50% Post-Joining (${formatMoney(remaining50Amount)})` : `100% Full Payment (Extra 10% OFF, Saved ${formatMoney(fullPaySavings)})`} | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Family: ${homeFamily} | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
       pricing: {
         staffCharges: subtotal,
