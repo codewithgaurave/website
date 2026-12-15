@@ -1662,24 +1662,163 @@ export default function QuickHiringModal({
                     </div>
 
                     {!isLogged ? (
-                      <div className="border border-[#e0e8f3] rounded-2xl p-5 bg-[#fbfcff]">
-                        <h4 className="font-extrabold text-[#172554] text-base mb-1">
-                          Login to view your booking summary
+                      <div className="border border-[#e0e8f3] rounded-2xl p-5 sm:p-6 bg-[#fbfcff] max-w-[500px] mx-auto">
+                        <h4 className="text-lg font-extrabold text-[#172554] mb-1">
+                          Login to Continue
                         </h4>
                         <p className="text-xs sm:text-sm text-[#7d8aa5] mb-4">
-                          Verify your mobile number and enter your details to unlock the complete
-                          booking summary and final package amount.
+                          Verify your mobile number and enter your details to unlock the booking summary.
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowLoginModal(true);
-                            setLoginStage('phone');
-                          }}
-                          className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm shadow-md cursor-pointer"
-                        >
-                          Login / Verify Mobile →
-                        </button>
+
+                        {otpError && (
+                          <div className="mb-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3.5 py-2.5 text-xs font-bold">
+                            {otpError}
+                          </div>
+                        )}
+
+                        {loginStage === 'phone' && (
+                          <div className="space-y-3">
+                            <label className="block text-xs font-extrabold text-[#31415f]">
+                              Mobile Number
+                            </label>
+                            <input
+                              value={mobile}
+                              onChange={(e) => setMobile(e.target.value)}
+                              maxLength={10}
+                              inputMode="numeric"
+                              placeholder="10-digit mobile number"
+                              className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-bold bg-white"
+                            />
+                            <button
+                              type="button"
+                              disabled={otpLoading}
+                              onClick={handleSendOtp}
+                              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer disabled:opacity-60"
+                            >
+                              {otpLoading ? 'Sending OTP...' : 'Send OTP'}
+                            </button>
+                          </div>
+                        )}
+
+                        {loginStage === 'otp' && (
+                          <div className="space-y-3">
+                            <div className="bg-[#f0faf5] border border-[#cceee0] text-[#08796f] rounded-xl px-3.5 py-2.5 text-xs font-bold">
+                              We have sent a 6-digit OTP to{' '}
+                              <span className="font-extrabold">
+                                +91 {mobile.trim().slice(0, 3)}*****{mobile.trim().slice(-2)}
+                              </span>
+                            </div>
+                            <label className="block text-xs font-extrabold text-[#31415f]">Enter OTP</label>
+                            <input
+                              value={otp}
+                              onChange={(e) => setOtp(e.target.value)}
+                              maxLength={6}
+                              inputMode="numeric"
+                              placeholder="••••••"
+                              className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-lg font-bold tracking-[6px] text-center bg-white"
+                            />
+                            <button
+                              type="button"
+                              disabled={otpLoading}
+                              onClick={handleVerifyOtp}
+                              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer disabled:opacity-60"
+                            >
+                              {otpLoading ? 'Verifying...' : 'Verify Mobile Number'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={otpLoading}
+                              onClick={handleSendOtp}
+                              className="w-full py-2 text-xs font-bold text-[#078f80] hover:underline cursor-pointer disabled:opacity-50"
+                            >
+                              Resend OTP
+                            </button>
+                          </div>
+                        )}
+
+                        {loginStage === 'details' && (
+                          <div className="space-y-3">
+                            {flow === 'homecook' ? (
+                              <div>
+                                <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                                  Your Full Name <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                  value={customerName}
+                                  onChange={(e) => setCustomerName(e.target.value)}
+                                  placeholder="Enter your full name"
+                                  className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold bg-white"
+                                />
+                              </div>
+                            ) : (
+                              <>
+                                <div>
+                                  <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                                    Restaurant Name / Party Name <span className="text-red-500">*</span>
+                                  </label>
+                                  <input
+                                    value={businessName}
+                                    onChange={(e) => setBusinessName(e.target.value)}
+                                    placeholder="Enter restaurant, hotel, cafe or party name"
+                                    className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold bg-white"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                                    City <span className="text-red-500">*</span>
+                                  </label>
+                                  <input
+                                    value={businessCity}
+                                    onChange={(e) => setBusinessCity(e.target.value)}
+                                    placeholder="Enter city (e.g. Lucknow, Delhi, Mumbai)"
+                                    className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold bg-white"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                                    Complete Address <span className="text-red-500">*</span>
+                                  </label>
+                                  <div className="flex gap-2">
+                                    <input
+                                      value={businessAddress}
+                                      onChange={(e) => setBusinessAddress(e.target.value)}
+                                      placeholder="Enter complete venue address"
+                                      className="flex-1 min-w-0 border border-[#d8e1ee] rounded-xl px-3.5 py-3 text-sm font-semibold bg-white"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUseMyLocation('commercial')}
+                                      className="border border-[#cfe2dd] bg-[#f5fffc] text-[#08796f] rounded-xl px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                                    >
+                                      ⌖ Use Location
+                                    </button>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+
+                            <div>
+                              <label className="block text-xs font-extrabold text-[#31415f] mb-1">
+                                Email Address <span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="email"
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
+                                placeholder="Enter email for booking confirmation"
+                                className="w-full border border-[#d8e1ee] rounded-xl px-4 py-3 text-sm font-semibold bg-white"
+                              />
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={handleSaveDetails}
+                              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white font-extrabold text-sm cursor-pointer"
+                            >
+                              Continue to Booking Summary →
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="space-y-4">
@@ -2007,16 +2146,7 @@ export default function QuickHiringModal({
                           return;
                         }
                       }
-                      if (step === 1) {
-                        setStep(2);
-                      } else if (step === 2) {
-                        if (isLogged) {
-                          setStep(3);
-                        } else {
-                          setShowLoginModal(true);
-                          setLoginStage('phone');
-                        }
-                      }
+                      setStep((s) => (s === 1 ? 2 : 3));
                     }}
                     className="bg-gradient-to-r from-[#078a7b] to-[#079f8b] text-white rounded-xl px-6 py-3 font-extrabold text-sm min-w-[160px] shadow-md cursor-pointer"
                   >
