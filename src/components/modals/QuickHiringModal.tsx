@@ -119,7 +119,7 @@ const FACILITY_OPTIONS = [
 ];
 
 const HOME_PICK_CONFIG: Record<
-  'category' | 'gender' | 'duration' | 'food' | 'facility',
+  'category' | 'gender' | 'duration' | 'food' | 'family' | 'facility',
   {
     title: string;
     layout: 'list' | 'grid';
@@ -197,6 +197,16 @@ const HOME_PICK_CONFIG: Record<
       { value: 'Veg + Non Veg', icon: '🍲', desc: 'Both vegetarian and non-vegetarian food' },
     ],
   },
+  family: {
+    title: 'Select No. of Family Members',
+    layout: 'list',
+    items: [
+      { value: '1 – 2 Members', icon: '👥', desc: 'Couple or small household' },
+      { value: '3 – 4 Members', icon: '👨‍👩‍👧', desc: 'Standard nuclear family' },
+      { value: '5 – 6 Members', icon: '👨‍👩‍👧‍👦', desc: 'Medium / joint family' },
+      { value: '7+ Members', icon: '🏡', desc: 'Large joint family' },
+    ],
+  },
   facility: {
     title: 'Select Food & Accommodation',
     layout: 'grid',
@@ -242,6 +252,7 @@ export default function QuickHiringModal({
   const [homeGender, setHomeGender] = useState('Anyone');
   const [homeDuration, setHomeDuration] = useState('10 Hours (Day Shift)');
   const [homeFood, setHomeFood] = useState('Pure Veg');
+  const [homeFamily, setHomeFamily] = useState('1 – 2 Members');
   const [homeFacility, setHomeFacility] = useState('Both Food & Room');
   const [homeCity, setHomeCity] = useState('');
   const [homeAddress, setHomeAddress] = useState('');
@@ -288,7 +299,7 @@ export default function QuickHiringModal({
 
   // Picker Sheet State
   const [pickerState, setPickerState] = useState<
-    | { type: 'home'; field: 'category' | 'gender' | 'duration' | 'food' | 'facility'; tempValue: string }
+    | { type: 'home'; field: 'category' | 'gender' | 'duration' | 'food' | 'family' | 'facility'; tempValue: string }
     | { type: 'comm-staff'; index: number; field: 'category' | 'role' | 'salary'; tempValue: string }
     | { type: 'comm-facility'; tempValue: string }
     | null
@@ -691,6 +702,7 @@ export default function QuickHiringModal({
             genderPref: homeGender,
             serviceDuration: homeDuration,
             foodPreference: homeFood,
+            familyMembers: homeFamily,
             accommodation: homeFacility,
           },
         ]
@@ -731,6 +743,7 @@ export default function QuickHiringModal({
             genderPreference: homeGender,
             serviceDuration: homeDuration,
             foodPreference: homeFood,
+            familyMembers: homeFamily,
             accommodation: homeFacility,
           }
         : {
@@ -742,7 +755,7 @@ export default function QuickHiringModal({
         replacements: replacementsQty,
         supportMonths: monthsQty,
       },
-      notes: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Payment Plan: ${paymentPlan === '50' ? `50% Advance (${formatMoney(advance50Amount)}) + 50% Post-Joining (${formatMoney(remaining50Amount)})` : `100% Full Payment (Extra 10% OFF, Saved ${formatMoney(fullPaySavings)})`} | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
+      notes: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Payment Plan: ${paymentPlan === '50' ? `50% Advance (${formatMoney(advance50Amount)}) + 50% Post-Joining (${formatMoney(remaining50Amount)})` : `100% Full Payment (Extra 10% OFF, Saved ${formatMoney(fullPaySavings)})`} | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Family: ${homeFamily} | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
       pricing: {
         staffCharges: subtotal,
         discount: paymentPlan === '100' ? Number((discountAmount + fullPaySavings).toFixed(2)) : discountAmount,
@@ -1109,6 +1122,7 @@ export default function QuickHiringModal({
                         { label: 'Gender Preference', field: 'gender' as const, val: homeGender },
                         { label: 'Service Duration', field: 'duration' as const, val: homeDuration },
                         { label: 'Food Preference', field: 'food' as const, val: homeFood },
+                        { label: 'No. of Family Members', field: 'family' as const, val: homeFamily },
                         { label: 'Food Facility', field: 'facility' as const, val: homeFacility },
                       ].map((item) => (
                         <div key={item.field}>
@@ -1171,7 +1185,7 @@ export default function QuickHiringModal({
                       </div>
 
                       {/* Complete Address */}
-                      <div className="sm:col-span-2 relative">
+                      <div className="relative">
                         <label className="block text-[13px] font-extrabold text-[#31415f] mb-1.5">
                           Complete Address <span className="text-red-500">*</span>
                         </label>
@@ -1692,6 +1706,7 @@ export default function QuickHiringModal({
                                 ['Gender Preference', homeGender],
                                 ['Service Duration', homeDuration],
                                 ['Food Preference', homeFood],
+                                ['No. of Family Members', homeFamily],
                                 ['Food & Accommodation', homeFacility],
                                 ['City', homeCity || 'Lucknow'],
                                 ['Complete Address', homeAddress || '—'],
@@ -2184,6 +2199,7 @@ export default function QuickHiringModal({
                         if (pickerState.field === 'gender') setHomeGender(v);
                         if (pickerState.field === 'duration') setHomeDuration(v);
                         if (pickerState.field === 'food') setHomeFood(v);
+                        if (pickerState.field === 'family') setHomeFamily(v);
                         if (pickerState.field === 'facility') setHomeFacility(v);
                       } else if (pickerState.type === 'comm-facility') {
                         setCommFacility(pickerState.tempValue);
