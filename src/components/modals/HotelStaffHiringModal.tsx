@@ -1795,10 +1795,25 @@ export default function HotelStaffHiringModal({
           joiningType: dJoining,
           allowedLeave: dLeave,
           notes: dNotes.trim(),
-          domesticStaffList: allDomesticStaff,
-          salaryRange: primary.cookPreference.includes('₹')
-            ? `${primary.cookPreference.split('@')[1]?.trim() || '₹15,000 - ₹25,000'}/month`
-            : '₹15,000 - ₹25,000/month',
+          domesticStaffList: allDomesticStaff.map((item) => {
+            const prefLower = String(item.cookPreference || '').toLowerCase();
+            const derivedSalary = prefLower.includes('basic')
+              ? '₹14,000 - ₹18,000/month'
+              : prefLower.includes('premium')
+                ? 'Above ₹25,000/month'
+                : '₹18,000 - ₹25,000/month';
+            return {
+              ...item,
+              salary: item.salary || derivedSalary,
+              salaryRange: item.salaryRange || derivedSalary,
+            };
+          }),
+          salaryRange: (() => {
+            const prefLower = String(primary.cookPreference || '').toLowerCase();
+            if (prefLower.includes('basic')) return '₹14,000 - ₹18,000/month';
+            if (prefLower.includes('premium')) return 'Above ₹25,000/month';
+            return '₹18,000 - ₹25,000/month';
+          })(),
           pricing: { processingFee: 299, advance: 299, total: 299 },
           source: 'web'
         };
