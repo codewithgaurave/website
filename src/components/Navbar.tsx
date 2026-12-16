@@ -7,7 +7,7 @@ import {
   Menu, X, ChevronDown, Phone, Mail, UserRound, 
   ChefHat, Utensils, Home, PartyPopper, ConciergeBell, 
   Briefcase, Handshake, Verified, MapPin, Clock, Search,
-  ArrowRight, User
+  ArrowRight, User, Zap, Users
 } from "lucide-react";
 import HotelStaffHiringModal from "@/components/modals/HotelStaffHiringModal";
 import QuickHiringModal from "@/components/modals/QuickHiringModal";
@@ -409,22 +409,20 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setIsQuickHireOpen(true)}
-                className="bg-gradient-to-r from-[#064e3b] to-[#047857] hover:from-[#043f30] hover:to-[#065f46] text-white px-4 py-2.5 rounded-full font-extrabold text-[13.5px] flex items-center gap-2 shadow-[0_4px_14px_rgba(4,120,87,0.32)] transition-all transform hover:scale-105 cursor-pointer"
+                className="bg-[#c8102e] hover:bg-[#a60d26] text-white px-4 py-2.5 rounded-xl font-extrabold text-[13.5px] flex items-center gap-2 shadow-[0_4px_14px_rgba(200,16,46,0.32)] transition-all transform hover:scale-105 cursor-pointer"
               >
-                <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                <Zap className="w-4 h-4 fill-white shrink-0" />
                 <span>Urgent Hiring</span>
-                <ArrowRight className="w-4 h-4" />
               </button>
 
-              {/* Hire Staff Now Button */}
+              {/* Book Services Button */}
               <button
                 type="button"
                 onClick={() => setIsHireModalOpen(true)}
-                className="bg-[#d62423] hover:bg-[#b81d1c] text-white px-5 py-2.5 rounded-full font-extrabold text-[14px] flex items-center gap-2 shadow-[0_4px_14px_rgba(214,36,35,0.35)] transition-all transform hover:scale-105 cursor-pointer"
+                className="bg-[#066e46] hover:bg-[#055838] text-white px-5 py-2.5 rounded-xl font-extrabold text-[14px] flex items-center gap-2 shadow-[0_4px_14px_rgba(6,110,70,0.32)] transition-all transform hover:scale-105 cursor-pointer"
               >
-                <User className="w-4 h-4 fill-white" />
-                <span>Hire Staff Now</span>
-                <ArrowRight className="w-4 h-4" />
+                <Users className="w-4 h-4 shrink-0" />
+                <span>Book Services</span>
               </button>
             </div>
 
@@ -433,18 +431,18 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setIsQuickHireOpen(true)}
-                className="bg-[#047857] text-white px-2.5 py-1.5 rounded-full font-bold text-[11px] flex items-center gap-1 shadow-sm"
+                className="bg-[#c8102e] text-white px-2.5 py-1.5 rounded-lg font-extrabold text-[11px] flex items-center gap-1 shadow-sm whitespace-nowrap"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                <span>Urgent</span>
+                <Zap className="w-3 h-3 fill-white shrink-0" />
+                <span>Urgent Hiring</span>
               </button>
               <button
                 type="button"
                 onClick={() => setIsHireModalOpen(true)}
-                className="bg-[#d62423] text-white px-3 py-1.5 rounded-full font-bold text-[12px] flex items-center gap-1 shadow-sm"
+                className="bg-[#066e46] text-white px-2.5 py-1.5 rounded-lg font-extrabold text-[11px] flex items-center gap-1 shadow-sm whitespace-nowrap"
               >
-                <span>Hire</span>
-                <ArrowRight className="w-3 h-3" />
+                <Users className="w-3 h-3 shrink-0" />
+                <span>Book Services</span>
               </button>
               <button
                 onClick={() => {
