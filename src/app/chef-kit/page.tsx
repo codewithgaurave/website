@@ -82,6 +82,17 @@ const FAQS = [
   },
 ];
 
+const SHOWCASE_PHOTOS = [
+  { src: '/images/chef-kit/showcase/handover-1.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+  { src: '/images/chef-kit/showcase/handover-2.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+  { src: '/images/chef-kit/showcase/handover-3.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+  { src: '/images/chef-kit/showcase/handover-4.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+  { src: '/images/chef-kit/showcase/handover-5.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+  { src: '/images/chef-kit/showcase/handover-6.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+  { src: '/images/chef-kit/showcase/handover-7.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+  { src: '/images/chef-kit/showcase/handover-8.jpg', title: 'Zomocook Kit Handover', caption: 'Chef Kit handover moment' },
+];
+
 export default function ChefKitPage() {
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -94,6 +105,7 @@ export default function ChefKitPage() {
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [successData, setSuccessData] = useState<BookingSuccessData | null>(null);
+  const [activePhoto, setActivePhoto] = useState<{ src: string; title: string; caption: string } | null>(null);
 
   const totalAmount = KIT_PRICE * qty;
 
@@ -133,7 +145,86 @@ export default function ChefKitPage() {
     });
 
     try {
-      const res = await fetch('/api/contact', {
+      // 1. Create Cashfree order for Chef Kit
+      const orderRes = await fetch('/api/chef-kit/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: totalAmount,
+          customerName: name.trim(),
+          customerPhone: cleanedPhone,
+          size,
+          qty,
+        }),
+      });
+      const orderData = await orderRes.json().catch(() => ({}));
+      if (!orderRes.ok || !orderData.paymentSessionId) {
+        throw new Error(orderData.message || 'Could not initiate payment gateway.');
+      }
+
+      // 2. Load Cashfree SDK if needed & open checkout modal
+      if (typeof window !== 'undefined' && !(window as unknown as { Cashfree?: unknown }).Cashfree) {
+        await new Promise<void>((resolve) => {
+          const script = document.createElement('script');
+          script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => resolve();
+          document.body.appendChild(script);
+        });
+      }
+
+      const CashfreeCtor = (window as unknown as {
+        Cashfree?: (opts: { mode: string }) => {
+          checkout: (opts: { paymentSessionId: string; redirectTarget: string }) => Promise<{ error?: { message?: string } }>;
+        };
+      }).Cashfree;
+
+      if (!CashfreeCtor) {
+        throw new Error('Payment gateway could not be loaded. Please try again.');
+      }
+
+      const cfEnv =
+        orderData.environment === 'SANDBOX' || orderData.environment === 'TEST'
+          ? 'sandbox'
+          : 'production';
+      const cashfree = CashfreeCtor({ mode: cfEnv });
+      const cfResult = await cashfree.checkout({
+        paymentSessionId: orderData.paymentSessionId,
+        redirectTarget: '_modal',
+      });
+
+      if (cfResult?.error) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Payment Not Completed',
+          text: cfResult.error.message || 'Payment was cancelled. Please complete payment to confirm your Chef Kit order.',
+          confirmButtonColor: '#d9252a',
+        });
+        return;
+      }
+
+      // 3. Verify payment status with Cashfree
+      const verifyRes = await fetch('/api/chef-kit/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', orderId: orderData.orderId }),
+      });
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      const isPaid = Boolean(verifyData.paid);
+
+      if (!isPaid) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Payment Pending',
+          text: `Payment is not confirmed yet (Order ID: ${orderData.orderId}). Please retry if amount was not debited.`,
+          confirmButtonColor: '#d9252a',
+        });
+        return;
+      }
+
+      // 4. Record in Enquiries & Leads (/api/queries), Email (zomocookhelp@gmail.com) & Omixo WhatsApp
+      await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -145,13 +236,14 @@ export default function ChefKitPage() {
           queryCategory: 'Chef Kit Order',
           sourceType: 'Chef Kit Order',
           sourceUrl: '/chef-kit',
-          notes: `Size: ${size} | Qty: ${qty} | Total (before delivery): ₹${totalAmount.toLocaleString('en-IN')}`,
+          notes: `PAID | Order ID: ${orderData.orderId} | Size: ${size} | Qty: ${qty} | Paid: ₹${totalAmount.toLocaleString('en-IN')}`,
           message: [
-            `Chef Kit Order Request`,
+            `Chef Kit Order Confirmed (PAID)`,
+            `Order ID: ${orderData.orderId}`,
             `Role: ${role}`,
             `Uniform Size: ${size}`,
             `Quantity: ${qty}`,
-            `Kit Total (before delivery): ₹${totalAmount.toLocaleString('en-IN')}`,
+            `Amount Paid: ₹${totalAmount.toLocaleString('en-IN')}`,
             `PIN Code: ${pin.trim()}`,
             `Delivery Address: ${address.trim()}, ${city.trim()}`,
             note.trim() ? `Additional Note: ${note.trim()}` : '',
@@ -161,22 +253,19 @@ export default function ChefKitPage() {
         }),
       });
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.success === false) {
-        throw new Error(data.message || 'Could not submit order request.');
-      }
-
-      const orderCode = `ZCK-${Date.now().toString().slice(-6)}`;
       setSuccessData({
         serviceType: 'Zomocook Chef Kit Order',
-        bookingId: orderCode,
+        bookingId: orderData.orderId,
         customerName: name.trim(),
         customerMobile: cleanedPhone,
         serviceLocation: `${address.trim()}, ${city.trim()} - ${pin.trim()}`,
         totalAmount,
-        paymentStatus: 'PENDING',
+        paymentStatus: 'PAID',
+        paymentMethod: 'Online (Cashfree)',
+        paymentDateTime: new Date().toISOString(),
+        transactionId: orderData.orderId,
         requirements: `Role: ${role} | Uniform Size: ${size} | Quantity: ${qty} Kit${qty > 1 ? 's' : ''}`,
-        notes: note.trim() || 'Our team will verify size availability, confirm delivery charges, and share the official payment link.',
+        notes: note.trim() || 'Thank you! Your Zomocook Chef Kit order is confirmed. Our team will contact you with dispatch details.',
       });
 
       setRole('');
@@ -561,13 +650,103 @@ export default function ChefKitPage() {
           font-size: 14px;
           margin-top: 8px;
         }
+        .ck-showcase-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+        }
+        .ck-showcase-card {
+          position: relative;
+          border-radius: 16px;
+          overflow: hidden;
+          border: 1px solid #e6eaf1;
+          background: #ffffff;
+          box-shadow: 0 8px 24px rgba(16, 26, 53, 0.06);
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .ck-showcase-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 14px 32px rgba(16, 26, 53, 0.14);
+        }
+        .ck-showcase-img-wrap {
+          aspect-ratio: 4 / 5;
+          overflow: hidden;
+          background: #0d172e;
+        }
+        .ck-showcase-card img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          transition: transform 0.3s ease;
+        }
+        .ck-showcase-card:hover img {
+          transform: scale(1.05);
+        }
+        .ck-showcase-meta {
+          padding: 12px 14px;
+        }
+        .ck-showcase-meta b {
+          display: block;
+          font-size: 13.5px;
+          color: var(--navy);
+        }
+        .ck-showcase-meta small {
+          display: block;
+          font-size: 11.5px;
+          color: var(--muted);
+          margin-top: 2px;
+        }
+        .ck-lightbox {
+          position: fixed;
+          inset: 0;
+          background: rgba(11, 19, 39, 0.85);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          z-index: 9999;
+        }
+        .ck-lightbox-inner {
+          position: relative;
+          max-width: 720px;
+          width: 100%;
+          background: #ffffff;
+          border-radius: 16px;
+          overflow: hidden;
+          box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+        }
+        .ck-lightbox-inner img {
+          width: 100%;
+          max-height: 75vh;
+          object-fit: contain;
+          background: #0d172e;
+          display: block;
+        }
+        .ck-lightbox-close {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          border: 0;
+          background: rgba(255, 255, 255, 0.92);
+          color: #101a35;
+          font-size: 20px;
+          font-weight: 800;
+          cursor: pointer;
+        }
         @media (max-width: 850px) {
           .ck-hero-grid,
           .ck-kit-grid,
           .ck-order-grid {
             grid-template-columns: 1fr;
           }
-          .ck-cards {
+          .ck-cards,
+          .ck-showcase-grid {
             grid-template-columns: repeat(2, 1fr);
           }
           .ck-steps {
@@ -889,12 +1068,45 @@ export default function ChefKitPage() {
                 <strong>₹{totalAmount.toLocaleString('en-IN')}</strong>
               </div>
               <button className="ck-btn" type="submit" disabled={submitting}>
-                {submitting ? 'Submitting Request...' : 'Submit Order Request'}
+                {submitting ? 'Processing Payment...' : `Pay ₹${totalAmount.toLocaleString('en-IN')} & Confirm Order →`}
               </button>
               <div className="ck-fine">
-                Our team will verify availability, confirm delivery charges, and share the official payment link.
+                100% secure online payment via Cashfree. Instant confirmation on WhatsApp & Email.
               </div>
             </form>
+          </div>
+        </div>
+      </section>
+
+      {/* Partner Moments / Delivered & Partner Showcase */}
+      <section className="ck-section ck-soft" id="showcase">
+        <div className="ck-wrap">
+          <div className="ck-head">
+            <span className="ck-kicker">Partner moments</span>
+            <h2>Delivered &amp; Partner Showcase</h2>
+            <p>Zomocook kit handover moments with our proud chefs, home cooks, and hospitality partners.</p>
+          </div>
+          <div className="ck-showcase-grid">
+            {SHOWCASE_PHOTOS.map((photo, idx) => (
+              <div
+                key={photo.src}
+                className="ck-showcase-card"
+                onClick={() => setActivePhoto(photo)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') setActivePhoto(photo);
+                }}
+              >
+                <div className="ck-showcase-img-wrap">
+                  <img src={photo.src} alt={`${photo.title} ${idx + 1}`} loading="lazy" />
+                </div>
+                <div className="ck-showcase-meta">
+                  <b>{photo.title}</b>
+                  <small>{photo.caption}</small>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -922,6 +1134,26 @@ export default function ChefKitPage() {
         onClose={() => setSuccessData(null)}
         data={successData}
       />
+
+      {activePhoto && (
+        <div className="ck-lightbox" onClick={() => setActivePhoto(null)}>
+          <div className="ck-lightbox-inner" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="ck-lightbox-close"
+              onClick={() => setActivePhoto(null)}
+              aria-label="Close photo"
+            >
+              ×
+            </button>
+            <img src={activePhoto.src} alt={activePhoto.title} />
+            <div style={{ padding: '14px 18px' }}>
+              <strong style={{ display: 'block', color: '#101a35' }}>{activePhoto.title}</strong>
+              <span style={{ fontSize: 13, color: '#667085' }}>{activePhoto.caption}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
