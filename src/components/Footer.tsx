@@ -159,7 +159,7 @@ export default function Footer() {
     { name: "Train Your Staff", href: "/training/train-your-staff" },
     { name: "Chef's Gallery", href: "/experts" },
     { name: "Find SRN (Staff Regi. Number)", href: "/experts" },
-    { name: "Order Chef Kit", href: "/contact" }
+    { name: "Order Chef Kit", href: "/chef-kit" }
   ];
 
   const serviceLinks = [
