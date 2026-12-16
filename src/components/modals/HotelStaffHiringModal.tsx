@@ -2210,7 +2210,7 @@ export default function HotelStaffHiringModal({
 
     return (
       <div
-        className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-2.5 sm:p-5 bg-[#051226]/65 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+        className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-[#051226]/65 backdrop-blur-sm animate-in fade-in duration-150"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -2219,31 +2219,31 @@ export default function HotelStaffHiringModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="zcServiceModalTitle"
-          className="relative w-full max-w-[850px] max-h-[91vh] overflow-auto bg-white border border-white/70 rounded-[23px] sm:rounded-[25px] shadow-[0_24px_70px_rgba(5,25,54,0.22)]"
+          className="relative w-full max-w-[850px] max-h-[85dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden bg-white border border-white/70 rounded-[23px] sm:rounded-[25px] shadow-[0_24px_70px_rgba(5,25,54,0.22)]"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="relative overflow-hidden px-5 sm:px-8 pt-6 pb-5 sm:pt-7 sm:pb-6 bg-gradient-to-br from-[#0c2d58] via-[#123f78] to-[#174b82] text-white">
+          <div className="relative shrink-0 overflow-hidden px-5 sm:px-8 pt-5 pb-4 sm:pt-7 sm:pb-6 bg-gradient-to-br from-[#0c2d58] via-[#123f78] to-[#174b82] text-white">
             <div className="absolute w-64 h-64 rounded-full border border-white/15 -right-24 -top-36 pointer-events-none" />
             <button
               type="button"
               onClick={onClose}
               aria-label="Close popup"
-              className="absolute right-4 sm:right-5 top-4 sm:top-5 z-10 w-9 h-9 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 text-white text-xl flex items-center justify-center cursor-pointer transition"
+              className="absolute right-3.5 sm:right-5 top-3.5 sm:top-5 z-20 w-9 h-9 rounded-full border border-white/40 bg-white/15 hover:bg-white/25 text-white text-xl flex items-center justify-center cursor-pointer transition shadow-sm"
             >
               <X className="w-4 h-4" />
             </button>
-            <span className="inline-block border border-white/25 bg-white/10 px-3 py-1.5 rounded-full text-[10px] tracking-widest uppercase font-extrabold text-[#d9e8ff]">
+            <span className="inline-block border border-white/25 bg-white/10 px-3 py-1 rounded-full text-[10px] tracking-widest uppercase font-extrabold text-[#d9e8ff]">
               Find the right service
             </span>
-            <h2 id="zcServiceModalTitle" className="mt-3 mb-1.5 pr-10 text-2xl sm:text-[30px] font-extrabold leading-tight tracking-tight">
+            <h2 id="zcServiceModalTitle" className="mt-2.5 mb-1 pr-10 text-xl sm:text-[30px] font-extrabold leading-tight tracking-tight">
               How can Zomocook help you?
             </h2>
-            <p className="text-[13px] text-[#dce8f7] max-w-xl leading-relaxed">
+            <p className="text-[12.5px] sm:text-[13px] text-[#dce8f7] max-w-xl leading-relaxed">
               Select a service to view details and submit your hiring requirement.
             </p>
           </div>
 
-          <div className="p-4 sm:p-7">
+          <div className="p-4 sm:p-7 flex-1 overflow-y-auto overscroll-contain">
             <div className="grid sm:grid-cols-2 gap-3">
               {selectorCards.map((card) => (
                 <button
