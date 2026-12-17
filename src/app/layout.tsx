@@ -3,6 +3,7 @@ import { Outfit } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DynamicPopupManager from "@/components/DynamicPopupManager";
+import ZomoAiWidget from "@/components/ZomoAiWidget";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -41,6 +42,7 @@ export default function RootLayout({
         </main>
         <Footer />
         <DynamicPopupManager />
+        <ZomoAiWidget />
       </body>
     </html>
   );
