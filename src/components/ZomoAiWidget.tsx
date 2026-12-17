@@ -44,35 +44,28 @@ interface CustomerState {
 
 const makeId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-function ZomoAiLogoIcon({ size = 28 }: { size?: number }) {
+function ZomoAiLogoIcon({ size = 24 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 36 36"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* Chef Hat Crown */}
+      {/* Main 4-point AI Sparkle */}
       <path
-        d="M11.5 19.5V17.5C9.5 17 8 15.2 8 13C8 10.5 10.1 8.5 12.6 8.5C13.2 8.5 13.7 8.6 14.2 8.8C15 7.1 16.4 6 18 6C19.6 6 21 7.1 21.8 8.8C22.3 8.6 22.8 8.5 23.4 8.5C25.9 8.5 28 10.5 28 13C28 15.2 26.5 17 24.5 17.5V19.5H11.5Z"
+        d="M14.5 3.5L17.1 10.9L24.5 13.5L17.1 16.1L14.5 23.5L11.9 16.1L4.5 13.5L11.9 10.9L14.5 3.5Z"
         fill="white"
       />
-      {/* Chef Hat Band */}
-      <rect x="11.5" y="21" width="13" height="2.6" rx="1.3" fill="white" fillOpacity="0.92" />
-      {/* AI Sparkle Star */}
+      {/* Secondary AI Sparkle */}
       <path
-        d="M28.5 4.5L29.3 6.7L31.5 7.5L29.3 8.3L28.5 10.5L27.7 8.3L25.5 7.5L27.7 6.7L28.5 4.5Z"
+        d="M24.5 19L25.7 22.3L29 23.5L25.7 24.7L24.5 28L23.3 24.7L20 23.5L23.3 22.3L24.5 19Z"
         fill="#FDE047"
       />
-      {/* Smile / Chat Arc */}
-      <path
-        d="M13.5 26.8C14.8 28.4 16.3 29.1 18 29.1C19.7 29.1 21.2 28.4 22.5 26.8"
-        stroke="#A7F3D0"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
+      {/* Tiny Accent Star */}
+      <circle cx="24.5" cy="7.5" r="1.5" fill="#A7F3D0" />
     </svg>
   );
 }
@@ -333,23 +326,33 @@ export default function ZomoAiWidget() {
           position: fixed;
           right: 16px;
           bottom: 136px;
-          width: 50px;
-          height: 50px;
-          border: 2px solid rgba(255, 255, 255, 0.28);
-          border-radius: 50%;
-          background: linear-gradient(135deg, #16a34a 0%, #0d9488 100%);
+          height: 44px;
+          padding: 0 14px 0 10px;
+          border: 1.5px solid rgba(255, 255, 255, 0.35);
+          border-radius: 999px;
+          background: linear-gradient(135deg, #0f172a 0%, #166534 55%, #0d9488 100%);
           color: #ffffff;
           cursor: pointer;
-          box-shadow: 0 8px 24px rgba(13, 148, 136, 0.42);
+          box-shadow: 0 8px 26px rgba(13, 148, 136, 0.45);
           z-index: 9998;
           display: flex;
           align-items: center;
-          justify-content: center;
+          gap: 7px;
+          font-weight: 800;
+          font-size: 13px;
+          letter-spacing: 0.3px;
           transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
         .zomo-ai-launcher:hover {
-          transform: scale(1.07);
-          box-shadow: 0 10px 28px rgba(13, 148, 136, 0.55);
+          transform: translateY(-2px) scale(1.03);
+          box-shadow: 0 12px 30px rgba(13, 148, 136, 0.58);
+        }
+        .zomo-ai-badge-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #4ade80;
+          box-shadow: 0 0 8px #4ade80;
         }
         .zomo-ai-chat {
           position: fixed;
@@ -517,10 +520,10 @@ export default function ZomoAiWidget() {
         @media (min-width: 768px) {
           .zomo-ai-launcher {
             right: 32px;
-            bottom: 104px;
-            width: 56px;
-            height: 56px;
-            font-size: 25px;
+            bottom: 102px;
+            height: 48px;
+            padding: 0 18px 0 13px;
+            font-size: 14px;
           }
         }
         @media (max-width: 480px) {
@@ -541,7 +544,9 @@ export default function ZomoAiWidget() {
           aria-label="Open ZOMO AI Assistant"
           title="ZOMO AI Assistant"
         >
-          <ZomoAiLogoIcon size={30} />
+          <ZomoAiLogoIcon size={22} />
+          <span>ZOMO AI</span>
+          <span className="zomo-ai-badge-dot" />
         </button>
       )}
 
