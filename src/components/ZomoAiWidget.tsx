@@ -44,6 +44,39 @@ interface CustomerState {
 
 const makeId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
+function ZomoAiLogoIcon({ size = 28 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 36 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      {/* Chef Hat Crown */}
+      <path
+        d="M11.5 19.5V17.5C9.5 17 8 15.2 8 13C8 10.5 10.1 8.5 12.6 8.5C13.2 8.5 13.7 8.6 14.2 8.8C15 7.1 16.4 6 18 6C19.6 6 21 7.1 21.8 8.8C22.3 8.6 22.8 8.5 23.4 8.5C25.9 8.5 28 10.5 28 13C28 15.2 26.5 17 24.5 17.5V19.5H11.5Z"
+        fill="white"
+      />
+      {/* Chef Hat Band */}
+      <rect x="11.5" y="21" width="13" height="2.6" rx="1.3" fill="white" fillOpacity="0.92" />
+      {/* AI Sparkle Star */}
+      <path
+        d="M28.5 4.5L29.3 6.7L31.5 7.5L29.3 8.3L28.5 10.5L27.7 8.3L25.5 7.5L27.7 6.7L28.5 4.5Z"
+        fill="#FDE047"
+      />
+      {/* Smile / Chat Arc */}
+      <path
+        d="M13.5 26.8C14.8 28.4 16.3 29.1 18 29.1C19.7 29.1 21.2 28.4 22.5 26.8"
+        stroke="#A7F3D0"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export default function ZomoAiWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -300,23 +333,23 @@ export default function ZomoAiWidget() {
           position: fixed;
           right: 16px;
           bottom: 136px;
-          width: 48px;
-          height: 48px;
-          border: 0;
+          width: 50px;
+          height: 50px;
+          border: 2px solid rgba(255, 255, 255, 0.28);
           border-radius: 50%;
-          background: #16834a;
+          background: linear-gradient(135deg, #16a34a 0%, #0d9488 100%);
           color: #ffffff;
-          font-size: 22px;
           cursor: pointer;
-          box-shadow: 0 6px 20px rgba(22, 131, 74, 0.38);
+          box-shadow: 0 8px 24px rgba(13, 148, 136, 0.42);
           z-index: 9998;
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: transform 0.15s ease;
+          transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
         .zomo-ai-launcher:hover {
-          transform: scale(1.06);
+          transform: scale(1.07);
+          box-shadow: 0 10px 28px rgba(13, 148, 136, 0.55);
         }
         .zomo-ai-chat {
           position: fixed;
@@ -508,7 +541,7 @@ export default function ZomoAiWidget() {
           aria-label="Open ZOMO AI Assistant"
           title="ZOMO AI Assistant"
         >
-          🤖
+          <ZomoAiLogoIcon size={30} />
         </button>
       )}
 
@@ -516,7 +549,9 @@ export default function ZomoAiWidget() {
         <div className="zomo-ai-chat" role="dialog" aria-label="ZOMO AI Smart Hiring Assistant">
           <header className="zomo-ai-header">
             <div className="zomo-ai-brand">
-              <div className="zomo-ai-logo">🤖</div>
+              <div className="zomo-ai-logo">
+                <ZomoAiLogoIcon size={26} />
+              </div>
               <div>
                 <strong>ZOMO AI</strong>
                 <small>● Online | Smart Hiring Assistant</small>
