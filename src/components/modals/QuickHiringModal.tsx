@@ -691,13 +691,20 @@ export default function QuickHiringModal({
     setIsSubmitting(true);
     const cleanPhone = mobile.trim().replace(/\D/g, '');
     const isHome = flow === 'homecook';
+    const homeSalaryLabel = homeCategory.toLowerCase().includes('basic')
+      ? '₹15,000 – ₹18,000 / month'
+      : homeCategory.toLowerCase().includes('premium')
+        ? 'Above ₹25,000 / month'
+        : '₹18,000 – ₹25,000 / month';
 
     const staffRequirements = isHome
       ? [
           {
-            role: 'Domestic Cook',
+            role: homeCategory || 'Domestic Cook',
             category: homeCategory,
             count: 1,
+            salary: homeSalaryLabel,
+            salaryRange: homeSalaryLabel,
             cookPreference: homeCategory,
             genderPref: homeGender,
             serviceDuration: homeDuration,
@@ -711,6 +718,7 @@ export default function QuickHiringModal({
           category: s.category,
           count: s.count,
           salary: s.salary,
+          salaryRange: s.salary,
           accommodation: commFacility,
         }));
 
@@ -756,7 +764,7 @@ export default function QuickHiringModal({
         supportMonths: monthsQty,
       },
       jobPosition: isHome ? homeCategory : commStaff.map((s) => s.role).join(', '),
-      salaryRange: isHome ? '₹15,000 – ₹25,000 / month' : commStaff[0]?.salary || 'Negotiable',
+      salaryRange: isHome ? homeSalaryLabel : commStaff[0]?.salary || 'Negotiable',
       message: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Payment Plan: ${paymentPlan === '50' ? `50% Advance (${formatMoney(advance50Amount)}) + 50% Post-Joining (${formatMoney(remaining50Amount)})` : `100% Full Payment (Extra 10% OFF, Saved ${formatMoney(fullPaySavings)})`} | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Family: ${homeFamily} | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
       notes: `Trials: ${trialsQty} | Replacements: ${replacementsQty} | Support: ${monthsQty} Month(s) | Payment Plan: ${paymentPlan === '50' ? `50% Advance (${formatMoney(advance50Amount)}) + 50% Post-Joining (${formatMoney(remaining50Amount)})` : `100% Full Payment (Extra 10% OFF, Saved ${formatMoney(fullPaySavings)})`} | Facility: ${isHome ? homeFacility : commFacility}${isHome ? ` | Family: ${homeFamily} | Gender: ${homeGender} | Food: ${homeFood} | Duration: ${homeDuration}` : ` | Staff: ${commStaff.map((s) => `${s.role} x${s.count} (${s.salary})`).join(', ')}`}`,
       pricing: {
