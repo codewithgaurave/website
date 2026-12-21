@@ -1302,7 +1302,7 @@ export default function HotelStaffHiringModal({
   const waiterAddon = getPartyAddon('waiterStaff', 'Waiter Staff', 600);
 
   const partyGuestCookingCharge = totalPartyGuests * dynPartyPerPersonRate;
-  const partyDishesCookingCharge = Math.max(0, totalPartyDishes - (partyDaysList.length * 4)) * dynPartyPerDishRate;
+  const partyDishesCookingCharge = totalPartyDishes * dynPartyPerDishRate;
 
   let partyAddOnsCharge = 0;
   if (partyBurnerStove && burnerAddon.isActive) partyAddOnsCharge += burnerAddon.rate;
@@ -1702,17 +1702,21 @@ export default function HotelStaffHiringModal({
 
     try {
       if (activeTab === 'commercial') {
-        const allCommercialStaff = commercialStaffList.map(p => ({
-          role: p.title,
-          category: p.category,
-          count: p.openings,
-          salary: p.isSalaryCustom ? (p.salaryCustomVal || p.salary) : p.salary,
-          experience: p.isExpCustom ? (p.expCustomVal || p.experience) : p.experience,
-          joiningTimeline: cJoining,
-          allowedLeave: cLeave,
-          notes: cNotes,
-          isUrgent: cIsUrgent
-        }));
+        const allCommercialStaff = commercialStaffList.map(p => {
+          const resolvedSalary = p.isSalaryCustom ? (p.salaryCustomVal || p.salary) : p.salary;
+          return {
+            role: p.title,
+            category: p.category,
+            count: p.openings,
+            salary: resolvedSalary,
+            salaryRange: resolvedSalary,
+            experience: p.isExpCustom ? (p.expCustomVal || p.experience) : p.experience,
+            joiningTimeline: cJoining,
+            allowedLeave: cLeave,
+            notes: cNotes,
+            isUrgent: cIsUrgent
+          };
+        });
 
         const primary = allCommercialStaff[0];
         const totalOpenings = allCommercialStaff.reduce((sum, s) => sum + s.count, 0);
@@ -2073,6 +2077,12 @@ export default function HotelStaffHiringModal({
                     body: JSON.stringify({
                       orderId: data.orderId,
                       jobId: data.jobs?.[0]?._id,
+                      type:
+                        activeTab === 'party'
+                          ? 'party_job_advance'
+                          : activeTab === 'daily'
+                            ? 'daily_job_advance'
+                            : 'job_post_fee',
                     }),
                   });
                 }
