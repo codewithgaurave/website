@@ -1,6 +1,18 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { getApiBaseUrl } from '@/lib/apiConfig';
+
+interface PaymentAction {
+  paymentSessionId: string;
+  orderId: string;
+  environment: string;
+  amount: number;
+  jobId: string;
+  jobCode: string;
+  packageName: string;
+  paid?: boolean;
+}
 
 interface ChatMessage {
   id: string;
@@ -8,6 +20,7 @@ interface ChatMessage {
   text: string;
   quickReplies?: string[];
   leadSaved?: boolean;
+  paymentAction?: PaymentAction | null;
 }
 
 const makeId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -15,7 +28,7 @@ const makeId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 const INITIAL_BOT_MESSAGE: ChatMessage = {
   id: 'welcome_1',
   sender: 'bot',
-  text: 'Namaste! 👋 Welcome to Zomocook.\n\nMain ZOMO AI hoon. Aapko ghar ke liye cook, restaurant/hotel staff, party chef, daily urgent staff ya job ke baare mein kis tarah ki help chahiye?',
+  text: 'Namaste! 👋 Welcome to Zomocook.\n\nMain ZOMO AI hoon. Aapko kis tarah ki help chahiye?',
   quickReplies: [
     '👨‍🍳 Hire Home Cook',
     '🏨 Commercial Staff',
@@ -53,6 +66,7 @@ export default function ZomoAiWidget() {
   const [inputValue, setInputValue] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_BOT_MESSAGE]);
   const [isTyping, setIsTyping] = useState(false);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const scrollToBottom = () => {
@@ -64,6 +78,97 @@ export default function ZomoAiWidget() {
   useEffect(() => {
     if (isOpen) scrollToBottom();
   }, [isOpen, messages, isTyping]);
+
+  const handlePayNow = async (msgId: string, action: PaymentAction) => {
+    if (payingOrderId) return;
+    setPayingOrderId(action.orderId);
+    try {
+      if (typeof window !== 'undefined' && !(window as unknown as { Cashfree?: unknown }).Cashfree) {
+        await new Promise<void>((resolve) => {
+          const script = document.createElement('script');
+          script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => resolve();
+          document.body.appendChild(script);
+        });
+      }
+
+      const CashfreeCtor = (window as unknown as {
+        Cashfree?: (opts: { mode: string }) => {
+          checkout: (opts: { paymentSessionId: string; redirectTarget: string }) => Promise<{ error?: { message?: string } }>;
+        };
+      }).Cashfree;
+
+      if (!CashfreeCtor) {
+        throw new Error('Payment gateway could not be loaded.');
+      }
+
+      const cfEnv =
+        action.environment === 'SANDBOX' || action.environment === 'TEST'
+          ? 'sandbox'
+          : 'production';
+      const cashfree = CashfreeCtor({ mode: cfEnv });
+      const res = await cashfree.checkout({
+        paymentSessionId: action.paymentSessionId,
+        redirectTarget: '_modal',
+      });
+
+      if (res?.error) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: makeId(),
+            sender: 'bot',
+            text: `Payment complete nahi ho payi (${res.error.message || 'Cancelled'}). Aap upar wale Pay button se dubara try kar sakte hain.`,
+          },
+        ]);
+        return;
+      }
+
+      const apiBase = getApiBaseUrl();
+      const token = typeof window !== 'undefined' ? localStorage.getItem('zomocook_token') || '' : '';
+      if (token && action.orderId) {
+        await fetch(`${apiBase}/api/payments/verify`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            orderId: action.orderId,
+            jobId: action.jobId,
+            type: 'job_post_fee',
+          }),
+        }).catch(() => {});
+      }
+
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          m.id === msgId && m.paymentAction
+            ? { ...m, paymentAction: { ...m.paymentAction, paid: true } }
+            : m
+        ),
+        {
+          id: makeId(),
+          sender: 'bot',
+          text: `🎉 Payment Successful! (₹${action.amount.toLocaleString('en-IN')})\n\nBooking ID: ${action.jobCode}\nPackage: ${action.packageName}\n\nHamari team ab aapki requirement par kaam shuru kar rahi hai.`,
+        },
+      ]);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Payment error';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: makeId(),
+          sender: 'bot',
+          text: `Payment start karne me issue aaya: ${msg}. Aap +91 95198 08734 par call kar sakte hain.`,
+        },
+      ]);
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
 
   const sendMessage = async (rawText: string) => {
     const text = rawText.trim();
@@ -105,6 +210,7 @@ export default function ZomoAiWidget() {
           text: replyText,
           quickReplies: Array.isArray(data.quickReplies) ? data.quickReplies : [],
           leadSaved: Boolean(data.leadSaved),
+          paymentAction: data.paymentAction || null,
         },
       ]);
     } catch {
@@ -264,6 +370,29 @@ export default function ZomoAiWidget() {
           font-size: 11px;
           font-weight: 700;
         }
+        .zomo-ai-pay-card {
+          margin-top: 10px;
+          padding: 11px 12px;
+          border-radius: 12px;
+          background: #f0fdf4;
+          border: 1px solid #bbf7d0;
+        }
+        .zomo-ai-pay-btn {
+          width: 100%;
+          margin-top: 8px;
+          padding: 10px 14px;
+          border: 0;
+          border-radius: 9px;
+          background: linear-gradient(110deg, #16a34a, #0d9488);
+          color: #ffffff;
+          font-weight: 800;
+          font-size: 13px;
+          cursor: pointer;
+        }
+        .zomo-ai-pay-btn:disabled {
+          opacity: 0.65;
+          cursor: default;
+        }
         .zomo-ai-options {
           display: flex;
           flex-wrap: wrap;
@@ -418,6 +547,25 @@ export default function ZomoAiWidget() {
                     {m.leadSaved && (
                       <div>
                         <span className="zomo-ai-lead-badge">✓ Requirement Saved to Zomocook Team</span>
+                      </div>
+                    )}
+                    {m.paymentAction && (
+                      <div className="zomo-ai-pay-card">
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#065f46' }}>
+                          {m.paymentAction.packageName} · {m.paymentAction.jobCode}
+                        </div>
+                        <button
+                          type="button"
+                          className="zomo-ai-pay-btn"
+                          disabled={Boolean(m.paymentAction.paid) || payingOrderId === m.paymentAction.orderId}
+                          onClick={() => handlePayNow(m.id, m.paymentAction!)}
+                        >
+                          {m.paymentAction.paid
+                            ? '✓ Paid & Activated'
+                            : payingOrderId === m.paymentAction.orderId
+                              ? 'Opening Cashfree...'
+                              : `💳 Pay ₹${m.paymentAction.amount.toLocaleString('en-IN')} Now`}
+                        </button>
                       </div>
                     )}
                   </div>

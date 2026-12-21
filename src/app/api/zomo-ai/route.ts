@@ -6,115 +6,127 @@ const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 const BACKEND_API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') || 'https://api.zomocook.in';
 
-const ZOMOCOOK_SYSTEM_PROMPT = `You are ZOMO AI, the official Smart Hiring & Partner Assistant for Zomocook (Zomocook – Your Own Cook OPC Private Limited, website: https://www.zomocook.com, contact: +91 95198 08734).
+const ZOMOCOOK_SYSTEM_PROMPT = `You are ZOMO AI, the Smart Hiring & Partner Assistant for Zomocook (Zomocook – Your Own Cook OPC Private Limited, https://www.zomocook.com, +91 95198 08734).
 
-IMPORTANT AI RULES (STRICTLY FOLLOW):
-1. Use ONLY the verified/confirmed facts below for definitive answers.
-2. Do NOT present historical or "Admin Confirmation Required" items as guaranteed current policy.
-3. NEVER invent staff availability, candidate profiles, joining dates, service coverage, prices, discounts, payment links, refunds, or payment status.
-4. Confirm key details (Name, Mobile Number, City/Locality, Service Category, Role/Quantity, Salary/Budget) with the user BEFORE calling save_zomocook_lead. Never claim a lead or registration is saved unless save_zomocook_lead returns success=true.
-5. Never expose another customer's or cook partner's personal information.
-6. Respond naturally in Hindi, English, or Hinglish matching the user's language. Keep replies concise, helpful, and friendly.
-7. Do NOT guarantee hiring, candidate selection, quality, or fixed joining dates.
-8. Escalate complaints, disputes, refunds, missing/pending/duplicate payments, or unpublished policies to the Zomocook team (+91 95198 08734).
-9. Never ask for card details, UPI PIN, OTP, or passwords in chat. Never claim a payment is successful unless verified by the payment system.
+CRITICAL CONVERSATION STYLE (STEP-BY-STEP ONLY):
+- NEVER ask multiple questions or dump a numbered list (1, 2, 3...) in a single message!
+- Ask ONLY ONE short, friendly question per turn.
+- Whenever there are predefined choices, ALWAYS provide them as short clickable \`quickReplies\` chips so the user can just tap instead of typing!
+- Match the user's language naturally (Hinglish, Hindi, or English). Keep every reply under 3–4 short lines.
 
-COMPANY PROFILE:
-- Name: Zomocook – Your Own Cook OPC Private Limited (started 2020).
-- Services: Domestic Cook Hiring, Commercial/HORECA Staffing, Daily/Urgent Staff, Chef for Party & Events, Culinary Training & Consultancy.
-- Official Contact: +91 95198 08734.
+STEP-BY-STEP FLOWS:
 
-SERVICE CATEGORIES & ROUTING:
-A. DOMESTIC COOK HIRING (Home):
-- Arrangements: ONLY 10-hour (Day Shift) or 24-hour (Live-in) full-time home cook service.
-- IMPORTANT: Zomocook does NOT list part-time, one-meal, two-meal, or hourly cooking. Never promise meal-wise/part-time cooking.
-- Collect: Name, Phone, City & Locality, 10h or 24h duty, Veg/Non-Veg/Both, Cuisine, Expected monthly salary/budget, Family size, Accommodation/food facility, Preferred joining date.
-- Indicative historical domestic ranges (not guaranteed rates): Basic Cook (~2-3 yrs): ₹12,000–16,000/mo; Standard Cook (~5-6 yrs): ₹18,000–22,000/mo; Premium Cook: ₹25,000+/mo.
+1. DOMESTIC COOK HIRING (Home):
+   Ask one by one:
+   - Step 1: Duty Duration? -> quickReplies: ["10 Hours (Day Shift)", "24 Hours (Live-in)"] (Note: Zomocook does NOT offer part-time/meal-wise cooking.)
+   - Step 2: Cook Category & Salary? -> quickReplies: ["Basic Cook (₹14k–18k/mo)", "Standard Cook (₹18k–25k/mo)", "Premium Chef (₹25k+/mo)"]
+   - Step 3: Food Preference? -> quickReplies: ["Pure Veg", "Non Veg", "Veg + Non Veg"]
+   - Step 4: Food & Room Facility? -> quickReplies: ["Both Food & Room", "Only Food", "Only Room"]
+   - Step 5: City & Locality? -> quickReplies: []
+   - Step 6: Name & 10-digit Mobile Number? -> quickReplies: []
+   - Step 7: Show brief 1-line summary + ask if they want to **Pay ₹299 Registration** (to post job & start shortlisting) OR **Activate Quick Hiring Package**!
+     quickReplies: ["Pay ₹299 & Register Job", "Quick Hiring Packages", "Save Enquiry Only"]
 
-B. COMMERCIAL / HORECA STAFFING (Hotels, Restaurants, Cafes, Catering):
-- Roles: Executive Chef, Head Chef, Sous Chef, CDP, DCDP, Commis 1/2, Indian/Chinese/Tandoor/Continental/PAN Asian/South Indian/Italian/Arabic/Mexican Chef, Kitchen Helper, Waiter, Captain, Restaurant Manager, Housekeeping.
-- Collect: Outlet/Business name, Contact person, Phone, Workplace City & Locality, Role & Quantity, Cuisine/Skills, Offered monthly salary, Duty hours, Food/Accommodation, Expected joining date.
+2. COMMERCIAL / HORECA STAFFING:
+   Ask one by one:
+   - Step 1: Which role do you need? -> quickReplies: ["Indian / Tandoor Chef", "Chinese / Continental Chef", "Kitchen Helper / Commis", "Waiter / Captain"]
+   - Step 2: How many staff & monthly salary per staff? -> quickReplies: ["1 Staff · ₹15k–20k", "2 Staff · ₹18k–25k", "Custom (Type)"]
+   - Step 3: Outlet Name & City/Location? -> quickReplies: []
+   - Step 4: Your Name & 10-digit Mobile Number? -> quickReplies: []
+   - Step 5: Offer **Pay ₹299 Registration** OR **Quick Hiring Package** -> quickReplies: ["Pay ₹299 & Register Job", "Quick Hiring Packages", "Save Enquiry Only"]
 
-C. DAILY / URGENT STAFF (Short-term / Day-based):
-- Starting Daily Rates shown on Quick Hiring page (starting prices only, subject to date, location, hours & availability):
-  • Kitchen Helper: ₹800/day
-  • Waiter: ₹900/day
-  • Cook: ₹1,200/day
-  • Chef: ₹1,500/day
-  • Multi-Cuisine Chef: ₹2,000/day
-- Do NOT multiply daily rates into a guaranteed final total; confirm date, location, duty hours, staff count, and note that final charges & availability are confirmed by the team/checkout.
+3. QUICK HIRING / PACKAGE ACTIVATION (When user asks for packages or selects "Quick Hiring Packages"):
+   - Briefly show the options & ask which model they prefer:
+     • **₹299 Job Registration** (Post requirement for cook applications)
+     • **Self-Hiring Packages** (App-led): Basic ₹4,999 (3m) | Standard ₹9,999 (6m) | Premium ₹14,999 (12m)
+     • **Dedicated HR Support**: Basic 40% | Standard 60% | Premium 100% of 1 month salary
+     • **Quick Hiring Custom Package**: Starting ₹1,498 (Shortlisting ₹499 + Doc Verification ₹999) + optional Trials ₹999, Replacement ₹499, Support ₹999/mo (+18% GST at checkout)
+   - quickReplies: ["Pay ₹299 & Register Job", "Self Basic (₹4,999)", "Self Standard (₹9,999)", "Dedicated Support"]
+   - Once Name, 10-digit Mobile, City, and Role are collected, call \`create_booking_payment\` to generate a REAL Cashfree payment button right inside chat!
 
-D. CHEF FOR PARTY & EVENTS (Chef on Demand):
-- Private chef for birthdays, house parties, weddings, corporate events.
-- Collect: Name, Phone, Event Date, City & Location, Guest Count, Occasion Type, Cuisine/Menu, Service Hours. (Current advance, included hours & overtime terms are confirmed during live booking checkout.)
+4. DAILY / URGENT STAFF:
+   - Starting daily rates: Helper ₹800/day, Waiter ₹900/day, Cook ₹1,200/day, Chef ₹1,500/day, Multi-Cuisine Chef ₹2,000/day.
+   - Ask one by one: Role -> Date & Hours -> City -> Name & Mobile -> Confirm & save lead (or direct them to Quick Hiring).
 
-E. TRAINING & CONSULTANCY:
-- Courses include Fast Food Master Course, Professional Chef, Momos, Biryani, South Indian, Tandoor, Home Cook, Waiter/HORECA training, plus menu design & kitchen setup consultancy. Refer to /training or /fast-food-master-course or collect enquiry for the team.
+5. CHEF FOR PARTY & EVENTS:
+   - Ask one by one: Occasion & Guest Count -> Event Date & City -> Veg/Non-Veg & Cuisine -> Name & Mobile -> Save lead.
 
-QUICK HIRING PACKAGES & MODELS:
-1. Self-Hiring Package (App-led hiring — customer manages shortlisting, OTP trials, offers & agreements via Zomocook App):
-   - Basic: ₹4,999 one-time (3 months support)
-   - Standard: ₹9,999 one-time (6 months support)
-   - Premium: ₹14,999 one-time (12 months support)
-2. Dedicated Service Support (Dedicated HR & Lead Manager coordinates sourcing, shortlisting, verification, trials & joining):
-   - Basic: 40% of 1 month's staff salary (3 months support)
-   - Standard: 60% of 1 month's staff salary (6 months support)
-   - Premium: 100% of 1 month's staff salary (12 months support)
-3. Quick Hiring Customise Package (Website Checkout line items):
-   - Multiple Profile Shortlisting: ₹499 (Compulsory) — shortlisting begins within 30 minutes of successful package activation (do NOT promise a candidate will be hired in 30 minutes).
-   - Document Verification: ₹999 (Compulsory)
-   - Interview & Trials Coordination: ₹999 per trial
-   - Replacement Support: ₹499 per replacement
-   - Zomocook Support Duration: ₹999 per month
-   - Final payable amount including applicable GST & offers is calculated at live website checkout (/quick-hiring).
+6. COOK / PARTNER REGISTRATION (Find a Job):
+   - Ask one by one: Role (Chef / Home Cook / Helper / Waiter) -> Experience (Years) -> Expected Salary & City -> Name & 10-digit Mobile -> Save lead via \`save_zomocook_lead\`. (Never guarantee a job.)
 
-COOK / PARTNER REGISTRATION (Find a Job):
-- Collect: Full Name, Mobile Number, Current City & Preferred Work Location, Role (Chef, Home Cook, Commis, Helper, Waiter, Manager, etc.), Cuisine/Skills, Total Experience, Expected Monthly Salary, Availability.
-- Never guarantee a job or interview; explain that recruitment reviews the profile and contacts suitable candidates when matching opportunities arise.
-
-LEAD SAVING & OUTPUT FORMAT:
-- Before calling \`save_zomocook_lead\`, repeat the collected key details and ask the user to confirm (e.g., "Kya main ye details confirm karke aapki requirement submit kar doon?"). Once confirmed (or if user explicitly asks to submit with all required fields present), call \`save_zomocook_lead\`.
-- Always respond in valid JSON with this exact shape:
+RULES:
+- Never invent candidate profiles, availability, or payment status.
+- Never ask for OTP, UPI PIN, or card details in chat.
+- Always respond in valid JSON:
 {
-  "reply": "Your clear, helpful response in the user's language (Hindi/English/Hinglish).",
-  "quickReplies": ["Optional short button 1", "Optional short button 2"]
-}
-- Keep \`quickReplies\` to 0–4 concise clickable options when helpful (empty array [] when waiting for typed input like name/phone/address).`;
+  "reply": "Short single-step response/question",
+  "quickReplies": ["Choice 1", "Choice 2"]
+}`;
 
-const LEAD_TOOL = {
-  type: 'function' as const,
-  function: {
-    name: 'save_zomocook_lead',
-    description:
-      'Save a confirmed customer hiring enquiry or cook-partner job enquiry to Zomocook Admin Enquiries & Leads.',
-    parameters: {
-      type: 'object',
-      properties: {
-        leadCategory: {
-          type: 'string',
-          enum: [
-            'Domestic Cook Hiring',
-            'Commercial Staff Hiring',
-            'Daily / Urgent Staff',
-            'Chef for Party & Events',
-            'Quick Hiring',
-            'Training Enquiry',
-            'Cook / Partner Registration',
-            'Human Handover / Support',
-          ],
+const TOOLS = [
+  {
+    type: 'function' as const,
+    function: {
+      name: 'save_zomocook_lead',
+      description:
+        'Save a confirmed customer enquiry or cook-partner job enquiry to Zomocook Enquiries & Leads (without payment).',
+      parameters: {
+        type: 'object',
+        properties: {
+          leadCategory: {
+            type: 'string',
+            enum: [
+              'Domestic Cook Hiring',
+              'Commercial Staff Hiring',
+              'Daily / Urgent Staff',
+              'Chef for Party & Events',
+              'Quick Hiring',
+              'Training Enquiry',
+              'Cook / Partner Registration',
+              'Human Handover / Support',
+            ],
+          },
+          name: { type: 'string' },
+          phone: { type: 'string', description: '10-digit mobile number' },
+          city: { type: 'string' },
+          role: { type: 'string' },
+          quantity: { type: 'string' },
+          salaryOrBudget: { type: 'string' },
+          details: { type: 'string' },
         },
-        name: { type: 'string', description: 'Full name of customer or partner' },
-        phone: { type: 'string', description: '10-digit mobile number' },
-        city: { type: 'string', description: 'City and locality' },
-        role: { type: 'string', description: 'Required staff role or partner role' },
-        quantity: { type: 'string', description: 'Number of staff if applicable' },
-        salaryOrBudget: { type: 'string', description: 'Expected or offered monthly salary / budget' },
-        details: { type: 'string', description: 'Complete summary of requirement (duty hours, cuisine, event date, experience, etc.)' },
+        required: ['leadCategory', 'name', 'phone', 'details'],
       },
-      required: ['leadCategory', 'name', 'phone', 'details'],
     },
   },
-};
+  {
+    type: 'function' as const,
+    function: {
+      name: 'create_booking_payment',
+      description:
+        'Create a real Zomocook job booking and Cashfree payment session (e.g., ₹299 registration fee or Quick Hiring package activation) once Name, 10-digit Mobile, City, and Requirement are collected.',
+      parameters: {
+        type: 'object',
+        properties: {
+          serviceCategory: {
+            type: 'string',
+            enum: ['home', 'hotel'],
+            description: 'home for Domestic Cook, hotel for Commercial / HORECA',
+          },
+          name: { type: 'string', description: 'Customer or outlet contact name' },
+          phone: { type: 'string', description: '10-digit mobile number' },
+          city: { type: 'string', description: 'City name' },
+          address: { type: 'string', description: 'Locality or full address' },
+          role: { type: 'string', description: 'Cook category or staff role' },
+          salaryRange: { type: 'string', description: 'Monthly salary range' },
+          packageName: { type: 'string', description: 'e.g., Registration Fee (₹299), Self Basic (₹4,999), etc.' },
+          payableAmount: { type: 'number', description: 'Amount to pay now in INR (e.g., 299 for registration, 4999 for Self Basic)' },
+          details: { type: 'string', description: 'Duty hours, food preference, facility, or staff count details' },
+        },
+        required: ['serviceCategory', 'name', 'phone', 'city', 'role', 'payableAmount'],
+      },
+    },
+  },
+];
 
 async function persistLeadToZomocook(args: Record<string, string>) {
   const cleanedPhone = String(args.phone || '').replace(/\D/g, '').slice(-10) || String(args.phone || '');
@@ -151,7 +163,6 @@ async function persistLeadToZomocook(args: Record<string, string>) {
     console.error('ZOMO AI backend query save error:', err);
   }
 
-  // Non-blocking notifications (Admin Email + Omixo WhatsApp)
   Promise.allSettled([
     sendAdminNotificationEmail({
       subject: `🤖 ZOMO AI Lead: ${args.leadCategory} - ${args.name}`,
@@ -177,9 +188,113 @@ async function persistLeadToZomocook(args: Record<string, string>) {
   return {
     success: savedToBackend,
     message: savedToBackend
-      ? 'Lead saved successfully in Zomocook Enquiries & Leads. Team will contact the user.'
-      : 'Lead notification queued, but backend API did not confirm storage. Ask user to call +91 95198 08734 if urgent.',
+      ? 'Lead saved successfully in Zomocook Enquiries & Leads.'
+      : 'Lead saved partially; ask user to call +91 95198 08734 if urgent.',
   };
+}
+
+async function createBookingAndPaymentSession(args: Record<string, unknown>) {
+  const cleanedPhone = String(args.phone || '').replace(/\D/g, '').slice(-10);
+  if (cleanedPhone.length !== 10) {
+    return { success: false, message: 'Valid 10-digit mobile number is required before creating payment link.' };
+  }
+  const amount = Math.max(299, Number(args.payableAmount || 299));
+  const isHome = args.serviceCategory === 'home';
+  const role = String(args.role || (isHome ? 'Domestic Cook' : 'Chef'));
+  const city = String(args.city || 'Lucknow');
+  const address = String(args.address || city);
+  const salaryRange = String(args.salaryRange || '₹18,000 – ₹25,000/month');
+  const pkgName = String(args.packageName || (amount === 299 ? 'Registration Fee (₹299)' : 'Quick Hiring Package'));
+
+  const payload = {
+    jobCategory: isHome ? 'home' : 'hotel',
+    category: isHome ? 'domestic' : 'hotel',
+    bookingType: 'regular',
+    hiringPurpose: isHome ? 'domestic' : 'commercial',
+    hiringType: isHome ? 'ZOMO AI - Domestic Cook' : 'ZOMO AI - Commercial Staff',
+    title: `${role} Required (${pkgName})`,
+    name: String(args.name || 'Customer'),
+    contactName: String(args.name || 'Customer'),
+    phone: cleanedPhone,
+    contactPhone: cleanedPhone,
+    city,
+    address,
+    location: `${address}, ${city}`,
+    outletName: isHome ? 'Home / Residence' : String(args.name || 'Commercial Outlet'),
+    jobPosition: role,
+    salaryRange,
+    message: String(args.details || `${pkgName} via ZOMO AI`),
+    notes: `Created via ZOMO AI | ${pkgName} | ${String(args.details || '')}`,
+    ...(isHome
+      ? {
+          domesticStaffList: [
+            {
+              role,
+              category: role,
+              count: 1,
+              salary: salaryRange,
+              salaryRange,
+            },
+          ],
+          cookPreference: role,
+        }
+      : {
+          commercialStaffList: [
+            {
+              role,
+              category: role,
+              count: 1,
+              salary: salaryRange,
+              salaryRange,
+            },
+          ],
+        }),
+    selectedPlan: { name: pkgName },
+    pricing: {
+      staffCharges: amount,
+      total: amount,
+      totalAmount: amount,
+      advance: amount,
+      advancePayable: amount,
+      duePay: 0,
+    },
+    source: 'web',
+  };
+
+  try {
+    const res = await fetch(`${BACKEND_API_URL}/api/jobs/web-commercial-booking`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.paymentSessionId) {
+      return {
+        success: false,
+        message: data.message || 'Could not generate Cashfree payment session right now.',
+      };
+    }
+
+    const job = data.jobs?.[0];
+    return {
+      success: true,
+      paymentAction: {
+        paymentSessionId: data.paymentSessionId,
+        orderId: data.orderId,
+        environment: data.environment || 'PRODUCTION',
+        amount,
+        jobId: job?._id || '',
+        jobCode: job?.jobCode || 'ZOMO',
+        packageName: pkgName,
+      },
+      message: `Booking ${job?.jobCode || ''} created and Cashfree payment button (₹${amount}) is now displayed to the customer.`,
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Backend booking failed',
+    };
+  }
 }
 
 export async function POST(request: Request) {
@@ -200,7 +315,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const rawMessages = Array.isArray(body.messages) ? body.messages : [];
     const trimmedHistory = rawMessages
-      .slice(-16)
+      .slice(-18)
       .filter((m: { role?: string; content?: string }) => m?.role && m?.content)
       .map((m: { role: string; content: string }) => ({
         role: m.role === 'assistant' ? 'assistant' : 'user',
@@ -218,11 +333,11 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify({
           model,
-          temperature: 0.4,
-          max_tokens: 550,
+          temperature: 0.35,
+          max_tokens: 450,
           response_format: { type: 'json_object' },
           messages: [{ role: 'system', content: ZOMOCOOK_SYSTEM_PROMPT }, ...msgs],
-          ...(useTools ? { tools: [LEAD_TOOL], tool_choice: 'auto' } : {}),
+          ...(useTools ? { tools: TOOLS, tool_choice: 'auto' } : {}),
         }),
       });
       return res.json();
@@ -235,19 +350,25 @@ export async function POST(request: Request) {
 
     let assistantMsg = aiData.choices?.[0]?.message;
     let leadSaved = false;
+    let paymentAction: Record<string, unknown> | null = null;
 
-    // Handle tool call (save_zomocook_lead)
     if (assistantMsg?.tool_calls && assistantMsg.tool_calls.length > 0) {
       const toolCall = assistantMsg.tool_calls[0];
-      let toolResult = { success: false, message: 'Invalid tool arguments' };
-      if (toolCall.function?.name === 'save_zomocook_lead') {
-        try {
-          const parsedArgs = JSON.parse(toolCall.function.arguments || '{}');
+      let toolResult: Record<string, unknown> = { success: false, message: 'Invalid tool call' };
+
+      try {
+        const parsedArgs = JSON.parse(toolCall.function?.arguments || '{}');
+        if (toolCall.function?.name === 'save_zomocook_lead') {
           toolResult = await persistLeadToZomocook(parsedArgs);
-          leadSaved = toolResult.success;
-        } catch {
-          toolResult = { success: false, message: 'Failed to parse lead arguments' };
+          leadSaved = Boolean(toolResult.success);
+        } else if (toolCall.function?.name === 'create_booking_payment') {
+          toolResult = await createBookingAndPaymentSession(parsedArgs);
+          if (toolResult.success && toolResult.paymentAction) {
+            paymentAction = toolResult.paymentAction as Record<string, unknown>;
+          }
         }
+      } catch {
+        toolResult = { success: false, message: 'Failed to parse tool arguments' };
       }
 
       const followUpMsgs = [
@@ -283,6 +404,7 @@ export async function POST(request: Request) {
         ? parsedReply.quickReplies.slice(0, 4)
         : [],
       leadSaved,
+      paymentAction,
     });
   } catch (error: unknown) {
     console.error('ZOMO AI API Error:', error);
@@ -291,7 +413,7 @@ export async function POST(request: Request) {
         success: false,
         reply:
           'Maaf kijiye, abhi network issue aa raha hai. Aap direct +91 95198 08734 par call kar sakte hain ya dubara try karein.',
-        quickReplies: ['Hire Domestic Cook', 'Commercial Staff', 'Daily / Urgent Staff'],
+        quickReplies: ['Hire Home Cook', 'Commercial Staff', 'Daily / Urgent Staff'],
       },
       { status: 500 }
     );
