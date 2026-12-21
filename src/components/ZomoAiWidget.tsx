@@ -396,22 +396,46 @@ export default function ZomoAiWidget() {
         .zomo-ai-options {
           display: flex;
           flex-wrap: wrap;
-          gap: 7px;
-          margin: 4px 0 14px;
+          gap: 10px 8px;
+          margin: 10px 0 16px;
         }
         .zomo-ai-options button {
-          border: 1px solid #16834a;
+          position: relative;
+          border: 1.5px solid #16834a;
           color: #16834a;
           background: #ffffff;
-          padding: 7px 11px;
-          border-radius: 10px;
+          padding: 9px 13px;
+          border-radius: 12px;
           cursor: pointer;
-          font-size: 12.5px;
-          font-weight: 600;
-          transition: background 0.15s ease;
+          font-size: 13px;
+          font-weight: 700;
+          transition: background 0.15s ease, transform 0.15s ease;
         }
         .zomo-ai-options button:hover {
           background: #e9f6ed;
+          transform: translateY(-1px);
+        }
+        .zomo-ai-chip-badge {
+          position: absolute;
+          top: -10px;
+          left: 10px;
+          padding: 2px 8px;
+          border-radius: 999px;
+          font-size: 9.5px;
+          font-weight: 800;
+          line-height: 1.3;
+          letter-spacing: 0.2px;
+          white-space: nowrap;
+          pointer-events: none;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+        .zomo-ai-chip-badge.recommended {
+          background: #86efac;
+          color: #064e3b;
+        }
+        .zomo-ai-chip-badge.fast {
+          background: #bae6fd;
+          color: #0c4a6e;
         }
         .zomo-ai-typing {
           display: inline-flex;
@@ -571,15 +595,29 @@ export default function ZomoAiWidget() {
                   </div>
                   {isLastBot && m.quickReplies && m.quickReplies.length > 0 && !isTyping && (
                     <div className="zomo-ai-options">
-                      {m.quickReplies.map((label) => (
-                        <button
-                          key={label}
-                          type="button"
-                          onClick={() => handleQuickReply(label)}
-                        >
-                          {label}
-                        </button>
-                      ))}
+                      {m.quickReplies.map((label) => {
+                        const lower = label.toLowerCase();
+                        const badge =
+                          lower.includes('299') || lower.includes('register job') || lower.includes('standard cook')
+                            ? { text: 'Recommended', cls: 'recommended' }
+                            : lower.includes('quick hiring') || lower.includes('dedicated')
+                              ? { text: 'Fast Process', cls: 'fast' }
+                              : null;
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => handleQuickReply(label)}
+                          >
+                            {badge && (
+                              <span className={`zomo-ai-chip-badge ${badge.cls}`}>
+                                {badge.text}
+                              </span>
+                            )}
+                            {label}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </React.Fragment>
