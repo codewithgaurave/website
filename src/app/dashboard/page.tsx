@@ -668,7 +668,11 @@ export default function CustomerDashboardPage() {
       {/* Sidebar */}
       <aside className={`zd-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="zd-brand" onClick={() => router.push('/')}>
-          <div className="zd-brand-mark">Z</div>
+          <img
+            src="/logo.jpeg"
+            alt="Zomocook"
+            className="w-[42px] h-[42px] rounded-[13px] object-contain bg-white shadow-[0_5px_12px_rgba(229,31,38,.12)] border border-slate-100 shrink-0"
+          />
           <div>
             <div className="zd-brand-name">ZOMOCOOK</div>
             <div style={{ fontSize: 9, letterSpacing: '1.5px', color: '#8a98aa', fontWeight: 700 }}>CUSTOMER PORTAL</div>
