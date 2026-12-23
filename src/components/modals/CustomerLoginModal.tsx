@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Smartphone, ArrowRight, CheckCircle2, User, Building2 } from 'lucide-react';
+import { X, Smartphone, ArrowRight, CheckCircle2, User } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 
@@ -12,7 +12,6 @@ interface CustomerLoginModalProps {
 }
 
 export default function CustomerLoginModal({ isOpen, onClose, onSuccess }: CustomerLoginModalProps) {
-  const [accountType, setAccountType] = useState<'individual' | 'horeca'>('individual');
   const [isSignUp, setIsSignUp] = useState(false);
   const [fullName, setFullName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -44,7 +43,6 @@ export default function CustomerLoginModal({ isOpen, onClose, onSuccess }: Custo
         body: JSON.stringify({
           phone: cleaned,
           role: 'Customer',
-          accountType,
           source: 'web',
         }),
       });
@@ -81,7 +79,6 @@ export default function CustomerLoginModal({ isOpen, onClose, onSuccess }: Custo
           phone: cleaned,
           otp: otp.trim(),
           name: fullName.trim() || undefined,
-          accountType,
           source: 'web',
         }),
       });
@@ -143,51 +140,20 @@ export default function CustomerLoginModal({ isOpen, onClose, onSuccess }: Custo
               </div>
             </div>
 
-            <h3 className="text-xl font-black text-[#071d38] mb-1">Login to Your Account</h3>
-            <p className="text-xs text-slate-500 mb-4">Choose your account type to continue</p>
+            <h3 className="text-xl font-black text-[#071d38] mb-1">Customer Login</h3>
+            <p className="text-xs text-slate-500 mb-4">Access your bookings, packages, trials &amp; invoices</p>
 
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                onClick={() => setAccountType('individual')}
-                className={`w-full text-left p-3.5 rounded-2xl border-2 flex items-center gap-3 transition cursor-pointer ${
-                  accountType === 'individual'
-                    ? 'border-[#2467d8] bg-white shadow-sm'
-                    : 'border-slate-200 bg-white/60 hover:bg-white'
-                }`}
-              >
-                <div className="w-10 h-10 rounded-full bg-[#e8f0ff] text-[#2467d8] flex items-center justify-center shrink-0">
-                  <User className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-[13px] text-[#071d38]">Individual Customer</div>
-                  <div className="text-[11px] text-slate-500 leading-snug">For Home Cook, Daily Cook &amp; Chef on Demand Bookings</div>
-                </div>
-                <span className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${accountType === 'individual' ? 'border-[#2467d8]' : 'border-slate-300'}`}>
-                  {accountType === 'individual' && <span className="w-2 h-2 rounded-full bg-[#2467d8]" />}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setAccountType('horeca')}
-                className={`w-full text-left p-3.5 rounded-2xl border-2 flex items-center gap-3 transition cursor-pointer ${
-                  accountType === 'horeca'
-                    ? 'border-[#2467d8] bg-white shadow-sm'
-                    : 'border-slate-200 bg-white/60 hover:bg-white'
-                }`}
-              >
-                <div className="w-10 h-10 rounded-full bg-[#eef2f7] text-[#071d38] flex items-center justify-center shrink-0">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-[13px] text-[#071d38]">HoReCa / Business Owner</div>
-                  <div className="text-[11px] text-slate-500 leading-snug">For Hotels, Restaurants, Cafés, Catering &amp; Commercial Staffing</div>
-                </div>
-                <span className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${accountType === 'horeca' ? 'border-[#2467d8]' : 'border-slate-300'}`}>
-                  {accountType === 'horeca' && <span className="w-2 h-2 rounded-full bg-[#2467d8]" />}
-                </span>
-              </button>
+            <div className="w-full text-left p-3.5 rounded-2xl border-2 border-[#2467d8] bg-white shadow-sm flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#e8f0ff] text-[#2467d8] flex items-center justify-center shrink-0">
+                <User className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-bold text-[13px] text-[#071d38]">Customer Account</div>
+                <div className="text-[11px] text-slate-500 leading-snug">For Home Cook, Daily Cook, Chef on Demand &amp; Commercial Staffing</div>
+              </div>
+              <span className="w-4 h-4 rounded-full border-2 border-[#2467d8] shrink-0 flex items-center justify-center">
+                <span className="w-2 h-2 rounded-full bg-[#2467d8]" />
+              </span>
             </div>
           </div>
 
