@@ -39,7 +39,12 @@ const HELP_SERVICE_QUERIES = [
 ];
 
 export default function Footer() {
+  const pathname = usePathname();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+
+  if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/zomo-admin')) {
+    return null;
+  }
   const [selectedHelpId, setSelectedHelpId] = useState<string>(HELP_SERVICE_QUERIES[0].id);
   const activeHelpQuery =
     HELP_SERVICE_QUERIES.find((q) => q.id === selectedHelpId) || HELP_SERVICE_QUERIES[0];

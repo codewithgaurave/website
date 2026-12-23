@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { 
   Menu, X, ChevronDown, Phone, Mail, UserRound, 
   ChefHat, Utensils, Home, PartyPopper, ConciergeBell, 
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import HotelStaffHiringModal from "@/components/modals/HotelStaffHiringModal";
 import QuickHiringModal from "@/components/modals/QuickHiringModal";
+import CustomerLoginModal from "@/components/modals/CustomerLoginModal";
 
 // Massive Services Data Array for Megamenu
 const servicesData = [
@@ -116,9 +117,26 @@ export default function Navbar() {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
   const [isQuickHireOpen, setIsQuickHireOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const tok = localStorage.getItem("zomocook_token") || localStorage.getItem("userToken");
+      setIsLoggedIn(Boolean(tok));
+    };
+    syncAuth();
+    window.addEventListener("zomocook-auth-change", syncAuth);
+    window.addEventListener("storage", syncAuth);
+    return () => {
+      window.removeEventListener("zomocook-auth-change", syncAuth);
+      window.removeEventListener("storage", syncAuth);
+    };
+  }, []);
 
   // Close menus on route change
   useEffect(() => {
@@ -144,7 +162,7 @@ export default function Navbar() {
     { name: "Contact Us", href: "/contact", hasDropdown: false },
   ];
 
-  if (pathname?.startsWith('/zomo-admin')) {
+  if (pathname?.startsWith('/zomo-admin') || pathname?.startsWith('/dashboard')) {
     return null;
   }
 
@@ -424,6 +442,27 @@ export default function Navbar() {
                 <Users className="w-4 h-4 shrink-0" />
                 <span>Book Services</span>
               </button>
+
+              {/* Login / Dashboard Button */}
+              {isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => router.push('/dashboard')}
+                  className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl font-extrabold text-[13.5px] flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                >
+                  <User className="w-4 h-4 shrink-0" />
+                  <span>Dashboard</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsLoginOpen(true)}
+                  className="border border-slate-300 bg-white hover:bg-slate-50 text-[#0f2441] px-4 py-2.5 rounded-xl font-extrabold text-[13.5px] flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+                >
+                  <UserRound className="w-4 h-4 shrink-0" />
+                  <span>Login</span>
+                </button>
+              )}
             </div>
 
             {/* Mobile Hamburger Button */}
@@ -461,6 +500,33 @@ export default function Navbar() {
         {/* Mobile Menu Dropdown */}
         <div className={`lg:hidden transition-all duration-300 overflow-y-auto ${isOpen ? 'max-h-[85vh] opacity-100' : 'max-h-0 opacity-0'}`}>
           <div className="px-4 py-4 bg-white border-t border-slate-100 shadow-xl space-y-1">
+            <div className="px-2 pb-2">
+              {isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    router.push('/dashboard');
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white font-extrabold text-sm flex items-center justify-center gap-2"
+                >
+                  <User className="w-4 h-4" />
+                  <span>My Dashboard</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    setIsLoginOpen(true);
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-slate-50 text-[#0f2441] font-extrabold text-sm flex items-center justify-center gap-2"
+                >
+                  <UserRound className="w-4 h-4" />
+                  <span>Customer Login (OTP)</span>
+                </button>
+              )}
+            </div>
             {navLinks.map((link) => (
               <div key={link.name}>
                 <Link
@@ -532,6 +598,16 @@ export default function Navbar() {
       <QuickHiringModal
         isOpen={isQuickHireOpen}
         onClose={() => setIsQuickHireOpen(false)}
+      />
+
+      {/* Customer OTP Login Modal */}
+      <CustomerLoginModal
+        isOpen={isLoginOpen}
+        onClose={() => setIsLoginOpen(false)}
+        onSuccess={() => {
+          setIsLoggedIn(true);
+          router.push('/dashboard');
+        }}
       />
     </header>
   );
