@@ -3,6 +3,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
+import {
+  LayoutDashboard,
+  CalendarCheck,
+  Package,
+  RefreshCw,
+  Users,
+  Receipt,
+  User,
+  LogOut,
+} from 'lucide-react';
 import { getApiBaseUrl } from '@/lib/apiConfig';
 import CustomerLoginModal from '@/components/modals/CustomerLoginModal';
 import HotelStaffHiringModal from '@/components/modals/HotelStaffHiringModal';
@@ -681,14 +691,14 @@ export default function CustomerDashboardPage() {
         <div className="zd-side-label">MY ACCOUNT</div>
         <nav className="zd-nav">
           {([
-            ['overview', '▦', 'Dashboard'],
-            ['bookings', '▣', 'Bookings'],
-            ['packages', '♧', 'Packages'],
-            ['replacements', '⟳', 'Replacement History'],
-            ['hiring', '♙', 'My Hiring'],
-            ['transactions', '▤', 'Transactions'],
-            ['profile', '◎', 'My Profile'],
-          ] as Array<[PanelKey, string, string]>).map(([key, ico, label]) => (
+            ['overview', <LayoutDashboard key="ov" className="w-[18px] h-[18px]" />, 'Dashboard'],
+            ['bookings', <CalendarCheck key="bk" className="w-[18px] h-[18px]" />, 'Bookings'],
+            ['packages', <Package key="pk" className="w-[18px] h-[18px]" />, 'Packages'],
+            ['replacements', <RefreshCw key="rp" className="w-[18px] h-[18px]" />, 'Replacement History'],
+            ['hiring', <Users key="hr" className="w-[18px] h-[18px]" />, 'My Hiring'],
+            ['transactions', <Receipt key="tx" className="w-[18px] h-[18px]" />, 'Transactions'],
+            ['profile', <User key="pr" className="w-[18px] h-[18px]" />, 'My Profile'],
+          ] as Array<[PanelKey, React.ReactNode, string]>).map(([key, ico, label]) => (
             <button
               key={key}
               type="button"
@@ -698,12 +708,12 @@ export default function CustomerDashboardPage() {
                 setSidebarOpen(false);
               }}
             >
-              <span className="ico">{ico}</span>
+              <span className="ico flex items-center justify-center">{ico}</span>
               {label}
             </button>
           ))}
           <button type="button" className="logout-nav" onClick={handleLogout}>
-            <span className="ico">⇥</span>Logout
+            <span className="ico flex items-center justify-center"><LogOut className="w-[18px] h-[18px]" /></span>Logout
           </button>
         </nav>
         <div className="zd-side-help">
