@@ -870,7 +870,7 @@ export default function CustomerDashboardPage() {
                       </div>
                       <div className="zd-package-price">{fmtMoney(latestTxn?.amount || 0)}</div>
                       <div style={{ color: 'var(--muted)', fontSize: 10.5 }}>
-                        {latestTxn ? `Order ID: ${latestTxn.orderId || latestTxn.razorpayOrderId || latestTxn._id.slice(-8)} · ${fmtDate(latestTxn.createdAt)}` : 'No transactions recorded yet'}
+                        {latestTxn ? `Order ID: ${latestTxn.orderId || latestTxn.razorpayOrderId || String(latestTxn._id || '').slice(-8)} · ${fmtDate(latestTxn.createdAt)}` : 'No transactions recorded yet'}
                       </div>
                       {latestTxn && (
                         <div className="zd-data-grid">
@@ -926,7 +926,7 @@ export default function CustomerDashboardPage() {
                               <div className="zd-card-head">
                                 <div>
                                   <h3>{j.title || 'Zomocook Booking'}</h3>
-                                  <div className="zd-subline">Booking ID: {j.jobCode || j._id.slice(-8)}</div>
+                                  <div className="zd-subline">Booking ID: {j.jobCode || String(j._id || '').slice(-8)}</div>
                                 </div>
                                 <span className={pillClassForStatus(j.status)}>{j.status || 'New'}</span>
                               </div>
@@ -966,7 +966,7 @@ export default function CustomerDashboardPage() {
                                   className="zd-btn small"
                                   onClick={() =>
                                     setGenericModal({
-                                      title: `Booking Details · ${j.jobCode || j._id.slice(-8)}`,
+                                      title: `Booking Details · ${j.jobCode || String(j._id || '').slice(-8)}`,
                                       content: (
                                         <div className="zd-data-grid">
                                           <div className="zd-data-item"><span>Title</span><strong>{j.title || '—'}</strong></div>
@@ -1014,16 +1014,17 @@ export default function CustomerDashboardPage() {
                     }
                     return (
                       <div className="zd-cards">
-                        {list.map((s) => {
+                        {list.map((s, idx) => {
                           const planName = s.plan?.name || s.planName || 'Zomocook Package';
                           const replLimit = Number(s.plan?.replacementLimit ?? 2);
                           const replLeft = Math.max(0, replLimit - Number(s.replacementsUsed ?? 0));
+                          const rawSubId = String(s?._id || (s as unknown as { id?: string; subscriptionId?: string })?.id || (s as unknown as { subscriptionId?: string })?.subscriptionId || `PKG-${idx + 1}`);
                           return (
-                            <div key={s._id} className="zd-card">
+                            <div key={`${rawSubId}-${idx}`} className="zd-card">
                               <div className="zd-card-head">
                                 <div>
                                   <h3>{planName}</h3>
-                                  <div className="zd-subline">Package ID: {s._id.slice(-8).toUpperCase()}</div>
+                                  <div className="zd-subline">Package ID: {rawSubId.slice(-8).toUpperCase()}</div>
                                 </div>
                                 <span className={pillClassForStatus(s.status)}>{s.status || 'Active'}</span>
                               </div>
@@ -1067,7 +1068,7 @@ export default function CustomerDashboardPage() {
                         <div key={r._id} className="zd-card">
                           <div className="zd-card-head">
                             <div>
-                              <h3>Replacement #{r.replacementCode || r._id.slice(-6).toUpperCase()}</h3>
+                              <h3>Replacement #{r.replacementCode || String(r._id || '').slice(-6).toUpperCase()}</h3>
                               <div className="zd-subline">
                                 {r.oldCandidate?.name ? `Staff: ${r.oldCandidate.name}` : r.job?.title || 'Staff Replacement'}
                               </div>
@@ -1267,7 +1268,7 @@ export default function CustomerDashboardPage() {
                         </thead>
                         <tbody>
                           {filteredTransactions.map((t) => {
-                            const pid = t.orderId || t.razorpayOrderId || t.paymentId || t._id.slice(-8);
+                            const pid = t.orderId || t.razorpayOrderId || t.paymentId || String(t._id || '').slice(-8);
                             const st = String(t.status || '').toLowerCase();
                             const stLabel = st === 'success' || st === 'paid' ? 'Successful' : st === 'failed' ? 'Failed' : 'Pending';
                             return (
