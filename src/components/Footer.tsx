@@ -178,11 +178,6 @@ export default function Footer() {
     { name: "Raise Replacement Request", href: "/contact" }
   ];
 
-  const pathname = usePathname();
-  if (pathname?.startsWith('/zomo-admin')) {
-    return null;
-  }
-
   return (
     <footer className="relative bg-[#020b18] text-slate-300 font-sans mt-auto overflow-hidden">
       
